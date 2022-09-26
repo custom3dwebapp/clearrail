@@ -110,7 +110,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
             <div className="bg-cyan-500 mt-4 text-2xl text-center font-bold p-2 text-white">
               Side {number + 1} ( {length} inches )
             </div>
-            <div className="">Photos</div>
+            {/* <div className="">Photos</div> */}
             <div className="font-bold text-xl mt-4">Panel sizes</div>
             <div className="bg-gray-200 text-lg px-2">
               {glassCalculator(length)}
