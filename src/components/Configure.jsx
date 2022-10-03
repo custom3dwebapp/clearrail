@@ -108,7 +108,7 @@ function Configure() {
 
   return (
     <div>
-      <div className="px-8 m-8 md:mx-48 shadow bg-gray-100 py-8">
+      <div className="px-8 m-8 md:mx-48 shadow bg-gray-100 py-8 dark:bg-gray-800">
         <div className="pt-4">
           <h1 className="text-2xl font-bold text-center p-2 bg-blue-500 text-white">
             Clearrail calculator setup dashboard

@@ -9,6 +9,14 @@ const noOfSides = [
   { label: "Six Sides", value: 6 },
   { label: "Seven Sides", value: 7 },
   { label: "Eight Sides", value: 8 },
+  { label: "Nine Sides", value: 9 },
+  { label: "Ten Sides", value: 10 },
+  { label: "Eleven Sides", value: 11 },
+  { label: "Twelve Sides", value: 12 },
+  { label: "Thirteen Sides", value: 13 },
+  { label: "Fourteen Sides", value: 14 },
+  { label: "Fifteen Sides", value: 15 },
+  { label: "Sixteen Sides", value: 16 },
 ];
 
 function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supaBaseClient";
+import GlassPanelDesign from "./GlassPanelDesign";
 
 function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   const [pricing, setPricing] = useState();
@@ -38,7 +39,13 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     async function sendData() {
       const { data, error } = await supabase
         .from("customerInformation")
-        .insert([{ email: email, sizes: lengthOfSidesArray }]);
+        .insert([
+          {
+            email: email,
+            sizes: lengthOfSidesArray,
+            matt_option: blackMattOption,
+          },
+        ]);
 
       if (data) {
         setQuotationSent(true);
@@ -66,6 +73,17 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     return noOfSpigots;
   }
 
+  function glassPanelsStringFormatter(
+    panelLength,
+    smallerPanels,
+    largerPanels,
+    noOfPanels
+  ) {
+    return `  ${panelLength}" x ${smallerPanels} ${
+      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
+    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+  }
+
   function glassCalculator(sideLength) {
     let gapLength =
       Math.ceil(sideLength / 72) % 2 === 0
@@ -86,9 +104,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     );
     let smallerPanels = noOfPanels - largerPanels;
 
-    return `  ${panelLength}" x ${smallerPanels} ${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+    return [panelLength, smallerPanels, largerPanels, noOfPanels];
   }
 
   let totalPanelCost = 0;
@@ -112,29 +128,36 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
             </div>
             {/* <div className="">Photos</div> */}
             <div className="font-bold text-xl mt-4">Panel sizes</div>
+            <div>
+              <GlassPanelDesign panelDetails={glassCalculator(length)} />
+            </div>
             <div className="bg-gray-200 text-lg px-2">
-              {glassCalculator(length)}
+              {glassPanelsStringFormatter(...glassCalculator(length))}
             </div>
             <div className="font-bold text-xl mt-4">Pricing</div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
               <div>Glass panel cost</div>
-              <div>$ {length * glassPanelCost}</div>
+              <div>$ {(length * glassPanelCost).toFixed(2)}</div>
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
               <div>Spigots cost ( {spigotCalculator(length)} pcs )</div>
-              <div>$ {spigotCalculator(length) * spigotsCost}</div>
+              <div>$ {(spigotCalculator(length) * spigotsCost).toFixed(2)}</div>
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
               <div>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</div>
-              <div>$ {spigotCalculator(length) * 4 * fastnerCost}</div>
+              <div>
+                $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+              </div>
             </div>
             <div className="bg-gray-200 text-lg font-bold px-2 flex justify-between">
               <div>Total cost</div>
               <div>
                 ${" "}
-                {length * glassPanelCost +
+                {(
+                  length * glassPanelCost +
                   spigotCalculator(length) * spigotsCost +
-                  spigotCalculator(length) * 4 * fastnerCost}
+                  spigotCalculator(length) * 4 * fastnerCost
+                ).toFixed(2)}
               </div>
             </div>
           </div>
@@ -146,17 +169,17 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
       <div className="flex-row space-y-4 mt-4">
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>Glass panels total </div>
-          <div>$ {totalPanelCost}</div>
+          <div>$ {totalPanelCost.toFixed(2)}</div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>Total Spigots cost </div>
-          <div>$ {totalSpigotCost}</div>
+          <div>$ {totalSpigotCost.toFixed(2)}</div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>Total Fasteners cost </div>
-          <div>$ {totalFastnerCost}</div>
+          <div>$ {totalFastnerCost.toFixed(2)}</div>
         </div>
       </div>
       <hr />

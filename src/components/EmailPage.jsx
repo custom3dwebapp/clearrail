@@ -1,20 +1,59 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../lib/supaBaseClient";
+import QuoteBackend from "./QuoteBackend";
 
 function EmailPage() {
   const [emailList, setEmailList] = useState([]);
+  const [quoteOptions, setQuoteOptions] = useState({
+    lengthOfSidesArray: [14],
+    blackMattOption: false,
+  });
+  const [expandQuote, setExpandQuote] = useState(false);
 
   useEffect(() => {
     async function fetchData() {
       let { data: emaildata, error } = await supabase
         .from("customerInformation")
         .select("*");
-      setEmailList(emaildata);
+      setEmailList(emaildata.reverse());
     }
     fetchData();
   }, []);
+
+  function setQuotationData(railingSize, spiotMattOption) {
+    setQuoteOptions({
+      lengthOfSidesArray: railingSize,
+      blackMattOption: spiotMattOption,
+    });
+
+    setExpandQuote(true);
+  }
+
   return (
     <div className="p-4">
+      <div className="absolute w-full py-16 top-0 bg-white p-4 right-0">
+        {expandQuote && (
+          <>
+            <div
+              className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
+              onClick={() => setExpandQuote(false)}
+            >
+              Close Quotation {">>"}
+            </div>
+
+            <QuoteBackend
+              lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
+              blackMattOption={quoteOptions.blackMattOption}
+            />
+            <div
+              className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
+              onClick={() => setExpandQuote(false)}
+            >
+              Close Quotation {">>"}
+            </div>
+          </>
+        )}
+      </div>
       <div className="text-xl text-center font-bold bg-blue-500 text-white p-4 ">
         {" "}
         Customer Quote Requests{" "}
@@ -25,10 +64,12 @@ function EmailPage() {
             <th className="py-3 px-6">id</th>
             <th className="py-3 px-6">email</th>
             <th className="py-3 px-6">Quotation </th>
+            <th className="py-3 px-6">Black Matt </th>
+            <th className="py-3 px-6">Expand </th>
           </tr>
         </thead>
         <tbody>
-          {emailList.map(({ id, email, sizes }) => {
+          {emailList.map(({ id, email, sizes, matt_option }) => {
             return (
               <tr
                 key={id}
@@ -36,7 +77,20 @@ function EmailPage() {
               >
                 <td className="py-4 md:px-6">{id}</td>
                 <td className="py-4 md:px-6">{email}</td>
-                <td className="py-4 md:px-6">{sizes}</td>
+                <td className="py-4 md:px-6 flex flex-wrap">
+                  {sizes.map((size, index) => (
+                    <div key={index}>
+                      Side {index + 1} - {size}" {", "}
+                    </div>
+                  ))}
+                </td>
+                <td className="py-4 md:px-6 ">{matt_option ? "Yes" : "No"}</td>
+                <td
+                  className="py-4 md:px-6 cursor-pointer text-blue-500 "
+                  onClick={() => setQuotationData(sizes, matt_option)}
+                >
+                  Expand
+                </td>
               </tr>
             );
           })}

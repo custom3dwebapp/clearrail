@@ -1,0 +1,199 @@
+import React, { useEffect, useState, useCallback } from "react";
+import { supabase } from "../lib/supaBaseClient";
+import GlassPanelDesign from "./GlassPanelDesign";
+
+function QuoteBackend({ lengthOfSidesArray, blackMattOption }) {
+  const [pricing, setPricing] = useState();
+  const [glassPanelCost, setGlassPanelCost] = useState(18.5);
+  const [spigotsCost, setSpigotsCost] = useState(138.5);
+  const [fastnerCost, setFastnerCost] = useState(1.55);
+
+  useEffect(() => {
+    async function fetchData() {
+      let { data: clearrailpricing, error } = await supabase
+        .from("clearrailpricing")
+        .select("*");
+      setPricing(clearrailpricing);
+      if (clearrailpricing) {
+        setGlassPanelCost(
+          clearrailpricing.filter((item) => item.id === 2)[0].cost
+        );
+
+        if (blackMattOption) {
+          setSpigotsCost(
+            clearrailpricing.filter((item) => item.id === 4)[0].cost
+          );
+        } else {
+          setSpigotsCost(
+            clearrailpricing.filter((item) => item.id === 1)[0].cost
+          );
+        }
+
+        setFastnerCost(
+          clearrailpricing.filter((item) => item.id === 3)[0].cost
+        );
+      }
+    }
+
+    fetchData();
+  }, []);
+
+  function spigotCalculator(sideLength) {
+    let gapLength =
+      Math.ceil(sideLength / 72) % 2 === 0
+        ? Math.ceil(sideLength / 72) + 2
+        : Math.ceil(sideLength / 72) + 1;
+
+    let noOfSpigots = Math.ceil((sideLength - gapLength) / 72) * 2;
+
+    return noOfSpigots;
+  }
+
+  function glassPanelsStringFormatter(
+    panelLength,
+    smallerPanels,
+    largerPanels,
+    noOfPanels
+  ) {
+    return `  ${panelLength}" x ${smallerPanels} ${
+      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
+    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+  }
+
+  function glassCalculator(sideLength) {
+    let gapLength =
+      Math.ceil(sideLength / 72) % 2 === 0
+        ? Math.ceil(sideLength / 72) + 2
+        : Math.ceil(sideLength / 72) + 1;
+
+    let glassableLength = sideLength - gapLength;
+
+    let noOfPanels = Math.ceil((sideLength - gapLength) / 72);
+
+    let panelLength =
+      Math.floor(glassableLength / noOfPanels) % 2 === 0
+        ? Math.floor(glassableLength / noOfPanels)
+        : Math.floor(glassableLength / noOfPanels) - 1;
+
+    let largerPanels = Math.floor(
+      (glassableLength - panelLength * noOfPanels) / 2
+    );
+    let smallerPanels = noOfPanels - largerPanels;
+
+    return [panelLength, smallerPanels, largerPanels, noOfPanels];
+  }
+
+  let totalPanelCost = 0;
+  let totalSpigotCost = 0;
+  let totalFastnerCost = 0;
+
+  return (
+    <div>
+      <h1 className="text-4xl font-bold mt-4 text-center">QUOTE</h1>
+      {lengthOfSidesArray.map((length, number) => {
+        totalPanelCost = length * glassPanelCost + totalPanelCost;
+        totalSpigotCost =
+          totalSpigotCost + spigotCalculator(length) * spigotsCost;
+        totalFastnerCost =
+          totalFastnerCost + spigotCalculator(length) * 4 * fastnerCost;
+
+        return (
+          <div key={number} className="flex-row space-y-4 mt-8">
+            <div className="bg-cyan-500 mt-4 text-2xl text-center font-bold p-2 text-white">
+              Side {number + 1} ( {length} inches )
+            </div>
+            {/* <div className="">Photos</div> */}
+            <div className="font-bold text-xl mt-4">Panel sizes</div>
+            <div>
+              <GlassPanelDesign panelDetails={glassCalculator(length)} />
+            </div>
+            <div className="bg-gray-200 text-lg px-2">
+              {glassPanelsStringFormatter(...glassCalculator(length))}
+            </div>
+            <div className="font-bold text-xl mt-4">Pricing</div>
+            <div className="bg-gray-200 text-lg px-2 flex justify-between">
+              <div>Glass panel cost</div>
+              <div>$ {(length * glassPanelCost).toFixed(2)}</div>
+            </div>
+            <div className="bg-gray-200 text-lg px-2 flex justify-between">
+              <div>Spigots cost ( {spigotCalculator(length)} pcs )</div>
+              <div>$ {(spigotCalculator(length) * spigotsCost).toFixed(2)}</div>
+            </div>
+            <div className="bg-gray-200 text-lg px-2 flex justify-between">
+              <div>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</div>
+              <div>
+                $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+              </div>
+            </div>
+            <div className="bg-gray-200 text-lg font-bold px-2 flex justify-between">
+              <div>Total cost</div>
+              <div>
+                ${" "}
+                {(
+                  length * glassPanelCost +
+                  spigotCalculator(length) * spigotsCost +
+                  spigotCalculator(length) * 4 * fastnerCost
+                ).toFixed(2)}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      <div className="bg-orange-600 mt-8 text-2xl text-center font-bold p-2 text-white">
+        Grand Total
+      </div>
+      <div className="flex-row space-y-4 mt-4">
+        <div className="bg-gray-200 text-lg px-2 flex justify-between">
+          <div>Glass panels total </div>
+          <div>$ {totalPanelCost.toFixed(2)}</div>
+        </div>
+
+        <div className="bg-gray-200 text-lg px-2 flex justify-between">
+          <div>Total Spigots cost </div>
+          <div>$ {totalSpigotCost.toFixed(2)}</div>
+        </div>
+
+        <div className="bg-gray-200 text-lg px-2 flex justify-between">
+          <div>Total Fasteners cost </div>
+          <div>$ {totalFastnerCost.toFixed(2)}</div>
+        </div>
+      </div>
+      <hr />
+      <div className="w-full h-4 border-b border-gray-700"></div>
+      <div className="flex-row space-y-4 mt-4">
+        <div className="bg-gray-200 text-lg px-2 flex justify-between">
+          <div>Total </div>
+          <div>
+            $ {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
+          </div>
+        </div>
+
+        <div className="bg-gray-200 text-lg px-2 flex justify-between">
+          <div>HST ( 13% ) </div>
+          <div>
+            ${" "}
+            {(
+              (totalPanelCost + totalSpigotCost + totalFastnerCost) *
+              0.13
+            ).toFixed(2)}{" "}
+          </div>
+        </div>
+
+        <div className="font-bold bg-gray-200 text-lg px-2 flex justify-between">
+          <div>GRAND TOTAL </div>
+          <div>
+            ${" "}
+            {(
+              totalPanelCost +
+              totalSpigotCost +
+              totalFastnerCost +
+              (totalPanelCost + totalSpigotCost + totalFastnerCost) * 0.13
+            ).toFixed(2)}{" "}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default QuoteBackend;
