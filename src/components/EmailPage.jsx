@@ -7,6 +7,7 @@ function EmailPage() {
   const [quoteOptions, setQuoteOptions] = useState({
     lengthOfSidesArray: [14],
     blackMattOption: false,
+    email: "",
   });
   const [expandQuote, setExpandQuote] = useState(false);
 
@@ -20,10 +21,11 @@ function EmailPage() {
     fetchData();
   }, []);
 
-  function setQuotationData(railingSize, spiotMattOption) {
+  function setQuotationData(railingSize, spiotMattOption, email) {
     setQuoteOptions({
       lengthOfSidesArray: railingSize,
       blackMattOption: spiotMattOption,
+      email: email,
     });
 
     setExpandQuote(true);
@@ -34,16 +36,19 @@ function EmailPage() {
       <div className="absolute w-full py-16 top-0 bg-white p-4 right-0">
         {expandQuote && (
           <>
-            <div
-              className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
-              onClick={() => setExpandQuote(false)}
-            >
-              Close Quotation {">>"}
+            <div>
+              <div
+                className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
+                onClick={() => setExpandQuote(false)}
+              >
+                Close Quotation {">>"}
+              </div>
             </div>
 
             <QuoteBackend
               lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
               blackMattOption={quoteOptions.blackMattOption}
+              email={quoteOptions.email}
             />
             <div
               className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
@@ -87,7 +92,7 @@ function EmailPage() {
                 <td className="py-4 md:px-6 ">{matt_option ? "Yes" : "No"}</td>
                 <td
                   className="py-4 md:px-6 cursor-pointer text-blue-500 "
-                  onClick={() => setQuotationData(sizes, matt_option)}
+                  onClick={() => setQuotationData(sizes, matt_option, email)}
                 >
                   Expand
                 </td>
