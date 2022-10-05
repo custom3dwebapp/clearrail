@@ -19,43 +19,7 @@ const noOfSides = [
   { label: "Sixteen Sides", value: 16 },
 ];
 
-function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
-  function settingArray(oldArray, index, newIndexValue) {
-    const newArray = [...oldArray];
-    newArray[index] = Number(newIndexValue);
-    setlengthOfSidesArray(newArray);
-  }
-
-  return (
-    <div>
-      <div className="mt-8 text-xl">
-        Please enter the full length of each sides in inches.
-      </div>
-      {Array.apply(1, Array(side)).map((x, i) => {
-        // setlengthOfSidesArray((ar) => [...ar, { i: 14 }]);
-        return (
-          <div key={i} className="mt-8">
-            <label className="font-bold text-xl">
-              Side {i + 1} length in inches (between 14-1200):
-              <input
-                type="number"
-                max="1200"
-                min="14"
-                className="w-full mt-2 text-base font-medium py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
-                value={lengthOfSidesArray[i] || 14}
-                onChange={(e) =>
-                  settingArray(lengthOfSidesArray, i, e.target.value)
-                }
-              />
-            </label>
-          </div>
-        );
-      })}
-
-      {/* <Quote lengthOfSidesArray={lengthOfSidesArray} /> */}
-    </div>
-  );
-}
+// First portion of the form select the number of sides
 
 function SelectSides({
   setNoOfSidesCheck,
@@ -129,6 +93,48 @@ function SelectSides({
   );
 }
 
+//second portion add sizes to the side
+
+function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
+  function settingArray(oldArray, index, newIndexValue) {
+    const newArray = [...oldArray];
+    newArray[index] = Number(newIndexValue);
+    setlengthOfSidesArray(newArray);
+  }
+
+  return (
+    <div>
+      <div className="mt-8 text-xl">
+        Please enter the full length of each sides in inches.
+      </div>
+      {Array.apply(1, Array(side)).map((x, i) => {
+        // setlengthOfSidesArray((ar) => [...ar, { i: 14 }]);
+        return (
+          <div key={i} className="mt-8">
+            <label className="font-bold text-xl">
+              Side {i + 1} length in inches (between 14-1200):
+              <input
+                type="number"
+                max="1200"
+                min="14"
+                className="w-full mt-2 text-base font-medium py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
+                value={lengthOfSidesArray[i] || ""}
+                onChange={(e) =>
+                  settingArray(lengthOfSidesArray, i, e.target.value)
+                }
+              />
+            </label>
+          </div>
+        );
+      })}
+
+      {/* <Quote lengthOfSidesArray={lengthOfSidesArray} /> */}
+    </div>
+  );
+}
+
+//function of choosing the spigot finish
+
 function SpigotFinish({ blackMattOption, setBlackMattOption }) {
   return (
     <div>
@@ -151,6 +157,8 @@ function SpigotFinish({ blackMattOption, setBlackMattOption }) {
   );
 }
 
+//form execution
+
 function Form() {
   const [noOfSideCheck, setNoOfSidesCheck] = useState(1);
   const [formState, setformState] = useState(1);
@@ -158,11 +166,12 @@ function Form() {
   const [email, setEmail] = useState("");
   const [emailValidMessage, setEmailValidMessage] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
+  const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
 
   useEffect(() => {
     const arraySize = [];
     for (let j = 0; j < noOfSideCheck; j++) {
-      arraySize[j] = 14;
+      arraySize[j] = undefined;
     }
     setlengthOfSidesArray(arraySize);
     return setlengthOfSidesArray;
@@ -181,6 +190,19 @@ function Form() {
         return;
       } else {
         setEmailValidMessage("");
+      }
+    }
+    if (formState === 2) {
+      if (lengthOfSidesArray.includes(undefined)) {
+        setIncompleteFormPromt("Please fill in correct length for all sides !");
+        return;
+      } else if (!lengthOfSidesArray.every((e) => e >= 14)) {
+        setIncompleteFormPromt(
+          "Please make sure all sides are greater or equal to 14 inches in value"
+        );
+        return;
+      } else {
+        setIncompleteFormPromt("");
       }
     }
     setformState((state) => (state === 4 ? 4 : state + 1));
@@ -227,7 +249,11 @@ function Form() {
             email={email}
           />
         )}
-
+        {formState === 2 && (
+          <div className="text-red-500 text-sm italic">
+            {incompleFormPrompt}
+          </div>
+        )}
         <div className="flex justify-center space-x-4 cursor-pointer mt-8 ">
           {formState !== 1 && (
             <div
