@@ -39,10 +39,7 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
   }, []);
 
   function spigotCalculator(sideLength) {
-    let gapLength =
-      Math.ceil(sideLength / 72) % 2 === 0
-        ? Math.ceil(sideLength / 72) + 2
-        : Math.ceil(sideLength / 72) + 1;
+    let gapLength = Math.floor(sideLength / 72) + 1;
 
     let noOfSpigots = Math.ceil((sideLength - gapLength) / 72) * 2;
 
@@ -61,12 +58,13 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
   }
 
   function glassCalculator(sideLength) {
-    let gapLength =
-      Math.ceil(sideLength / 72) % 2 === 0
-        ? Math.ceil(sideLength / 72) + 2
-        : Math.ceil(sideLength / 72) + 1;
+    let gapLength = Math.floor(sideLength / 72) + 1;
+    // Math.floor(sideLength / 72) % 2 === 0
+    //   ? Math.ceil(sideLength / 72) + 1
+    //   : Math.ceil(sideLength / 72) + 2;
 
     let glassableLength = sideLength - gapLength;
+    console.log(glassableLength);
 
     let noOfPanels = Math.ceil((sideLength - gapLength) / 72);
 

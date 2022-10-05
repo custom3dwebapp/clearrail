@@ -63,10 +63,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   }, [blackMattOption]);
 
   function spigotCalculator(sideLength) {
-    let gapLength =
-      Math.ceil(sideLength / 72) % 2 === 0
-        ? Math.ceil(sideLength / 72) + 2
-        : Math.ceil(sideLength / 72) + 1;
+    let gapLength = Math.floor(sideLength / 72) + 1;
 
     let noOfSpigots = Math.ceil((sideLength - gapLength) / 72) * 2;
 
@@ -85,10 +82,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   }
 
   function glassCalculator(sideLength) {
-    let gapLength =
-      Math.ceil(sideLength / 72) % 2 === 0
-        ? Math.ceil(sideLength / 72) + 2
-        : Math.ceil(sideLength / 72) + 1;
+    let gapLength = Math.floor(sideLength / 72) + 1;
 
     let glassableLength = sideLength - gapLength;
 
