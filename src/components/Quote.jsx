@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supaBaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
+import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
 
 function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   const [pricing, setPricing] = useState();
@@ -62,14 +63,6 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     }
   }, [blackMattOption]);
 
-  function spigotCalculator(sideLength) {
-    let gapLength = Math.floor(sideLength / 72) + 1;
-
-    let noOfSpigots = Math.ceil((sideLength - gapLength) / 72) * 2;
-
-    return noOfSpigots;
-  }
-
   function glassPanelsStringFormatter(
     panelLength,
     smallerPanels,
@@ -79,26 +72,6 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     return `  ${panelLength}" x ${smallerPanels} ${
       largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
     } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
-  }
-
-  function glassCalculator(sideLength) {
-    let gapLength = Math.floor(sideLength / 72) + 1;
-
-    let glassableLength = sideLength - gapLength;
-
-    let noOfPanels = Math.ceil((sideLength - gapLength) / 72);
-
-    let panelLength =
-      Math.floor(glassableLength / noOfPanels) % 2 === 0
-        ? Math.floor(glassableLength / noOfPanels)
-        : Math.floor(glassableLength / noOfPanels) - 1;
-
-    let largerPanels = Math.floor(
-      (glassableLength - panelLength * noOfPanels) / 2
-    );
-    let smallerPanels = noOfPanels - largerPanels;
-
-    return [panelLength, smallerPanels, largerPanels, noOfPanels];
   }
 
   let totalPanelCost = 0;
