@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import QuoteBackend from "./QuoteBackend";
+import SideDescription from "./SideDescription";
 const noOfSides = [
   { label: "One Side", value: 1 },
   { label: "Two Sides", value: 2 },
@@ -32,50 +33,29 @@ function SelectSides({
 
   return (
     <div>
-      <section className="font-bold text-base mt-4">
-        Number of Sides:
-        <div
-          className="cursor-pointer inline-block"
-          onClick={() => setSidePrompt((state) => !state)}
-        >
-          ⓘ
+      <section className="font-bold text-base mt-4">Number of Sides:</section>
+      <div className="flex-row-reverse md:flex justify-between">
+        <div className="w-4/6 ">
+          <SideDescription />
         </div>
-      </section>
-      <div
-        className="fixed shadow p-4 bg-white"
-        style={{ visibility: `${sidePrompt ? "visible" : "hidden"}` }}
-      >
-        <div className="w-full border-2">
-          <div
-            className="absolute -top-4  -right-4 w-8 h-8  rounded-full bg-gray-300 hover:bg-gray-400 cursor-pointer flex justify-center items-center"
-            onClick={() => setSidePrompt((state) => !state)}
-          >
-            <div className="flex text-center text-white">x</div>
-          </div>
-        </div>
-        <div className="bg-gray-200 text-xl p-4 ">What does it mean ?</div>
-        <div className="bg-white p-4">
-          For example, if you have a pool, you most likely have 4 sides. If you
-          want an L shape, that will be 2 sides.
-        </div>
-      </div>
 
-      <div className="flex-row mt-4">
-        {noOfSides.map(({ label, value }) => (
-          <div key={label} className="py-1">
-            <label className="pt-2 px-4 text-base ml-4">
-              <input
-                className="mr-4"
-                type="radio"
-                value={value}
-                name={label}
-                checked={noOfSideCheck === value}
-                onChange={() => setNoOfSidesCheck(value)}
-              />
-              {label}
-            </label>
-          </div>
-        ))}
+        <div className="flex-row mt-4">
+          {noOfSides.map(({ label, value }) => (
+            <div key={label} className="py-1">
+              <label className="pt-2 px-4 text-base ml-4">
+                <input
+                  className="mr-4"
+                  type="radio"
+                  value={value}
+                  name={label}
+                  checked={noOfSideCheck === value}
+                  onChange={() => setNoOfSidesCheck(value)}
+                />
+                {label}
+              </label>
+            </div>
+          ))}
+        </div>
       </div>
       {/* <div className=" py-2 px-2 justify-center rounded-none p-2 mt-8">
         <input
@@ -243,11 +223,26 @@ function CustomQuote() {
           />
         )}
         {formState === 4 && (
-          <QuoteBackend
-            lengthOfSidesArray={lengthOfSidesArray}
-            blackMattOption={blackMattOption}
-            email={email}
-          />
+          <div>
+            <div className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold">
+              <a
+                href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Prices Quote from Clearrail team&body=${(
+                  <QuoteBackend
+                    lengthOfSidesArray={lengthOfSidesArray}
+                    blackMattOption={blackMattOption}
+                    email={email}
+                  />
+                )}`}
+              >
+                Send Email
+              </a>
+            </div>
+            <QuoteBackend
+              lengthOfSidesArray={lengthOfSidesArray}
+              blackMattOption={blackMattOption}
+              email={email}
+            />
+          </div>
         )}
         {formState === 2 && (
           <div className="text-red-500 text-sm italic">

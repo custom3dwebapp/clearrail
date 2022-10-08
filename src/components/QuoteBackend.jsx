@@ -56,13 +56,6 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
 
   return (
     <div>
-      <div className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold">
-        <a
-          href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Price Quote from Clearrail team`}
-        >
-          Send Email
-        </a>
-      </div>
       <h1 className="text-4xl font-bold mt-4 text-center">QUOTE</h1>
       {lengthOfSidesArray.map((length, number) => {
         totalPanelCost = length * glassPanelCost + totalPanelCost;
