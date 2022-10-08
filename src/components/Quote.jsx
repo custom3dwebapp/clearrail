@@ -77,6 +77,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
   let totalFastnerCost = 0;
+  let totalPanelNumbers = 0;
 
   return (
     <div>
@@ -87,6 +88,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
           totalSpigotCost + spigotCalculator(length) * spigotsCost;
         totalFastnerCost =
           totalFastnerCost + spigotCalculator(length) * 4 * fastnerCost;
+        totalPanelNumbers = glassCalculator(length)[3] + totalPanelNumbers;
 
         return (
           <div key={number} className="flex-row space-y-4 mt-8">
@@ -96,6 +98,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
             {/* <div className="">Photos</div> */}
             <div className="font-bold text-xl mt-4">Panel sizes</div>
             <div>
+              {/* Glass calculator provides panellength, smallpanel number, larger panel number, noOfpanels */}
               <GlassPanelDesign panelDetails={glassCalculator(length)} />
             </div>
             <div className="bg-gray-200 text-lg px-2">
@@ -135,7 +138,12 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
       </div>
       <div className="flex-row space-y-4 mt-4">
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Glass panels total </div>
+          <div>
+            Glass panels total
+            {`(${totalPanelNumbers} ${
+              totalPanelNumbers === 1 ? "pc" : "pcs"
+            })`}{" "}
+          </div>
           <div>$ {totalPanelCost.toFixed(2)}</div>
         </div>
 

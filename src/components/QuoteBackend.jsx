@@ -53,6 +53,7 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
   let totalFastnerCost = 0;
+  let totalPanelNumbers = 0;
 
   return (
     <div>
@@ -63,6 +64,7 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
           totalSpigotCost + spigotCalculator(length) * spigotsCost;
         totalFastnerCost =
           totalFastnerCost + spigotCalculator(length) * 4 * fastnerCost;
+        totalPanelNumbers = glassCalculator(length)[3] + totalPanelNumbers;
 
         return (
           <div key={number} className="flex-row space-y-4 mt-8">
@@ -111,17 +113,20 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
       </div>
       <div className="flex-row space-y-4 mt-4">
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Glass panels total </div>
+          <div>
+            Glass panels total{" "}
+            {`(${totalPanelNumbers} ${totalPanelNumbers === 1 ? "pc" : "pcs"})`}{" "}
+          </div>
           <div>$ {totalPanelCost.toFixed(2)}</div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Spigots cost </div>
+          <div>Total Spigots cost ({totalPanelNumbers * 2} pcs)</div>
           <div>$ {totalSpigotCost.toFixed(2)}</div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Fasteners cost </div>
+          <div>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</div>
           <div>$ {totalFastnerCost.toFixed(2)}</div>
         </div>
       </div>

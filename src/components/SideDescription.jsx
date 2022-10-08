@@ -1,5 +1,5 @@
 import React from "react";
-import DescriptionImage from "./sideDescription.png";
+import DescriptionImage from "./SideDescription.png";
 
 function SideDescription() {
   return (
