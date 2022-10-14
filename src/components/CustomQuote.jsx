@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import QuoteBackend from "./QuoteBackend";
 import SideDescription from "./SideDescription";
+import sendEmailMsg from "../lib/sendEmail";
+
 const noOfSides = [
   { label: "One Side", value: 1 },
   { label: "Two Sides", value: 2 },
@@ -224,15 +226,12 @@ function CustomQuote() {
         )}
         {formState === 4 && (
           <div>
-            <div className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold">
+            <div
+              className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold"
+              // onClick={() => sendEmailMsg()}
+            >
               <a
-                href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Prices Quote from Clearrail team&body=${(
-                  <QuoteBackend
-                    lengthOfSidesArray={lengthOfSidesArray}
-                    blackMattOption={blackMattOption}
-                    email={email}
-                  />
-                )}`}
+                href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Prices Quote from Clearrail team`}
               >
                 Send Email
               </a>
