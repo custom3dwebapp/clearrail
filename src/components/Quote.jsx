@@ -148,12 +148,15 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Spigots cost </div>
-          <div>$ {totalSpigotCost.toFixed(2)}</div>
+          <div>
+            Total Spigots cost ({totalPanelNumbers * 2} pcs)
+            {` ${blackMattOption ? "(black matt finish)" : ""}`}
+          </div>
+          <div>$ {totalSpigotCost.toFixed(2)} </div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Fasteners cost </div>
+          <div>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</div>
           <div>$ {totalFastnerCost.toFixed(2)}</div>
         </div>
       </div>
