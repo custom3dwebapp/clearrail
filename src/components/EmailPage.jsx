@@ -32,10 +32,10 @@ function EmailPage() {
   }
 
   return (
-    <div className="p-4">
-      <div className="absolute w-full py-16 top-0 bg-white p-4 right-0">
+    <div className="p-8">
+      <div>
         {expandQuote && (
-          <>
+          <div className="absolute w-5/6 top-0 bg-white ">
             <div>
               <div
                 className="text-2xl bg-red-100 hover:bg-red-300 hover:text-red-100 font-bold text-red-500 text-center rounded border border-red-500 cursor-pointer"
@@ -44,19 +44,20 @@ function EmailPage() {
                 Close Quotation
               </div>
             </div>
-
-            <QuoteBackend
-              lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
-              blackMattOption={quoteOptions.blackMattOption}
-              email={quoteOptions.email}
-            />
+            <div className="w-full">
+              <QuoteBackend
+                lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
+                blackMattOption={quoteOptions.blackMattOption}
+                email={quoteOptions.email}
+              />
+            </div>
             <div
               className=" mt-8 bg-red-100 hover:bg-red-300 hover:text-red-100 text-2xl font-bold text-red-500 text-center rounded border border-red-500 cursor-pointer"
               onClick={() => setExpandQuote(false)}
             >
               Close Quotation
             </div>
-          </>
+          </div>
         )}
       </div>
 

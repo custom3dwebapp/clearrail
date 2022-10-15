@@ -24,7 +24,7 @@ function EditBlock({
 
   return (
     <div className="fixed  w-full h-full top-0 left-0 shadow flex transition delay-100">
-      <div className="sm:w-1/2 opacity-5"></div>
+      <div className="w-full sm:w-1/2 opacity-5"></div>
       <div className="w-full sm:w-1/2 bg-gray-100 p-4 shadow min-w-56">
         <div
           className="cursor-pointer w-8 h-8 rounded-full bg-gray-400 hover:bg-gray-300 text-white flex justify-center items-center my-4"
@@ -109,8 +109,8 @@ function Configure() {
   return (
     <div>
       <div className="px-8 m-8 md:mx-48 shadow bg-gray-100 py-8 dark:bg-gray-800">
-        <div className="pt-4">
-          <h1 className="text-2xl font-bold text-center p-2 bg-blue-500 text-white">
+        <div className="pt-4 ">
+          <h1 className="text-2xl mt-16 font-bold text-center p-2 bg-blue-500 text-white">
             Clearrail calculator setup dashboard
           </h1>
         </div>
