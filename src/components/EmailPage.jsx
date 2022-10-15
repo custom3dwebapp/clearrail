@@ -38,10 +38,10 @@ function EmailPage() {
           <>
             <div>
               <div
-                className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
+                className="text-2xl bg-red-100 hover:bg-red-300 hover:text-red-100 font-bold text-red-500 text-center rounded border border-red-500 cursor-pointer"
                 onClick={() => setExpandQuote(false)}
               >
-                Close Quotation {">>"}
+                Close Quotation
               </div>
             </div>
 
@@ -51,56 +51,65 @@ function EmailPage() {
               email={quoteOptions.email}
             />
             <div
-              className="bg-gray-100  text-2xl font-bold text-center rounded border border-cyan-500 cursor-pointer"
+              className=" mt-8 bg-red-100 hover:bg-red-300 hover:text-red-100 text-2xl font-bold text-red-500 text-center rounded border border-red-500 cursor-pointer"
               onClick={() => setExpandQuote(false)}
             >
-              Close Quotation {">>"}
+              Close Quotation
             </div>
           </>
         )}
       </div>
-      <div className="text-xl text-center font-bold bg-blue-500 text-white p-4 ">
-        {" "}
-        Customer Quote Requests{" "}
-      </div>
-      <table className="mt-4 w-full text-base text-left text-gray-500 dark:text-gray-400">
-        <thead className="text-base text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
-          <tr>
-            <th className="py-3 px-6">id</th>
-            <th className="py-3 px-6">email</th>
-            <th className="py-3 px-6">Quotation </th>
-            <th className="py-3 px-6">Black Matt </th>
-            <th className="py-3 px-6">Expand </th>
-          </tr>
-        </thead>
-        <tbody>
-          {emailList.map(({ id, email, sizes, matt_option }) => {
-            return (
-              <tr
-                key={id}
-                className="bg-white border-b dark:bg-gray-800 dark:border-gray-700"
-              >
-                <td className="py-4 md:px-6">{id}</td>
-                <td className="py-4 md:px-6">{email}</td>
-                <td className="py-4 md:px-6 flex flex-wrap">
-                  {sizes.map((size, index) => (
-                    <div key={index}>
-                      Side {index + 1} - {size}" {", "}
-                    </div>
-                  ))}
-                </td>
-                <td className="py-4 md:px-6 ">{matt_option ? "Yes" : "No"}</td>
-                <td
-                  className="py-4 md:px-6 cursor-pointer text-blue-500 "
-                  onClick={() => setQuotationData(sizes, matt_option, email)}
-                >
-                  Expand
-                </td>
+
+      {!expandQuote && (
+        <div>
+          <div className="text-xl text-center font-bold bg-blue-500 text-white p-4 ">
+            {" "}
+            Customer Quote Requests{" "}
+          </div>
+          <table className="mt-4 w-full text-base text-left text-gray-500 dark:text-gray-400">
+            <thead className="text-base text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-400">
+              <tr>
+                <th className="py-3 px-6">id</th>
+                <th className="py-3 px-6">email</th>
+                <th className="py-3 px-6">Quotation </th>
+                <th className="py-3 px-6">Black Matt </th>
+                <th className="py-3 px-6">Expand </th>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
+            </thead>
+            <tbody>
+              {emailList.map(({ id, email, sizes, matt_option }) => {
+                return (
+                  <tr
+                    key={id}
+                    className="bg-white border-b dark:bg-gray-800 dark:border-gray-700"
+                  >
+                    <td className="py-4 md:px-6">{id}</td>
+                    <td className="py-4 md:px-6">{email}</td>
+                    <td className="py-4 md:px-6 flex flex-wrap">
+                      {sizes.map((size, index) => (
+                        <div key={index}>
+                          Side {index + 1} - {size}" {", "}
+                        </div>
+                      ))}
+                    </td>
+                    <td className="py-4 md:px-6 ">
+                      {matt_option ? "Yes" : "No"}
+                    </td>
+                    <td
+                      className="py-4 md:px-6 cursor-pointer text-blue-500 "
+                      onClick={() =>
+                        setQuotationData(sizes, matt_option, email)
+                      }
+                    >
+                      Expand
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
