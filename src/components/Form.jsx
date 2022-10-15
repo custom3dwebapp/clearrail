@@ -33,12 +33,15 @@ function SelectSides({
 
   return (
     <div>
-      <section className="font-bold text-base mt-4">Number of Sides:</section>
-      <div className="flex-row-reverse md:flex justify-between">
-        <div className="w-4/6 ">
-          <SideDescription />
+      {/* <div> */}
+      <div className="justify-between">
+        <div className="my-2 flex justify-center">
+          <div className="w-5/6">
+            <SideDescription />
+          </div>
         </div>
-        <div className="flex-row mt-4">
+        <section className="font-bold text-base mt-4">Number of Sides:</section>
+        <div className="lg:grid grid-cols-4 mt-4">
           {noOfSides.map(({ label, value }) => (
             <div key={label} className="py-1">
               <label className="pt-2 px-4 text-base ml-4">
