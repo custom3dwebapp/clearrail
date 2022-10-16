@@ -2,6 +2,9 @@ import React, { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supaBaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
 import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
+import emailjs from "@emailjs/browser";
+import QuoteEmailTemplate from "./QuoteEmailTemplate";
+import ReactDOMServer from "react-dom/server";
 
 function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   const [pricing, setPricing] = useState();
@@ -38,6 +41,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     }
 
     async function sendData() {
+      //save data in database
+
       const { data, error } = await supabase
         .from("customerInformation")
         .insert([
@@ -55,6 +60,50 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
       if (error) {
         console.log(error);
       }
+      //end send data
+
+      // console.log(
+      //   ReactDOMServer.renderToStaticMarkup(
+      //     <html>
+      //       <body>
+      //         <QuoteEmailTemplate
+      //           lengthOfSidesArray={lengthOfSidesArray}
+      //           blackMattOption={blackMattOption}
+      //           email={email}
+      //         />
+      //       </body>
+      //     </html>
+      //   )
+      // );
+      // //send email with email js
+      const { emailData, emailError } = await emailjs.send(
+        "service_cg7oasa",
+        "template_1shhtro",
+        {
+          from_email: email,
+          message: ` ${ReactDOMServer.renderToStaticMarkup(
+            <html>
+              <body>
+                <QuoteEmailTemplate
+                  lengthOfSidesArray={lengthOfSidesArray}
+                  blackMattOption={blackMattOption}
+                  email={email}
+                />
+              </body>
+            </html>
+          )}`,
+        },
+        process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+      );
+
+      if (emailData) {
+        console.log(emailData.text);
+      }
+
+      if (emailError) {
+        console.log(emailError.text);
+      }
+      // //end send email
     }
 
     fetchData();

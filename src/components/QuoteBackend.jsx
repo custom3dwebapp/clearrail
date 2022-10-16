@@ -57,7 +57,17 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
 
   return (
     <div>
-      <h1 className="text-4xl font-bold mt-4 text-center">QUOTE</h1>
+      <h1
+        style={{
+          marginTop: "16px",
+          textAlign: "center",
+          padding: "8px",
+          fontWeight: "700",
+          fontSize: "32px",
+        }}
+      >
+        QUOTE
+      </h1>
       {lengthOfSidesArray.map((length, number) => {
         totalPanelCost = length * glassPanelCost + totalPanelCost;
         totalSpigotCost =
@@ -67,106 +77,257 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
         totalPanelNumbers = glassCalculator(length)[3] + totalPanelNumbers;
 
         return (
-          <div key={number} className="flex-row space-y-4 mt-8">
-            <div className="bg-cyan-500 mt-4 text-2xl text-center font-bold p-2 text-white">
+          <div
+            key={number}
+            style={{
+              flexDirection: "column",
+              marginTop: "16px",
+            }}
+          >
+            <div
+              style={{
+                marginTop: "16px",
+                textAlign: "center",
+                padding: "8px",
+                backgroundColor: "LightSkyBlue",
+                fontWeight: "700",
+              }}
+            >
               Side {number + 1} ( {length} inches )
             </div>
             {/* <div className="">Photos</div> */}
-            <div className="font-bold text-xl mt-4">Panel sizes</div>
+            <h3
+              style={{ marginTop: "16px", fontWeight: "700", fontSize: "16px" }}
+            >
+              Panel sizes
+            </h3>
             <div>
               <GlassPanelDesign panelDetails={glassCalculator(length)} />
             </div>
-            <div className="bg-gray-200 text-lg px-2">
+            <h3
+              style={{
+                paddingLeft: "10px",
+                paddingRight: "10px",
+                fontSize: "18px",
+                background: "Gainsboro",
+                display: "flex",
+                justifyContent: "space-between",
+              }}
+            >
               {glassPanelsStringFormatter(...glassCalculator(length))}
-            </div>
-            <div className="font-bold text-xl mt-4">Pricing</div>
-            <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Glass panel cost</div>
-              <div>$ {(length * glassPanelCost).toFixed(2)}</div>
-            </div>
-            <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Spigots cost ( {spigotCalculator(length)} pcs )</div>
-              <div>$ {(spigotCalculator(length) * spigotsCost).toFixed(2)}</div>
-            </div>
-            <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</div>
-              <div>
-                $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
-              </div>
-            </div>
-            <div className="bg-gray-200 text-lg font-bold px-2 flex justify-between">
-              <div>Total cost</div>
-              <div>
-                ${" "}
-                {(
-                  length * glassPanelCost +
-                  spigotCalculator(length) * spigotsCost +
-                  spigotCalculator(length) * 4 * fastnerCost
-                ).toFixed(2)}
-              </div>
-            </div>
+            </h3>
+            <h2 className="font-bold text-xl mt-4">Pricing</h2>
+            <table style={{ width: "100%" }}>
+              <thead></thead>
+              <tbody>
+                <tr
+                  style={{
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    marginTop: "8px",
+                    fontSize: "18px",
+                    background: "Gainsboro",
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <td>Glass panel cost</td>
+                  <td>$ {(length * glassPanelCost).toFixed(2)}</td>
+                </tr>
+                <tr
+                  style={{
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    fontSize: "18px",
+                    marginTop: "8px",
+                    background: "Gainsboro",
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <td>Spigots cost ( {spigotCalculator(length)} pcs )</td>
+                  <td>
+                    $ {(spigotCalculator(length) * spigotsCost).toFixed(2)}
+                  </td>
+                </tr>
+                <tr
+                  style={{
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    fontSize: "18px",
+                    marginTop: "8px",
+                    background: "Gainsboro",
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <td>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</td>
+                  <td>
+                    $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                  </td>
+                </tr>
+                <tr
+                  style={{
+                    paddingLeft: "10px",
+                    paddingRight: "10px",
+                    fontSize: "18px",
+                    marginTop: "8px",
+                    background: "Gainsboro",
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <td>Total cost</td>
+                  <td>
+                    ${" "}
+                    {(
+                      length * glassPanelCost +
+                      spigotCalculator(length) * spigotsCost +
+                      spigotCalculator(length) * 4 * fastnerCost
+                    ).toFixed(2)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         );
       })}
-      <div className="bg-orange-600 mt-8 text-2xl text-center font-bold p-2 text-white">
+      <h3
+        style={{
+          marginTop: "16px",
+          textAlign: "center",
+          padding: "8px",
+          backgroundColor: "Orange",
+          fontWeight: "700",
+        }}
+      >
         Grand Total
-      </div>
-      <div className="flex-row space-y-4 mt-4">
-        <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>
-            Glass panels total{" "}
-            {`(${totalPanelNumbers} ${totalPanelNumbers === 1 ? "pc" : "pcs"})`}{" "}
-          </div>
-          <div>$ {totalPanelCost.toFixed(2)}</div>
-        </div>
+      </h3>
+      <table style={{ width: "100%" }}>
+        <thead></thead>
+        <tbody>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>
+              Glass panels total{" "}
+              {`(${totalPanelNumbers} ${
+                totalPanelNumbers === 1 ? "pc" : "pcs"
+              })`}{" "}
+            </td>
+            <td>$ {totalPanelCost.toFixed(2)}</td>
+          </tr>
 
-        <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>
-            Total Spigots cost ({totalPanelNumbers * 2} pcs)
-            {` ${blackMattOption ? " (black matt finish)" : ""}`}
-          </div>
-          <div>$ {totalSpigotCost.toFixed(2)} </div>
-        </div>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>
+              Total Spigots cost ({totalPanelNumbers * 2} pcs)
+              {` ${blackMattOption ? " (black matt finish)" : ""}`}
+            </td>
+            <td>$ {totalSpigotCost.toFixed(2)} </td>
+          </tr>
 
-        <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</div>
-          <div>$ {totalFastnerCost.toFixed(2)}</div>
-        </div>
-      </div>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</td>
+            <td>$ {totalFastnerCost.toFixed(2)}</td>
+          </tr>
+        </tbody>
+      </table>
+
       <hr />
-      <div className="w-full h-4 border-b border-gray-700"></div>
-      <div className="flex-row space-y-4 mt-4">
-        <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total </div>
-          <div>
-            $ {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
-          </div>
-        </div>
+      <table style={{ width: "100%" }}>
+        <thead></thead>
+        <tbody>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>Total </td>
+            <td>
+              ${" "}
+              {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
+            </td>
+          </tr>
 
-        <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>HST ( 13% ) </div>
-          <div>
-            ${" "}
-            {(
-              (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-              0.13
-            ).toFixed(2)}{" "}
-          </div>
-        </div>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>HST ( 13% ) </td>
+            <td>
+              ${" "}
+              {(
+                (totalPanelCost + totalSpigotCost + totalFastnerCost) *
+                0.13
+              ).toFixed(2)}{" "}
+            </td>
+          </tr>
 
-        <div className="font-bold bg-gray-200 text-lg px-2 flex justify-between">
-          <div>GRAND TOTAL </div>
-          <div>
-            ${" "}
-            {(
-              totalPanelCost +
-              totalSpigotCost +
-              totalFastnerCost +
-              (totalPanelCost + totalSpigotCost + totalFastnerCost) * 0.13
-            ).toFixed(2)}{" "}
-          </div>
-        </div>
-      </div>
+          <tr
+            style={{
+              paddingLeft: "10px",
+              paddingRight: "10px",
+              fontSize: "18px",
+              marginTop: "8px",
+              background: "Gainsboro",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            <td>GRAND TOTAL </td>
+            <td>
+              ${" "}
+              {(
+                totalPanelCost +
+                totalSpigotCost +
+                totalFastnerCost +
+                (totalPanelCost + totalSpigotCost + totalFastnerCost) * 0.13
+              ).toFixed(2)}{" "}
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 }
