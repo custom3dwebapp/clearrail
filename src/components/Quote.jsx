@@ -4,13 +4,14 @@ import GlassPanelDesign from "./GlassPanelDesign";
 import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
 import emailjs from "@emailjs/browser";
 import QuoteEmailTemplate from "./QuoteEmailTemplate";
+import QuoteBackend from "./QuoteBackend";
 import ReactDOMServer from "react-dom/server";
 
 function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   const [pricing, setPricing] = useState();
-  const [glassPanelCost, setGlassPanelCost] = useState(18.5);
-  const [spigotsCost, setSpigotsCost] = useState(138.5);
-  const [fastnerCost, setFastnerCost] = useState(1.55);
+  const [glassPanelCost, setGlassPanelCost] = useState(6.3);
+  const [spigotsCost, setSpigotsCost] = useState(158.25);
+  const [fastnerCost, setFastnerCost] = useState(1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
   useEffect(() => {
@@ -88,6 +89,9 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
                   lengthOfSidesArray={lengthOfSidesArray}
                   blackMattOption={blackMattOption}
                   email={email}
+                  glassPanelCost={glassPanelCost}
+                  spigotsCost={spigotsCost}
+                  fastnerCost={fastnerCost}
                 />
               </body>
             </html>
@@ -108,7 +112,11 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
 
     fetchData();
     if (!quotationSent) {
+      // let timer1 = setTimeout(() => setShow(true),   1000);
       sendData();
+      // return () => {
+      //   clearTimeout(timer1);
+      // };
     }
   }, [blackMattOption]);
 

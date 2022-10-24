@@ -2,41 +2,15 @@ import React, { useEffect, useState, useCallback } from "react";
 import { supabase } from "../lib/supaBaseClient";
 import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
 
-function QuoteEmailTemplate({ lengthOfSidesArray, blackMattOption, email }) {
+function QuoteEmailTemplate({
+  lengthOfSidesArray,
+  blackMattOption,
+  email,
+  glassPanelCost,
+  spigotsCost,
+  fastnerCost,
+}) {
   const [pricing, setPricing] = useState();
-  const [glassPanelCost, setGlassPanelCost] = useState(18.5);
-  const [spigotsCost, setSpigotsCost] = useState(138.5);
-  const [fastnerCost, setFastnerCost] = useState(1.55);
-
-  useEffect(() => {
-    async function fetchData() {
-      let { data: clearrailpricing, error } = await supabase
-        .from("clearrailpricing")
-        .select("*");
-      setPricing(clearrailpricing);
-      if (clearrailpricing) {
-        setGlassPanelCost(
-          clearrailpricing.filter((item) => item.id === 2)[0].cost
-        );
-
-        if (blackMattOption) {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 4)[0].cost
-          );
-        } else {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 1)[0].cost
-          );
-        }
-
-        setFastnerCost(
-          clearrailpricing.filter((item) => item.id === 3)[0].cost
-        );
-      }
-    }
-
-    fetchData();
-  }, []);
 
   function glassPanelsStringFormatter(
     panelLength,
