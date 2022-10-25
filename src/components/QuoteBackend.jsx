@@ -8,6 +8,15 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
   const [glassPanelCost, setGlassPanelCost] = useState(18.5);
   const [spigotsCost, setSpigotsCost] = useState(138.5);
   const [fastnerCost, setFastnerCost] = useState(1.55);
+  const [fancyFastner, setFancyFastner] = useState(false);
+
+  useEffect(() => {
+    if (fancyFastner) {
+      setFastnerCost(3.95);
+    } else {
+      setFastnerCost(1.95);
+    }
+  }, [fancyFastner]);
 
   useEffect(() => {
     async function fetchData() {
@@ -57,6 +66,24 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
 
   return (
     <div>
+      <div>
+        <div className="py-4 text-xl font-bold">
+          Do yo want to add fastner type - Caliburn Concrete Screws ?
+        </div>
+        <div className="flex space-x-4 items-center">
+          <input
+            type="checkbox"
+            className="w-4 h-4"
+            value="Black Matt"
+            checked={fancyFastner}
+            onChange={() => {
+              setFancyFastner((state) => !state);
+            }}
+          />
+          <label className="text-base"> Yes, I would love that !</label>
+        </div>
+      </div>
+
       <h1
         style={{
           marginTop: "16px",
