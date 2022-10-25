@@ -10,7 +10,9 @@ import ReactDOMServer from "react-dom/server";
 function Quote({ lengthOfSidesArray, blackMattOption, email }) {
   const [pricing, setPricing] = useState();
   const [glassPanelCost, setGlassPanelCost] = useState(6.3);
-  const [spigotsCost, setSpigotsCost] = useState(158.25);
+  const [spigotsCost, setSpigotsCost] = useState(
+    blackMattOption ? 178.25 : 158.25
+  );
   const [fastnerCost, setFastnerCost] = useState(1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
@@ -110,14 +112,15 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
       // //end send email
     }
 
-    fetchData();
-    if (!quotationSent) {
-      // let timer1 = setTimeout(() => setShow(true),   1000);
-      sendData();
-      // return () => {
-      //   clearTimeout(timer1);
-      // };
-    }
+    fetchData().then(() => {
+      if (!quotationSent) {
+        // let timer1 = setTimeout(() => setShow(true),   1000);
+        sendData();
+        // return () => {
+        //   clearTimeout(timer1);
+        // };
+      }
+    });
   }, [blackMattOption]);
 
   function glassPanelsStringFormatter(

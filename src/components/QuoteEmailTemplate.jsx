@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { supabase } from "../lib/supaBaseClient";
 import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
 
 function QuoteEmailTemplate({
