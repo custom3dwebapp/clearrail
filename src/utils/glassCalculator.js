@@ -20,7 +20,7 @@ function glassCalculator(sideLength) {
   //convert the side to even whole number
   let input = parseInt(sideLength);
 
-  if (input < 77) {
+  if (input < 76) {
     input = input - (input % 2);
     panelLength = Math.min(input - 2, 72);
     smallerPanels = 1;
