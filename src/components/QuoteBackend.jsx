@@ -66,7 +66,7 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
 
   return (
     <div>
-      <div>
+      {/* <div>
         <div className="py-4 text-xl font-bold">
           Do yo want to add fastner type - Caliburn Concrete Screws ?
         </div>
@@ -82,7 +82,7 @@ function QuoteBackend({ lengthOfSidesArray, blackMattOption, email }) {
           />
           <label className="text-base"> Yes, I would love that !</label>
         </div>
-      </div>
+      </div> */}
 
       <h1
         style={{
