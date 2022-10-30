@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import Quote from "./Quote";
 import SideDescription from "./SideDescription";
+import FinishOptions from "./FinishOptions/FinishOptions";
 const noOfSides = [
   { label: "One Side", value: 1 },
   { label: "Two Sides", value: 2 },
@@ -115,30 +116,6 @@ function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
   );
 }
 
-//function of choosing the spigot finish
-
-function SpigotFinish({ blackMattOption, setBlackMattOption }) {
-  return (
-    <div>
-      <div className="py-4 text-xl font-bold">
-        Do yo want to add new Black Matt Spigots for your glass Panels ?
-      </div>
-      <div className="flex space-x-4 items-center">
-        <input
-          type="checkbox"
-          className="w-4 h-4"
-          value="Black Matt"
-          checked={blackMattOption}
-          onChange={() => {
-            setBlackMattOption((state) => !state);
-          }}
-        />
-        <label className="text-base"> Yes, I would love that !</label>
-      </div>
-    </div>
-  );
-}
-
 //form execution
 
 function Form() {
@@ -148,6 +125,7 @@ function Form() {
   const [email, setEmail] = useState("");
   const [emailValidMessage, setEmailValidMessage] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
+  const [screwType, setScrewType] = useState(false);
   const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
 
   useEffect(() => {
@@ -219,15 +197,18 @@ function Form() {
           />
         )}
         {formState === 3 && (
-          <SpigotFinish
+          <FinishOptions
             blackMattOption={blackMattOption}
             setBlackMattOption={setBlackMattOption}
+            screwType={screwType}
+            setScrewType={setScrewType}
           />
         )}
         {formState === 4 && (
           <Quote
             lengthOfSidesArray={lengthOfSidesArray}
             blackMattOption={blackMattOption}
+            screwType={screwType}
             email={email}
           />
         )}

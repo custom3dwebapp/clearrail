@@ -7,13 +7,14 @@ import QuoteEmailTemplate from "./QuoteEmailTemplate";
 import QuoteBackend from "./QuoteBackend";
 import ReactDOMServer from "react-dom/server";
 
-function Quote({ lengthOfSidesArray, blackMattOption, email }) {
+function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   const [pricing, setPricing] = useState();
   const [glassPanelCost, setGlassPanelCost] = useState(6.3);
   const [spigotsCost, setSpigotsCost] = useState(
     blackMattOption ? 178.25 : 158.25
   );
-  const [fastnerCost, setFastnerCost] = useState(1.95);
+
+  const [fastnerCost, setFastnerCost] = useState(screwType ? 1.95 : 3.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
   useEffect(() => {
@@ -36,10 +37,15 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
             clearrailpricing.filter((item) => item.id === 1)[0].cost
           );
         }
-
-        setFastnerCost(
-          clearrailpricing.filter((item) => item.id === 3)[0].cost
-        );
+        if (screwType) {
+          setFastnerCost(
+            clearrailpricing.filter((item) => item.id === 5)[0].cost
+          );
+        } else {
+          setFastnerCost(
+            clearrailpricing.filter((item) => item.id === 3)[0].cost
+          );
+        }
       }
     }
 
@@ -63,22 +69,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
       if (error) {
         console.log(error);
       }
-      //end send data
 
-      // console.log(
-      //   ReactDOMServer.renderToStaticMarkup(
-      //     <html>
-      //       <body>
-      //         <QuoteEmailTemplate
-      //           lengthOfSidesArray={lengthOfSidesArray}
-      //           blackMattOption={blackMattOption}
-      //           email={email}
-      //         />
-      //       </body>
-      //     </html>
-      //   )
-      // );
-      // //send email with email js
       const { emailData, emailError } = await emailjs.send(
         "service_cg7oasa",
         "template_1shhtro",
@@ -90,6 +81,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
                 <QuoteEmailTemplate
                   lengthOfSidesArray={lengthOfSidesArray}
                   blackMattOption={blackMattOption}
+                  screwType={screwType}
                   email={email}
                   glassPanelCost={glassPanelCost}
                   spigotsCost={spigotsCost}
@@ -115,13 +107,13 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
     fetchData().then(() => {
       if (!quotationSent) {
         // let timer1 = setTimeout(() => setShow(true),   1000);
-        sendData();
+        // sendData();
         // return () => {
         //   clearTimeout(timer1);
         // };
       }
     });
-  }, [blackMattOption]);
+  }, [blackMattOption, screwType]);
 
   function glassPanelsStringFormatter(
     panelLength,
@@ -210,13 +202,20 @@ function Quote({ lengthOfSidesArray, blackMattOption, email }) {
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>
             Total Spigots cost ({totalPanelNumbers * 2} pcs)
-            {` ${blackMattOption ? "(black matt finish)" : ""}`}
+            {` ${blackMattOption ? "(Black matt finish)" : "(Satin finish)"}`}
           </div>
           <div>$ {totalSpigotCost.toFixed(2)} </div>
         </div>
 
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
-          <div>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</div>
+          <div>
+            Total Fasteners cost ({totalPanelNumbers * 8} pcs)
+            {` ${
+              screwType
+                ? "(Caliburn concrete screws)"
+                : "(GRK Wood structural screws)"
+            }`}
+          </div>
           <div>$ {totalFastnerCost.toFixed(2)}</div>
         </div>
       </div>
