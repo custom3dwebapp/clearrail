@@ -106,11 +106,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
 
     fetchData().then(() => {
       if (!quotationSent) {
-        // let timer1 = setTimeout(() => setShow(true),   1000);
-        // sendData();
-        // return () => {
-        //   clearTimeout(timer1);
-        // };
+        sendData();
       }
     });
   }, [blackMattOption, screwType]);
