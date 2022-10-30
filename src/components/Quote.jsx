@@ -14,7 +14,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     blackMattOption ? 178.25 : 158.25
   );
 
-  const [fastnerCost, setFastnerCost] = useState(screwType ? 1.95 : 3.95);
+  const [fastnerCost, setFastnerCost] = useState(screwType ? 3.95 : 1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
   useEffect(() => {

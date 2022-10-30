@@ -7,6 +7,7 @@ function EmailPage() {
   const [quoteOptions, setQuoteOptions] = useState({
     lengthOfSidesArray: [14],
     blackMattOption: false,
+    screwType: false,
     email: "",
   });
   const [expandQuote, setExpandQuote] = useState(false);
@@ -21,10 +22,11 @@ function EmailPage() {
     fetchData();
   }, []);
 
-  function setQuotationData(railingSize, spiotMattOption, email) {
+  function setQuotationData(railingSize, spiotMattOption, email, screw_option) {
     setQuoteOptions({
       lengthOfSidesArray: railingSize,
       blackMattOption: spiotMattOption,
+      screwType: screw_option,
       email: email,
     });
 
@@ -48,6 +50,7 @@ function EmailPage() {
               <QuoteBackend
                 lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
                 blackMattOption={quoteOptions.blackMattOption}
+                screwType={quoteOptions.screwType}
                 email={quoteOptions.email}
               />
             </div>
@@ -74,39 +77,48 @@ function EmailPage() {
                 <th className="py-3 px-6">email</th>
                 <th className="py-3 px-6">Quotation </th>
                 <th className="py-3 px-6">Black Matt </th>
+                <th className="py-3 px-6">Screw Opt </th>
                 <th className="py-3 px-6">Expand </th>
               </tr>
             </thead>
             <tbody>
-              {emailList.map(({ id, email, sizes, matt_option }) => {
-                return (
-                  <tr
-                    key={id}
-                    className="bg-white border-b dark:bg-gray-800 dark:border-gray-700"
-                  >
-                    <td className="py-4 md:px-6">{id}</td>
-                    <td className="py-4 md:px-6">{email}</td>
-                    <td className="py-4 md:px-6 flex flex-wrap">
-                      {sizes.map((size, index) => (
-                        <div key={index}>
-                          Side {index + 1} - {size}" {", "}
-                        </div>
-                      ))}
-                    </td>
-                    <td className="py-4 md:px-6 ">
-                      {matt_option ? "Yes" : "No"}
-                    </td>
-                    <td
-                      className="py-4 md:px-6 cursor-pointer text-blue-500 "
-                      onClick={() =>
-                        setQuotationData(sizes, matt_option, email)
-                      }
+              {emailList.map(
+                ({ id, email, sizes, matt_option, screw_option }) => {
+                  return (
+                    <tr
+                      key={id}
+                      className="bg-white border-b dark:bg-gray-800 dark:border-gray-700"
                     >
-                      Expand
-                    </td>
-                  </tr>
-                );
-              })}
+                      <td className="py-4 md:px-6">{id}</td>
+                      <td className="py-4 md:px-6">{email}</td>
+                      <td className="py-4 md:px-6 flex flex-wrap">
+                        {sizes.map((size, index) => (
+                          <div key={index}>
+                            Side {index + 1} - {size}" {", "}
+                          </div>
+                        ))}
+                      </td>
+                      <td className="py-4 md:px-6 ">
+                        {matt_option ? "Matt" : "Satin"}
+                      </td>
+                      <td>{screw_option ? "Concrete" : "Wood"}</td>
+                      <td
+                        className="py-4 md:px-6 cursor-pointer text-blue-500 "
+                        onClick={() =>
+                          setQuotationData(
+                            sizes,
+                            matt_option,
+                            email,
+                            screw_option
+                          )
+                        }
+                      >
+                        Expand
+                      </td>
+                    </tr>
+                  );
+                }
+              )}
             </tbody>
           </table>
         </div>
