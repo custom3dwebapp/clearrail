@@ -1,9 +1,11 @@
 import React, { useEffect, useState, useCallback } from "react";
+
 import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
 
 function QuoteEmailTemplate({
   lengthOfSidesArray,
   blackMattOption,
+  screwType,
   email,
   glassPanelCost,
   spigotsCost,
@@ -101,8 +103,8 @@ function QuoteEmailTemplate({
                     justifyContent: "space-between",
                   }}
                 >
-                  <td>Glass panel cost</td>
-                  <td> - $ {(length * glassPanelCost).toFixed(2)}</td>
+                  <td>Glass panel cost - </td>
+                  <td> $ {(length * glassPanelCost).toFixed(2)}</td>
                 </tr>
                 <tr
                   style={{
@@ -115,9 +117,9 @@ function QuoteEmailTemplate({
                     justifyContent: "space-between",
                   }}
                 >
-                  <td>Spigots cost ( {spigotCalculator(length)} pcs )</td>
+                  <td>Spigots cost ( {spigotCalculator(length)} pcs ) - </td>
                   <td>
-                    - $ {(spigotCalculator(length) * spigotsCost).toFixed(2)}
+                    $ {(spigotCalculator(length) * spigotsCost).toFixed(2)}
                   </td>
                 </tr>
                 <tr
@@ -131,10 +133,11 @@ function QuoteEmailTemplate({
                     justifyContent: "space-between",
                   }}
                 >
-                  <td>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</td>
                   <td>
-                    - ${" "}
-                    {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                    Fasteners cost ( {spigotCalculator(length) * 4} pcs ) -{" "}
+                  </td>
+                  <td>
+                    $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
                   </td>
                 </tr>
                 <tr
@@ -148,9 +151,9 @@ function QuoteEmailTemplate({
                     justifyContent: "space-between",
                   }}
                 >
-                  <td>Total cost</td>
+                  <td>Total cost - </td>
                   <td>
-                    - ${" "}
+                    ${" "}
                     {(
                       length * glassPanelCost +
                       spigotCalculator(length) * spigotsCost +
@@ -193,8 +196,9 @@ function QuoteEmailTemplate({
               {`(${totalPanelNumbers} ${
                 totalPanelNumbers === 1 ? "pc" : "pcs"
               })`}{" "}
+              -
             </td>
-            <td> - $ {totalPanelCost.toFixed(2)}</td>
+            <td> $ {totalPanelCost.toFixed(2)}</td>
           </tr>
 
           <tr
@@ -210,9 +214,12 @@ function QuoteEmailTemplate({
           >
             <td>
               Total Spigots cost ({totalPanelNumbers * 2} pcs)
-              {` ${blackMattOption ? " (black matt finish)" : ""}`}
+              {` ${
+                blackMattOption ? "(Black matt finish)" : "(Satin finish)"
+              }`}{" "}
+              -
             </td>
-            <td> - $ {totalSpigotCost.toFixed(2)} </td>
+            <td> $ {totalSpigotCost.toFixed(2)} </td>
           </tr>
 
           <tr
@@ -226,8 +233,16 @@ function QuoteEmailTemplate({
               justifyContent: "space-between",
             }}
           >
-            <td>Total Fasteners cost ({totalPanelNumbers * 8} pcs)</td>
-            <td> - $ {totalFastnerCost.toFixed(2)}</td>
+            <td>
+              Total Fasteners cost ({totalPanelNumbers * 8} pcs)
+              {` ${
+                screwType
+                  ? "(Caliburn concrete screws)"
+                  : "(GRK Wood structural screws)"
+              }`}{" "}
+              -
+            </td>
+            <td> $ {totalFastnerCost.toFixed(2)}</td>
           </tr>
         </tbody>
       </table>
@@ -247,9 +262,9 @@ function QuoteEmailTemplate({
               justifyContent: "space-between",
             }}
           >
-            <td>Total </td>
+            <td>Total -</td>
             <td>
-              - ${" "}
+              ${" "}
               {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
             </td>
           </tr>
@@ -265,9 +280,9 @@ function QuoteEmailTemplate({
               justifyContent: "space-between",
             }}
           >
-            <td>HST ( 13% ) </td>
+            <td>HST ( 13% ) - </td>
             <td>
-              - ${" "}
+              ${" "}
               {(
                 (totalPanelCost + totalSpigotCost + totalFastnerCost) *
                 0.13
@@ -286,9 +301,9 @@ function QuoteEmailTemplate({
               justifyContent: "space-between",
             }}
           >
-            <td>GRAND TOTAL </td>
+            <td>GRAND TOTAL - </td>
             <td>
-              - ${" "}
+              ${" "}
               {(
                 totalPanelCost +
                 totalSpigotCost +

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import QuoteBackend from "./QuoteBackend";
 import SideDescription from "./SideDescription";
 import sendEmailMsg from "../lib/sendEmail";
+import FinishOptions from "../components/FinishOptions/FinishOptions";
 
 const noOfSides = [
   { label: "One Side", value: 1 },
@@ -149,6 +150,7 @@ function CustomQuote() {
   const [email, setEmail] = useState("");
   const [emailValidMessage, setEmailValidMessage] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
+  const [screwType, setScrewType] = useState(false);
   const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
 
   useEffect(() => {
@@ -220,9 +222,11 @@ function CustomQuote() {
           />
         )}
         {formState === 3 && (
-          <SpigotFinish
+          <FinishOptions
             blackMattOption={blackMattOption}
             setBlackMattOption={setBlackMattOption}
+            screwType={screwType}
+            setScrewType={setScrewType}
           />
         )}
         {formState === 4 && (
@@ -240,6 +244,7 @@ function CustomQuote() {
             <QuoteBackend
               lengthOfSidesArray={lengthOfSidesArray}
               blackMattOption={blackMattOption}
+              screwType={screwType}
               email={email}
             />
           </div>
