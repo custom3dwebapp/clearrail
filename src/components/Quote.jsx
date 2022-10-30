@@ -105,7 +105,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     }
 
     fetchData().then(() => {
-      if (!quotationSent) {
+      if (!quotationSent && email !== "a@a.com") {
         sendData();
       }
     });
