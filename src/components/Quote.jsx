@@ -17,93 +17,90 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   const [fastnerCost, setFastnerCost] = useState(screwType ? 3.95 : 1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
-  useEffect(() => {
-    async function fetchData() {
-      let { data: clearrailpricing, error } = await supabase
-        .from("clearrailpricing")
-        .select("*");
-      setPricing(clearrailpricing);
-      if (clearrailpricing) {
-        setGlassPanelCost(
-          clearrailpricing.filter((item) => item.id === 2)[0].cost
-        );
+  async function sendData() {
+    //save data in database
 
-        if (blackMattOption) {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 4)[0].cost
-          );
-        } else {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 1)[0].cost
-          );
-        }
-        if (screwType) {
-          setFastnerCost(
-            clearrailpricing.filter((item) => item.id === 5)[0].cost
-          );
-        } else {
-          setFastnerCost(
-            clearrailpricing.filter((item) => item.id === 3)[0].cost
-          );
-        }
-      }
+    const { data, error } = await supabase.from("customerInformation").insert([
+      {
+        email: email,
+        sizes: lengthOfSidesArray,
+        matt_option: blackMattOption,
+      },
+    ]);
+
+    if (data) {
+      setQuotationSent(true);
     }
 
-    async function sendData() {
-      //save data in database
+    if (error) {
+      console.log(error);
+    }
 
-      const { data, error } = await supabase
-        .from("customerInformation")
-        .insert([
-          {
-            email: email,
-            sizes: lengthOfSidesArray,
-            matt_option: blackMattOption,
-          },
-        ]);
+    const { emailData, emailError } = await emailjs.send(
+      "service_oz4frqa",
+      "template_1shhtro",
+      {
+        from_email: email,
+        message: ` ${ReactDOMServer.renderToStaticMarkup(
+          <html>
+            <body>
+              <QuoteEmailTemplate
+                lengthOfSidesArray={lengthOfSidesArray}
+                blackMattOption={blackMattOption}
+                screwType={screwType}
+                email={email}
+                glassPanelCost={glassPanelCost}
+                spigotsCost={spigotsCost}
+                fastnerCost={fastnerCost}
+              />
+            </body>
+          </html>
+        )}`,
+      },
+      process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+    );
 
-      if (data) {
-        setQuotationSent(true);
-      }
+    if (emailData) {
+      console.log(emailData.text);
+    }
 
-      if (error) {
-        console.log(error);
-      }
+    if (emailError) {
+      console.log(emailError.text);
+    }
+    // //end send email
+  }
 
-      const { emailData, emailError } = await emailjs.send(
-        "service_cg7oasa",
-        "template_1shhtro",
-        {
-          from_email: email,
-          message: ` ${ReactDOMServer.renderToStaticMarkup(
-            <html>
-              <body>
-                <QuoteEmailTemplate
-                  lengthOfSidesArray={lengthOfSidesArray}
-                  blackMattOption={blackMattOption}
-                  screwType={screwType}
-                  email={email}
-                  glassPanelCost={glassPanelCost}
-                  spigotsCost={spigotsCost}
-                  fastnerCost={fastnerCost}
-                />
-              </body>
-            </html>
-          )}`,
-        },
-        process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+  async function fetchData() {
+    let { data: clearrailpricing, error } = await supabase
+      .from("clearrailpricing")
+      .select("*");
+    setPricing(clearrailpricing);
+    if (clearrailpricing) {
+      setGlassPanelCost(
+        clearrailpricing.filter((item) => item.id === 2)[0].cost
       );
 
-      if (emailData) {
-        console.log(emailData.text);
+      if (blackMattOption) {
+        setSpigotsCost(
+          clearrailpricing.filter((item) => item.id === 4)[0].cost
+        );
+      } else {
+        setSpigotsCost(
+          clearrailpricing.filter((item) => item.id === 1)[0].cost
+        );
       }
-
-      if (emailError) {
-        console.log(emailError.text);
+      if (screwType) {
+        setFastnerCost(
+          clearrailpricing.filter((item) => item.id === 5)[0].cost
+        );
+      } else {
+        setFastnerCost(
+          clearrailpricing.filter((item) => item.id === 3)[0].cost
+        );
       }
-      // //end send email
     }
-
+  }
+  useEffect(() => {
     fetchData().then(() => {
       if (!quotationSent && email !== "a@a.com") {
         sendData();
