@@ -1,0 +1,29 @@
+import React from 'react'
+
+const SpigotsAndScrew = () => {
+    return (
+        <div className="py-5 flex flex-col gap-4 border-t-2 border-black">
+            <label className="text-lg">Please choose finish for your spigots and screw types:</label>
+            <div className="flex flex-wrap gap-5">
+                <div>
+                    <input type="checkbox" id="sp1" name="sp1" value="matt_black_spigots" />
+                    <label for="sp1"> Matt Black Spigots</label>
+                </div>
+                <div>
+                    <input type="checkbox" id="sp2" name="sp2" value="caliburn_concrete_screws" />
+                    <label for="sp2"> Caliburn Concrete Screws</label>
+                </div>
+                <div>
+                    <input type="checkbox" id="sp3" name="sp3" value="satin_spigots" />
+                    <label for="sp3"> Satin Spigots</label>
+                </div>
+                <div>
+                    <input type="checkbox" id="sp4" name="sp4" value="GRK_wood_structural_screws" />
+                    <label for="sp4"> GRK Wood Structural Screws</label>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+export default SpigotsAndScrew

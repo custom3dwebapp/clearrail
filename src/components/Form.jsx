@@ -181,16 +181,15 @@ function Form() {
           CORNERS (IF ANY) AND OTHER FACTORS. FOR A MORE FORMAL QUOTE, PLEASE
           CONTACT CLEARRAIL DIRECTLY VIA EMAIL OR TELEPHONE.
         </h2>
-        <div className="flex">
-          {formState === 1 && (
-            <SelectSides
-              setNoOfSidesCheck={setNoOfSidesCheck}
-              noOfSideCheck={noOfSideCheck}
-              email={email}
-              setEmail={setEmail}
-              emailValidMessage={emailValidMessage}
-            />
-          )}
+        {formState === 1 && (<div className="flex">
+          <SelectSides
+            setNoOfSidesCheck={setNoOfSidesCheck}
+            noOfSideCheck={noOfSideCheck}
+            email={email}
+            setEmail={setEmail}
+            emailValidMessage={emailValidMessage}
+          />
+
           <Link to="/canvasConfigrator">
             <div className="border h-10 cursor-pointer text-2xl px-16  py-2 bg-cyan-500 text-white hover:bg-cyan-600">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
@@ -199,7 +198,7 @@ function Form() {
               </svg>
             </div>
           </Link>
-        </div>
+        </div>)}
         {formState === 2 && (
           <SidesForm
             side={noOfSideCheck}
