@@ -114,9 +114,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     largerPanels,
     noOfPanels
   ) {
-    return `  ${panelLength}" x ${smallerPanels} ${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+    return `  ${panelLength}" x ${smallerPanels} ${largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
+      } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
   }
 
   let totalPanelCost = 0;
@@ -127,7 +126,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   return (
     <div>
       <h1 className="text-4xl font-bold mt-4 text-center">QUOTE</h1>
-      {lengthOfSidesArray.map((length, number) => {
+      {lengthOfSidesArray?.map((length, number) => {
         totalPanelCost = length * glassPanelCost + totalPanelCost;
         totalSpigotCost =
           totalSpigotCost + spigotCalculator(length) * spigotsCost;
@@ -185,9 +184,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>
             Glass panels total
-            {`(${totalPanelNumbers} ${
-              totalPanelNumbers === 1 ? "pc" : "pcs"
-            })`}{" "}
+            {`(${totalPanelNumbers} ${totalPanelNumbers === 1 ? "pc" : "pcs"
+              })`}{" "}
           </div>
           <div>$ {totalPanelCost.toFixed(2)}</div>
         </div>
@@ -203,11 +201,10 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>
             Total Fasteners cost ({totalPanelNumbers * 8} pcs)
-            {` ${
-              screwType
-                ? "(Caliburn concrete screws)"
-                : "(GRK Wood structural screws)"
-            }`}
+            {` ${screwType
+              ? "(Caliburn concrete screws)"
+              : "(GRK Wood structural screws)"
+              }`}
           </div>
           <div>$ {totalFastnerCost.toFixed(2)}</div>
         </div>

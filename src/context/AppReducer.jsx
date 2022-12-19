@@ -4,19 +4,19 @@ export default (state, action) => {
         case 'ADD_ANGLE':
             return {
                 ...state,
-                angle: [state.payload, ...state.angle]
+                angle: state.angle
             }
         // eslint-disable-next-line no-duplicate-case
         case 'NUMBER_OF_SLIDES':
             return {
                 ...state,
-                numberOfSlides: state.numberOfSlides
+                numberOfSlides: action.numberOfSlides
             }
         // eslint-disable-next-line no-duplicate-case
         case 'SIDES_LENGTH':
             return {
                 ...state,
-                sidesLength: state.sidesLength
+                sidesLength: action.sidesLength
             }
         default:
             return state;

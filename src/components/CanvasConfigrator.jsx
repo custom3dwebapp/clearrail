@@ -1,15 +1,24 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ThreeApp } from './Canvas';
+//COMPONENTS
 import Angles from './ConfiguratorSections/Angles';
 import NumberOfSlides from './ConfiguratorSections/NumberOfSlides';
 import SidesLength from './ConfiguratorSections/SidesLength';
 import DistaceOfGlass from './ConfiguratorSections/DistaceOfGlass';
 import SpigotsAndScrew from './ConfiguratorSections/SpigotsAndScrew';
+import Quote from './Quote';
+//CONTEXT API
+import { GlobalContext } from '../context/GlobalState';
 
 const CanvasConfigrator = () => {
     const [show, setShow] = useState(true);
     const [email, setEmail] = useState(null);
+    const [emailValidMessage, setEmailValidMessage] = useState("");
+    const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
+    const [incompleFormSidesPrompt, setIncompleteFormSidesPromt] = useState("");
+    const { sidesLength, numberOfSlides } = useContext(GlobalContext);
+
     /* const divRef = useRef(null);
     let addThreeApp = true;
 
@@ -20,6 +29,41 @@ const CanvasConfigrator = () => {
             addThreeApp = false;
         }
     }, [divRef]) */
+
+    const nextButton = () => {
+        if (show) {
+            if (numberOfSlides <= 0 || !numberOfSlides) {
+                setIncompleteFormSidesPromt("Please make sure number of all sides greater than 0");
+                return;
+            } else if (sidesLength.includes(undefined)) {
+                setIncompleteFormSidesPromt("Please fill in correct length for all sides !");
+                return;
+            } else if (!sidesLength.every((e) => e >= 14)) {
+                setIncompleteFormSidesPromt(
+                    "Please make sure all sides are greater or equal to 14 inches in value"
+                );
+                return;
+            } else {
+                console.log("enter")
+                setIncompleteFormSidesPromt("");
+                setIncompleteFormPromt("");
+                setShow(!show)
+            }
+        } else {
+            let emailValidation = String(email)
+                .toLowerCase()
+                .match(
+                    /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+                );
+
+            if (emailValidation === null) {
+                setEmailValidMessage("Please enter a correct email address");
+                return;
+            } else {
+                setEmailValidMessage("");
+            }
+        }
+    }
 
 
     return (
@@ -43,9 +87,11 @@ const CanvasConfigrator = () => {
                 {/* Configuration part */}
                 <div className="relative w-80 border-l-2 border-black px-2">
                     <div className="overflow-y-auto h-[80%]">
-                        {show ? <div className="py-5 flex gap-6">
-                            <label className="text-lg">Unit</label>
-                            <p className="w-10 bg-[#d9d9d9] text-center">in.</p>
+                        {show ? <div className="py-5 flex flex-col">
+                            <div className="flex gap-6">
+                                <label className="text-lg">Unit</label>
+                                <p className="w-10 bg-[#d9d9d9] text-center">in.</p>
+                            </div>
                         </div> : <div onClick={() => setShow(!show)} className="border h-8 w-1/5 rounded-lg cursor-pointer px-4 py-1 bg-cyan-500 text-white hover:bg-cyan-600">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
@@ -53,21 +99,30 @@ const CanvasConfigrator = () => {
                         </div>}
                         {show ? <>
                             <NumberOfSlides />
-                            <SidesLength />
+                            <SidesLength incompleFormSidesPrompt={incompleFormSidesPrompt} />
                             <Angles />
                             <DistaceOfGlass />
                             <SpigotsAndScrew />
                         </> : <div className="pt-5">
-                            <label className="text-lg">Type your email</label>
-                            <input class="shadow appearance-none border rounded w-full h-10 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="text" placeholder="Email..." value={email} onChange={(e) => setEmail(e.target.value)} />
+                            <Quote
+                                lengthOfSidesArray={sidesLength}
+                                blackMattOption={false}
+                                screwType={true}
+                                email="" />
+                            <div className="pt-5">
+                                <label className="text-xl font-bold">Type your email</label>
+                                {emailValidMessage && (<div className="tex-xs text-red-500 px-2 italic">
+                                    {emailValidMessage}
+                                </div>)}
+                                <input class="shadow appearance-none border rounded w-full h-10 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="text" placeholder="Email..." value={email} onChange={(e) => setEmail(e.target.value)} />
+                            </div>
                         </div>}
-
                     </div>
                     <div className="fixed bottom-0 py-1 px-2 border-t-2 border-black">
                         <p className="font-bold text-3xl text-end py-5">$0,000</p>
-                        {show ? <button onClick={() => setShow(!show)} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                        {show ? <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
                             Next
-                        </button> : <button onClick={() => setShow(!show)} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                        </button> : <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
                             Submit
                         </button>}
                     </div>
