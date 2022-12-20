@@ -1,7 +1,5 @@
 import React, { Component } from "react";
 import * as THREE from "three";
-// import { MTLLoader, OBJLoader } from "three-obj-mtl-loader";
-// import OrbitControls from "three-orbitcontrols";
 
 class ThreeScene extends Component {
   componentDidMount() {
@@ -72,8 +70,6 @@ class ThreeScene extends Component {
     cancelAnimationFrame(this.frameId);
   };
   animate = () => {
-    // -----Step 3--------
-    //Rotate Models
     if (this.cube) this.cube.rotation.y += 0.01;
     if (this.freedomMesh) this.freedomMesh.rotation.y += 0.01;
 
