@@ -2,7 +2,7 @@ import React from 'react'
 
 const SpigotsAndScrew = () => {
     return (
-        <div className="py-5 flex flex-col gap-4 border-t-2 border-black">
+        <div className="py-5 flex flex-col gap-4 border-t-2 border-[#a9a9a9]">
             <label className="text-lg">Please choose finish for your spigots and screw types:</label>
             <div className="flex flex-wrap gap-5">
                 <div>

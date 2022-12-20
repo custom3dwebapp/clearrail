@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ThreeApp } from './Canvas';
+// import { ThreeApp } from './Canvas';
+import ThreeApp from './Canvas/ThreeApp.jsx';
 //COMPONENTS
 import Angles from './ConfiguratorSections/Angles';
 import NumberOfSlides from './ConfiguratorSections/NumberOfSlides';
@@ -78,55 +79,61 @@ const CanvasConfigrator = () => {
                     </div>
                 </Link>
 
+                <div className="flex">
 
-                {/* Canvas part */}
-                <div className="w-4/5" /* ref={divRef} */>
-                    <p className="pt-10">canvas</p>
+                    {/* Canvas part */}
+                    <div className=" " /*  */>
+                        <ThreeApp/>
+
+                    </div>
+
+                    {/* Configuration part */}
+                    <div className=" w-[30vw] border-l-2 border-[#373f44] px-2">
+                        <div className="overflow-y-auto h-[80%]">
+                            {show ? <div className="py-5 flex flex-col">
+                                <div className="flex gap-6">
+                                    <label className="text-lg">Unit</label>
+                                    <p className="w-10 bg-[#d9d9d9] text-center">in.</p>
+                                </div>
+                            </div> : <div onClick={() => setShow(!show)} className="border h-8 w-1/5 rounded-lg cursor-pointer px-4 py-1 bg-cyan-500 text-white hover:bg-cyan-600">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+                                </svg>
+                            </div>}
+                            {show ? <>
+                                <NumberOfSlides />
+                                <SidesLength incompleFormSidesPrompt={incompleFormSidesPrompt} />
+                                <Angles />
+                                <DistaceOfGlass />
+                                <SpigotsAndScrew />
+                            </> : <div className="pt-5">
+                                <Quote
+                                    lengthOfSidesArray={sidesLength}
+                                    blackMattOption={false}
+                                    screwType={true}
+                                    email="" />
+                                <div className="pt-5">
+                                    <label className="text-xl font-bold">Type your email</label>
+                                    {emailValidMessage && (<div className="tex-xs text-red-500 px-2 italic">
+                                        {emailValidMessage}
+                                    </div>)}
+                                    <input class="shadow appearance-none border rounded w-full h-10 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="text" placeholder="Email..." value={email} onChange={(e) => setEmail(e.target.value)} />
+                                </div>
+                            </div>}
+                        </div>
+                        <div className="fixed bottom-0 py-1 px-2 border-t-2 border-[#a9a9a9]">
+                            <p className="font-bold text-3xl text-end py-5">$0,000</p>
+                            {show ? <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                                Next
+                            </button> : <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                                Submit
+                            </button>}
+                        </div>
+                    </div>
+
                 </div>
 
-                {/* Configuration part */}
-                <div className="relative w-80 border-l-2 border-black px-2">
-                    <div className="overflow-y-auto h-[80%]">
-                        {show ? <div className="py-5 flex flex-col">
-                            <div className="flex gap-6">
-                                <label className="text-lg">Unit</label>
-                                <p className="w-10 bg-[#d9d9d9] text-center">in.</p>
-                            </div>
-                        </div> : <div onClick={() => setShow(!show)} className="border h-8 w-1/5 rounded-lg cursor-pointer px-4 py-1 bg-cyan-500 text-white hover:bg-cyan-600">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-                            </svg>
-                        </div>}
-                        {show ? <>
-                            <NumberOfSlides />
-                            <SidesLength incompleFormSidesPrompt={incompleFormSidesPrompt} />
-                            <Angles />
-                            <DistaceOfGlass />
-                            <SpigotsAndScrew />
-                        </> : <div className="pt-5">
-                            <Quote
-                                lengthOfSidesArray={sidesLength}
-                                blackMattOption={false}
-                                screwType={true}
-                                email="" />
-                            <div className="pt-5">
-                                <label className="text-xl font-bold">Type your email</label>
-                                {emailValidMessage && (<div className="tex-xs text-red-500 px-2 italic">
-                                    {emailValidMessage}
-                                </div>)}
-                                <input class="shadow appearance-none border rounded w-full h-10 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="text" placeholder="Email..." value={email} onChange={(e) => setEmail(e.target.value)} />
-                            </div>
-                        </div>}
-                    </div>
-                    <div className="fixed bottom-0 py-1 px-2 border-t-2 border-black">
-                        <p className="font-bold text-3xl text-end py-5">$0,000</p>
-                        {show ? <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
-                            Next
-                        </button> : <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
-                            Submit
-                        </button>}
-                    </div>
-                </div>
+
 
             </div>
         </div>

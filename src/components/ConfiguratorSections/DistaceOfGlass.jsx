@@ -7,7 +7,7 @@ const DistaceOfGlass = () => {
     const [dgp, setDGP] = useState("1");
 
     return (
-        <div className="py-5 flex flex-col gap-4 border-t-2 border-black">
+        <div className="py-5 flex flex-col gap-4 border-t-2 border-[#a9a9a9]">
             <label className="text-lg">Distance of glass panel from edge:</label>
             <div className="flex flex-wrap gap-5">
                 <p onClick={() => setDGP("1")} className={dgp === "1" ? SelectedCss : NotSelectedCss}>1in outside</p>

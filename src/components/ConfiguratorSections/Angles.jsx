@@ -6,13 +6,13 @@ const Angles = () => {
 
     return (
         <>
-            <div className="py-5 flex flex-col gap-4 border-t-2 border-black">
+            <div className="py-5 flex flex-col gap-4 border-t-2 border-[#a9a9a9]">
                 <select name="angleType" id="angleType" class="shadow appearance-none border rounded w-50 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" value={angleType} onChange={(e) => setAngleType(e.target.value)}>
                     <option value="type1">Angle In North</option>
                     <option value="type2">Angle Between Slides</option>
                 </select>
             </div>
-            <div className="py-5 flex flex-col gap-4 border-t-2 border-black">
+            <div className="py-5 flex flex-col gap-4 border-t-2 border-[#a9a9a9]">
                 {angleType === "type1" ? <div className="flex flex-col gap-5">
                     <div className="flex gap-10">
                         <p className="text-lg"></p>
