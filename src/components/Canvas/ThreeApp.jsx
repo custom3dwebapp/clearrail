@@ -15,7 +15,6 @@ class ThreeScene extends Component {
 
     //add Camera
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
-    // this.camera.position.z = 20; 
     this.camera.position.y = 50;
     this.camera.lookAt(new THREE.Vector3(0, 0, -1)) 
     this.cameraAspect = (width/height).toFixed(4);
