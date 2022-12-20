@@ -19,6 +19,8 @@ const CanvasConfigrator = () => {
     const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
     const [incompleFormSidesPrompt, setIncompleteFormSidesPromt] = useState("");
     const { sidesLength, numberOfSlides } = useContext(GlobalContext);
+    const [blackMattOption, setBlackMattOption] = useState(false);
+    const [screwType, setScrewType] = useState(false);
 
     /* const divRef = useRef(null);
     let addThreeApp = true;
@@ -82,13 +84,13 @@ const CanvasConfigrator = () => {
                 <div className="flex">
 
                     {/* Canvas part */}
-                    <div className=" " /*  */>
-                        <ThreeApp/>
+                    <div className="w-4/5" /*  */>
+                        <ThreeApp />
 
                     </div>
 
                     {/* Configuration part */}
-                    <div className=" w-[30vw] border-l-2 border-[#373f44] px-2">
+                    <div className="w-auto border-l-2 border-[#373f44] px-2">
                         <div className="overflow-y-auto h-[80%]">
                             {show ? <div className="py-5 flex flex-col">
                                 <div className="flex gap-6">
@@ -105,12 +107,17 @@ const CanvasConfigrator = () => {
                                 <SidesLength incompleFormSidesPrompt={incompleFormSidesPrompt} />
                                 <Angles />
                                 <DistaceOfGlass />
-                                <SpigotsAndScrew />
+                                <SpigotsAndScrew
+                                    blackMattOption={blackMattOption}
+                                    setBlackMattOption={setBlackMattOption}
+                                    screwType={screwType}
+                                    setScrewType={setScrewType}
+                                />
                             </> : <div className="pt-5">
                                 <Quote
                                     lengthOfSidesArray={sidesLength}
-                                    blackMattOption={false}
-                                    screwType={true}
+                                    blackMattOption={blackMattOption}
+                                    screwType={screwType}
                                     email="" />
                                 <div className="pt-5">
                                     <label className="text-xl font-bold">Type your email</label>
@@ -121,20 +128,16 @@ const CanvasConfigrator = () => {
                                 </div>
                             </div>}
                         </div>
-                        <div className="fixed bottom-0 py-1 px-2 border-t-2 border-[#a9a9a9]">
+                        <div className="fixed w-[22%] flex flex-col bottom-0 py-1 px-2 border-t-2 border-[#a9a9a9]">
                             <p className="font-bold text-3xl text-end py-5">$0,000</p>
-                            {show ? <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                            {show ? <button onClick={nextButton} className="bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
                                 Next
-                            </button> : <button onClick={nextButton} className="w-72 bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
+                            </button> : <button onClick={nextButton} className="bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full">
                                 Submit
                             </button>}
                         </div>
                     </div>
-
                 </div>
-
-
-
             </div>
         </div>
     )

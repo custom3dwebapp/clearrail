@@ -1,7 +1,8 @@
-import React, { useState } from 'react'
+import React, { useContext, useState } from 'react'
+import { GlobalContext } from '../../context/GlobalState';
 
 const Angles = () => {
-
+    const { sidesLength } = useContext(GlobalContext);
     const [angleType, setAngleType] = useState("type1");
 
     return (
@@ -18,37 +19,25 @@ const Angles = () => {
                         <p className="text-lg"></p>
                         <p className="text-lg">Angle</p>
                     </div>
-                    <span className="px-3 flex gap-6">1. <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" /></span>
-
-                    <span className="px-3 flex gap-6">2. <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" /></span>
-
-                    <span className="px-3 flex gap-6">3. <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" /></span>
-
-                    <span className="px-3 flex gap-6">4. <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" /></span>
+                    {sidesLength.map((object, index) => (
+                        <span className="px-3 flex gap-6">{index + 1}.
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" />
+                        </span>
+                    ))}
                 </div> : <div className="flex flex-col gap-5">
                     <div className="flex justify-end gap-10">
                         <p className="text-lg">type 1</p>
                         <p className="text-lg">type 2</p>
                         <p className="text-lg">Angle</p>
                     </div>
-                    <div className="flex justify-between pl-4">
-                        <p className="text-lg">1 - 2</p>
-                        <input type="radio" id="type1" name="angles_bt_sides1" checked value="type1" />
-                        <input type="radio" id="type2" name="angles_bt_sides1" value="type2" />
-                        <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" />
-                    </div>
-                    <div className="flex justify-between pl-4">
-                        <p className="text-lg">2 - 3</p>
-                        <input type="radio" id="type1" name="angles_bt_sides2" checked value="type1" />
-                        <input type="radio" id="type2" name="angles_bt_sides2" value="type2" />
-                        <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" />
-                    </div>
-                    <div className="flex justify-between pl-4">
-                        <p className="text-lg">3 - 4</p>
-                        <input type="radio" id="type1" name="angles_bt_sides3" checked value="type1" />
-                        <input type="radio" id="type2" name="angles_bt_sides3" value="type2" />
-                        <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" />
-                    </div>
+                    {sidesLength.map((object, index) => (
+                        sidesLength.length !== (index + 1) && (<div className="flex justify-between pl-4">
+                            <p className="text-lg">{index + 1} - {index + 2}</p>
+                            <input type="radio" id={"type1" + index} name={"angles_bt_sides" + index} checked value="type1" />
+                            <input type="radio" id={"type2" + index} name={"angles_bt_sides" + index} value="type2" />
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder="" />
+                        </div>)
+                    ))}
                 </div>}
             </div></>
     )

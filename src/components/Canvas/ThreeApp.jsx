@@ -6,7 +6,8 @@ class ThreeScene extends Component {
     const width = this.mount.clientWidth;
     const height = this.mount.clientHeight;
     this.scene = new THREE.Scene();
-
+    console.log(width)
+    console.log(height)
     //Add Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setClearColor("#263238");
@@ -16,8 +17,8 @@ class ThreeScene extends Component {
     //add Camera
     this.camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
     this.camera.position.y = 50;
-    this.camera.lookAt(new THREE.Vector3(0, 0, -1)) 
-    this.cameraAspect = (width/height).toFixed(4);
+    this.camera.lookAt(new THREE.Vector3(0, 0, -1))
+    this.cameraAspect = (width / height).toFixed(4);
 
 
     //LIGHTS
@@ -42,8 +43,8 @@ class ThreeScene extends Component {
   }
 
   addContent() {
-    const gridHelper = new THREE.GridHelper( 100, 50, '#373f44', '#373f44' );
-    this.scene.add( gridHelper );
+    const gridHelper = new THREE.GridHelper(100, 50, '#373f44', '#373f44');
+    this.scene.add(gridHelper);
   }
 
   addModels() {
@@ -74,31 +75,31 @@ class ThreeScene extends Component {
 
     this.renderScene();
     this.frameId = window.requestAnimationFrame(this.animate);
-    if((this.mount.clientWidth/this.mount.clientHeight).toFixed(4) !== this.cameraAspect) this.resize();
+    if ((this.mount.clientWidth / this.mount.clientHeight).toFixed(4) !== this.cameraAspect) this.resize();
   };
   renderScene = () => {
     if (this.renderer) this.renderer.render(this.scene, this.camera);
   };
 
   resize() {
-        const canvas = this.renderer.domElement;
-        const width = this.mount.clientWidth;
-        const height = this.mount.clientHeight;
-        this.camera.aspect = width/height;
-        this.cameraAspect = (width/height).toFixed(4);
+    const canvas = this.renderer.domElement;
+    const width = this.mount.clientWidth;
+    const height = this.mount.clientHeight;
+    this.camera.aspect = width / height;
+    this.cameraAspect = (width / height).toFixed(4);
 
-        this.camera.updateProjectionMatrix();
-        this.renderer.setSize(
-            width, height
-        );
-        this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(
+      width, height
+    );
+    this.renderer.setPixelRatio(window.devicePixelRatio);
 
-    }
+  }
 
   render() {
     return (
       <div
-        style={{width:"70vw", height:"100vh"}}
+        style={{ width: "77vw", height: "100vh" }}
         ref={mount => {
           this.mount = mount;
         }}
