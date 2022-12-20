@@ -11,7 +11,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
     }
 
     return (
-        <div className="py-5 flex flex-col border-t-2 border-black">
+        <div className="py-5 flex flex-col border-t-2 border-[#a9a9a9]">
             <label className="text-lg">Sides Length</label>
 
             {incompleFormSidesPrompt && (<div className="text-red-500 text-sm italic">

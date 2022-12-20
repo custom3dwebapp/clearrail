@@ -11,11 +11,6 @@ const NumberOfSlides = ({ incompleFormPrompt }) => {
             let total = parseInt(number);
             AddNumberOfSlides(total);
             let arr = new Array(total).fill(null);
-            console.log(arr)
-            /*let arr = []
-             for (let i = 0; i < total; i++) {
-                arr.push(i + 1);
-            } */
             AddSidesLength(arr);
         } else {
             AddNumberOfSlides(null);
@@ -24,7 +19,7 @@ const NumberOfSlides = ({ incompleFormPrompt }) => {
     }
 
     return (
-        <div className="py-5 flex gap-4 border-t-2 border-black">
+        <div className="py-5 flex gap-4 border-t-2 border-[#a9a9a9]">
             <label className="text-lg">No of Slides</label>
             {incompleFormPrompt && (<div className="text-red-500 text-sm italic">
                 {incompleFormPrompt}
