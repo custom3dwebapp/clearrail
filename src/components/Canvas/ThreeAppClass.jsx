@@ -1,6 +1,8 @@
 import React, { Component } from "react";
 import * as THREE from "three";
 import { Measure } from "./DrawTool.js";
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
+
 export class ThreeAppClass {
   constructor(settings) {
     this.settings = settings;
@@ -13,6 +15,7 @@ export class ThreeAppClass {
     this.onSetNumberOfSides = this.settings.onSetNumberOfSides;
     this.onSetSidesLength = this.settings.onSetSidesLength;
     this.onSetNorthAngles = this.settings.onSetNorthAngles;
+    this.onIsUnitFt = this.settings.onIsUnitFt;
 
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
@@ -68,7 +71,7 @@ export class ThreeAppClass {
   }
 
   addContent() {
-    const gridHelper = new THREE.GridHelper(200, 100, "#373f44", "#373f44");
+    const gridHelper = new THREE.GridHelper(1000, 500, "#373f44", "#373f44");
     gridHelper.position.y = -0.1;
     this.scene.add(gridHelper);
   }
@@ -82,14 +85,19 @@ export class ThreeAppClass {
   start = () => {
     if (!this.frameId) {
       this.frameId = requestAnimationFrame(this.animate);
+      const controls = new OrbitControls(this.camera, this.renderer.domElement)
+      controls.enableRotate = false;
+      controls.enablePan = false;
     }
   };
 
-  restartCanvas = () => {
+  restartCanvas = (isUnitFt) => {
     
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
     this.onSetNorthAngles([]);
+
+    this.onIsUnitFt = isUnitFt
 
     this.shouldDraw = true;
     this.scene.children.forEach(child => {
@@ -124,7 +132,9 @@ export class ThreeAppClass {
 
     if (this.measure === null) {
       this.measure = new Measure();
-      this.measure.init(this.scene);
+      const unit = this.onIsUnitFt ? "ft" : "in";
+      this.measure.init(this.scene, unit);
+      // this.measure.updateInitialUnit(this.onIsUnitFt);
       this.measure.addMarker(mousePos);
       return;
     }

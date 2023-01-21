@@ -7,6 +7,7 @@ const AppViewState = () => {
   const [sidesLength, setSidesLength] = useState([]);
   const [angleType, setAngleType] = useState("type1");
   const [northAngles, setNorthAngles] = useState([]);
+  const [isUnitFt, setIsUnitFt] = useState(true);
 
   return {
     threeScene,
@@ -19,6 +20,7 @@ const AppViewState = () => {
     setAngleType,
     northAngles,
     setNorthAngles,
+    isUnitFt, setIsUnitFt
   };
 };
 

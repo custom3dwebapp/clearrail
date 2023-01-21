@@ -9,7 +9,7 @@ const ThreeScene = () => {
 
     const windowSize = useWindowSize();
 
-    const {threeScene, setThreeScene, numberOfSides, setNumberOfSides, setSidesLength, setNorthAngles, setShouldDraw, shouldDraw} = appViewContainer();
+    const {threeScene, setThreeScene, numberOfSides, setNumberOfSides, setSidesLength, setNorthAngles, setShouldDraw, shouldDraw, isUnitFt} = appViewContainer();
 
 
     useEffect(() => {
@@ -22,6 +22,7 @@ const ThreeScene = () => {
           onSetNumberOfSides: (numberOfSides) => setNumberOfSides(numberOfSides),
           onSetSidesLength: (sidesLength) => setSidesLength(sidesLength), 
           onSetNorthAngles: (northAngles) => setNorthAngles(northAngles),
+          onIsUnitFt: isUnitFt,
           }));
     }, [windowSize]);
 

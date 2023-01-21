@@ -6,7 +6,7 @@ export class Measure extends THREE.Object3D {
     // this.init(scene);
   }
 
-  init(scene) {
+  init(scene, unit ="ft") {
     this.name = "measure";
     this.sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
     this.color = new THREE.Color(0xff0000);
@@ -25,7 +25,14 @@ export class Measure extends THREE.Object3D {
     this.angleLabels = [];
     this.scene = scene;
 
+    this.unit = unit;
+
     this.scene.add(this);
+  }
+
+  updateInitialUnit(isUnitFt) {
+    this.unit = isUnitFt ? "ft" : "in";
+    console.log('updateinitial unit worked', this.unit)
   }
 
   
@@ -325,12 +332,11 @@ export class Measure extends THREE.Object3D {
 
         edgeLabel.position.copy(center);
 
-        let suffix = "ft";
-        if (this.lengthUnit != null && this.lengthUnitDisplay != null) {
-          distance =
-            (distance / this.lengthUnit.unitspermeter) *
-            this.lengthUnitDisplay.unitspermeter; //convert to meters then to the display unit
-          suffix = this.lengthUnitDisplay.code;
+        let suffix = this.unit;
+        if(suffix === "ft"){
+
+        } if(suffix === "in"){
+          distance = distance * 12;
         }
 
         let txtLength = distance.toFixed(1);
@@ -383,7 +389,7 @@ export class Measure extends THREE.Object3D {
     for(let i = 0 ; i < this.edgeLabels.length; i++){
       let edgeLabel = this.edgeLabels[i];
       let length = sideLengths[i];
-      let msg = length + " ft";
+      let msg = length + " " + this.unit;
       edgeLabel.setText(msg);
     }
 
