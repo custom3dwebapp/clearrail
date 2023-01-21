@@ -4,8 +4,7 @@ import { appViewContainer } from '../Context/sceneContext'
 const SidesLength = ({ incompleFormSidesPrompt }) => {
     const { sidesLength, setSidesLength } = appViewContainer();
 
-
-    const handleChnageSideLengthValue = (value, index) => {
+    const handleChangeSideLengthValue = (value, index) => {
         sidesLength[index] = Number(value);
         setSidesLength(sidesLength)
     }
@@ -17,13 +16,14 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
             {incompleFormSidesPrompt && (<div className="text-red-500 text-sm italic">
                 {incompleFormSidesPrompt}
             </div>)}
-            <div className="pt-5 flex flex-wrap  gap-5">
+            
+            <div className="flex flex-wrap gap-5 pt-5">
                 {sidesLength.map((object, index) => {
                     return (
                         <span className="flex items-center gap-2" key={index}>
                             <p className="text-xs">{index + 1}. </p>
-                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder=""
-                                value={object} onChange={(e) => handleChnageSideLengthValue(e.target.value, index)} />
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="sideLength" type="number" placeholder=""
+                                value={object} onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
                         </span>
                     )
                 })}

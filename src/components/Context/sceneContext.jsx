@@ -5,6 +5,7 @@ const AppViewState = () => {
   const [threeScene, setThreeScene] = useState(null);
   const [numberOfSides, setNumberOfSides] = useState(1);
   const [sidesLength, setSidesLength] = useState([null]);
+  const [angleType, setAngleType] = useState("type1");
 
   return {
     threeScene,
@@ -12,7 +13,9 @@ const AppViewState = () => {
     numberOfSides,
     setNumberOfSides,
     sidesLength, 
-    setSidesLength
+    setSidesLength,
+    angleType, 
+    setAngleType,
   };
 };
 
