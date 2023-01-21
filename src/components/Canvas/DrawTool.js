@@ -7,6 +7,7 @@ export class Measure extends THREE.Object3D {
   }
 
   init(scene) {
+    this.name = "measure";
     this.sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
     this.color = new THREE.Color(0xff0000);
     this.angleLineColor = new THREE.Color(0x06b6d4);

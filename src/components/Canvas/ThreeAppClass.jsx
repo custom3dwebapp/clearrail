@@ -10,7 +10,6 @@ export class ThreeAppClass {
   init() {
     this.size = this.settings.size;
     this.scene = new THREE.Scene();
-    this.actionState = "none";
     this.shouldDraw = true;
     this.measure = null;
 
@@ -67,8 +66,6 @@ export class ThreeAppClass {
     const gridHelper = new THREE.GridHelper(200, 100, "#373f44", "#373f44");
     gridHelper.position.y = -0.1;
     this.scene.add(gridHelper);
-
-    this.actionState = "active";
   }
 
   renderScene = () => {
@@ -83,6 +80,18 @@ export class ThreeAppClass {
     }
   };
 
+  restartCanvas = () => {
+    console.log("restartCanvas");
+    this.shouldDraw = true;
+    this.scene.children.forEach(child => {
+      if (child.name === "measure") {
+        this.scene.remove(child);
+      }
+    })
+    this.measure = null;
+    this.renderScene();
+  }
+
   setMouseEventListeners() {
     this.renderer.domElement.addEventListener("mousemove", (e) => {
       this.onMouseMove(e);
@@ -93,8 +102,7 @@ export class ThreeAppClass {
     });
 
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && this.actionState === "active") {
-        this.actionState = "none";
+      if (e.key === "Escape" && this.shouldDraw) {
         this.shouldDraw = false;
         this.measure.removeMarker(this.measure.points.length - 1);
       }
@@ -103,7 +111,6 @@ export class ThreeAppClass {
   }
   onMouseMove(e) {
     if (!this.shouldDraw) return;
-    if (this.actionState === "none") return;
     const mousePos = this.getMousePos(e);
 
     if (this.measure === null) {
@@ -117,7 +124,6 @@ export class ThreeAppClass {
   }
   onMouseUp(e) {
     if (!this.shouldDraw) return;
-    if (this.actionState === "none") return;
 
     if (e.button === 0) {
       const mousePos = this.getMousePos(e);
@@ -125,7 +131,6 @@ export class ThreeAppClass {
       this.measure.addMarker(mousePos);
     } else {
       this.measure.removeMarker(this.measure.points.length - 1);
-      this.actionState = "none";
       this.shouldDraw = false;
     }
     this.renderScene();

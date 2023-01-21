@@ -17,7 +17,7 @@ const CanvasConfigurator = () => {
   const [emailValidMessage, setEmailValidMessage] = useState("");
   const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
   const [incompleFormSidesPrompt, setIncompleteFormSidesPromt] = useState("");
-  const { numberOfSides, sidesLength } = appViewContainer();
+  const { numberOfSides, sidesLength, threeScene } = appViewContainer();
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
 
@@ -93,14 +93,13 @@ const CanvasConfigurator = () => {
               {show ? (
                 <div className="py-5 flex flex-row gap-20">
                   <div className="flex gap-6">
-                    <label className="text-lg">Unit</label>
-                    <p className="w-10 bg-[#d9d9d9] text-center">in.</p>
+                    <label className="text-lg">Units</label>
+                    <p className="p-1 px-2 bg-slate-300 text-center">in.</p>
                   </div>
-                  <div>
+                  <div onClick={() => threeScene.restartCanvas()} className ="p-1 hover:bg-slate-300 cursor-pointer">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                     </svg>
-
                   </div>
                 </div>
               ) : (
