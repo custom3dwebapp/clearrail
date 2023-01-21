@@ -9,6 +9,7 @@ class ThreeScene extends Component {
     this.scene = new THREE.Scene();
     this.actionState = "none";
     this.shouldDraw = true;
+    this.measure = null;
 
     //Add Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -34,8 +35,6 @@ class ThreeScene extends Component {
     this.scene.add(lights[1]);
     this.scene.add(lights[2]);
 
-    
-
     //Simple Box with WireFrame
     // this.addModels();
     this.addContent();
@@ -50,13 +49,10 @@ class ThreeScene extends Component {
     const gridHelper = new THREE.GridHelper(100, 50, "#373f44", "#373f44");
     this.scene.add(gridHelper);
     //add axes helper
-    const axesHelper = new THREE.AxesHelper(50);
-    this.scene.add(axesHelper);
+    // const axesHelper = new THREE.AxesHelper(50);
+    // this.scene.add(axesHelper);
 
-    this.measure = new Measure();
     this.actionState = "active";
-    this.measure.init(this.scene);
-    this.measure.addMarker(new THREE.Vector3(0, 0, 0));
   }
 
   addModels() {
@@ -77,7 +73,6 @@ class ThreeScene extends Component {
   };
 
   setMouseEventListeners() {
-
     this.renderer.domElement.addEventListener("mousemove", (e) => {
       this.onMouseMove(e);
     });
@@ -86,37 +81,44 @@ class ThreeScene extends Component {
       this.onMouseUp(e);
     });
 
-    
     window.addEventListener("keydown", (e) => {
-      if (e.key ==='Escape' && this.actionState === "active"){
+      if (e.key === "Escape" && this.actionState === "active") {
         this.actionState = "none";
         this.shouldDraw = false;
         this.measure.removeMarker(this.measure.points.length - 1);
       }
       this.renderScene();
-      })
-    
+    });
   }
   onMouseMove(e) {
-    if(!this.shouldDraw) return;
-    if(this.actionState === "none") return;
+    if (!this.shouldDraw) return;
+    if (this.actionState === "none") return;
     const mousePos = this.getMousePos(e);
+
+    if (this.measure === null) {
+      this.measure = new Measure();
+      this.measure.init(this.scene);
+      this.measure.addMarker(mousePos);
+      console.log(this.measure);
+      return;
+    }
     this.measure.setPosition(this.measure.points.length - 1, mousePos);
     this.renderScene();
   }
   onMouseUp(e) {
-    if(!this.shouldDraw) return;
-    if(this.actionState === "none") return;
+    if (!this.shouldDraw) return;
+    if (this.actionState === "none") return;
 
-    if(e.button === 0) {
+    if (e.button === 0) {
       const mousePos = this.getMousePos(e);
       this.measure.addMarker(mousePos);
-    }else{
+    } else {
       this.measure.removeMarker(this.measure.points.length - 1);
       this.actionState = "none";
       this.shouldDraw = false;
     }
     this.renderScene();
+    console.log(this.measure);
   }
 
   getMousePos(e) {
