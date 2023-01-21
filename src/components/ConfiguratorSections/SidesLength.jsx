@@ -2,11 +2,16 @@ import React, { useContext } from 'react'
 import { appViewContainer } from '../Context/sceneContext'
 
 const SidesLength = ({ incompleFormSidesPrompt }) => {
-    const { sidesLength, setSidesLength } = appViewContainer();
+    const { sidesLength, setSidesLength, threeScene } = appViewContainer();
 
     const handleChangeSideLengthValue = (value, index) => {
-        sidesLength[index] = Number(value);
-        setSidesLength(sidesLength)
+        const newSidesLength = [...sidesLength];
+        newSidesLength[index] = Number(value);
+        setSidesLength(newSidesLength);
+
+        if(threeScene !== null) {
+            threeScene.measure.updateEdgeLabels(newSidesLength);
+        }
     }
 
     return (
@@ -22,7 +27,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                     return (
                         <span className="flex items-center gap-2" key={index}>
                             <p className="text-xs">{index + 1}. </p>
-                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="sideLength" type="number" placeholder=""
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm" id="sideLength" type="number" placeholder=""
                             value={object} 
                             onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
                         </span>

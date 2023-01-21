@@ -2,7 +2,17 @@ import React from 'react'
 import { appViewContainer } from '../Context/sceneContext';
 
 const Angles = () => {
-    const { northAngles} = appViewContainer();
+    const { northAngles, setNorthAngles, threeScene} = appViewContainer();
+
+    const handleChangeAngleValue = (value, index) => {
+        const newNorthAngles = [...northAngles];
+        newNorthAngles[index] = Number(value);
+        setNorthAngles(newNorthAngles);
+
+        if(threeScene !== null) {
+            threeScene.measure.updateAngleLabels(newNorthAngles);
+        }
+    }
 
     return (
             <div className="py-5 flex flex-col border-t-2 border-[#a9a9a9]">
@@ -13,11 +23,14 @@ const Angles = () => {
                             <p className="text-xs">
                                 {index + 1}.
                             </p>
-                            <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" 
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm" 
                             id="angleNorth" 
                             type="number" 
                             placeholder=""
-                            value={object} />
+                            value={object}
+                            max = {360} 
+                            min = {0}
+                            onChange={(e) => handleChangeAngleValue(e.target.value, index)}/>
                         </span>
                     ))}
                 </div>

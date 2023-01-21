@@ -378,4 +378,23 @@ export class Measure extends THREE.Object3D {
 
 
   }
+
+  updateEdgeLabels(sideLengths){
+    for(let i = 0 ; i < this.edgeLabels.length; i++){
+      let edgeLabel = this.edgeLabels[i];
+      let length = sideLengths[i];
+      let msg = length + " ft";
+      edgeLabel.setText(msg);
+    }
+
+  }
+
+  updateAngleLabels(northAngles){
+    for(let i = 0 ; i < this.angleLabels.length; i++){
+      let edgeLabel = this.angleLabels[i];
+      let angle = northAngles[i];
+      let msg = angle + "°";
+      edgeLabel.setText(msg);
+    }
+  }
 }
