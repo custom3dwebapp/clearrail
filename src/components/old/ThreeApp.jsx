@@ -1,6 +1,6 @@
 import React, { Component } from "react";
 import * as THREE from "three";
-import { Measure } from "./DrawTool.js";
+import { Measure } from "../Canvas/DrawTool.js";
 
 class ThreeScene extends Component {
   componentDidMount() {
@@ -173,7 +173,6 @@ class ThreeScene extends Component {
   };
 
   resize() {
-    // const canvas = this.renderer.domElement;
     const width = this.mount.clientWidth;
     const height = this.mount.clientHeight;
     this.camera.aspect = width / height;

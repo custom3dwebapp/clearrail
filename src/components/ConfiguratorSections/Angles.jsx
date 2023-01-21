@@ -1,8 +1,8 @@
 import React, { useContext, useState } from 'react'
-import { GlobalContext } from '../../context/GlobalState';
+import { appViewContainer } from '../Context/sceneContext';
 
 const Angles = () => {
-    const { sidesLength } = useContext(GlobalContext);
+    const { sidesLength } = appViewContainer();
     const [angleType, setAngleType] = useState("type1");
 
     return (

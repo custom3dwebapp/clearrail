@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { TextSprite } from "./TextSprite.js";
-import { Line2 } from "./lines/Line2.js";
-import { LineGeometry } from "./lines/LineGeometry.js";
-import { LineMaterial } from "./lines/LineMaterial.js";
+import { TextSprite } from "../Canvas/TextSprite.js";
+import { Line2 } from "../Canvas/lines/Line2.js";
+import { LineGeometry } from "../Canvas/lines/LineGeometry.js";
+import { LineMaterial } from "../Canvas/lines/LineMaterial.js";
 
 function createHeightLine() {
   let lineGeometry = new LineGeometry();

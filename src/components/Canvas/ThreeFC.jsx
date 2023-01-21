@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState, useRef } from "react";
-import {ThreeAppClass} from "./ThreeAppFC.jsx";
+import {ThreeAppClass} from "./ThreeAppClass.jsx";
 const ThreeScene = () => {
 
     const mount = useRef(null);

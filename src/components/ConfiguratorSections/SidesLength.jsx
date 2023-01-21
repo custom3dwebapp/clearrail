@@ -1,13 +1,13 @@
 import React, { useContext } from 'react'
-import { GlobalContext } from '../../context/GlobalState'
+import { appViewContainer } from '../Context/sceneContext'
 
 const SidesLength = ({ incompleFormSidesPrompt }) => {
-    const { sidesLength, AddSidesLength } = useContext(GlobalContext);
+    const { sidesLength, setSidesLength } = appViewContainer();
 
-    const handleChnageSIdeLengthValue = (value, index) => {
+
+    const handleChnageSideLengthValue = (value, index) => {
         sidesLength[index] = Number(value);
-        AddSidesLength(sidesLength)
-        console.log(sidesLength);
+        setSidesLength(sidesLength)
     }
 
     return (
@@ -23,7 +23,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                         <span className="flex items-center gap-2" key={index}>
                             <p className="text-xs">{index + 1}. </p>
                             <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="noOfSlides" type="number" placeholder=""
-                                value={object} onChange={(e) => handleChnageSIdeLengthValue(e.target.value, index)} />
+                                value={object} onChange={(e) => handleChnageSideLengthValue(e.target.value, index)} />
                         </span>
                     )
                 })}
