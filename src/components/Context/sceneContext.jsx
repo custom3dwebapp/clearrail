@@ -3,9 +3,10 @@ import {  useState } from "react";
 
 const AppViewState = () => {
   const [threeScene, setThreeScene] = useState(null);
-  const [numberOfSides, setNumberOfSides] = useState(1);
-  const [sidesLength, setSidesLength] = useState([null]);
+  const [numberOfSides, setNumberOfSides] = useState(0);
+  const [sidesLength, setSidesLength] = useState([]);
   const [angleType, setAngleType] = useState("type1");
+  const [northAngles, setNorthAngles] = useState([]);
 
   return {
     threeScene,
@@ -16,6 +17,8 @@ const AppViewState = () => {
     setSidesLength,
     angleType, 
     setAngleType,
+    northAngles,
+    setNorthAngles,
   };
 };
 

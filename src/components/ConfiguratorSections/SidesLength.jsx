@@ -23,7 +23,8 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                         <span className="flex items-center gap-2" key={index}>
                             <p className="text-xs">{index + 1}. </p>
                             <input class="shadow appearance-none border rounded w-16 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="sideLength" type="number" placeholder=""
-                                value={object} onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
+                            value={object} 
+                            onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
                         </span>
                     )
                 })}

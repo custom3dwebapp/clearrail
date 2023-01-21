@@ -14,6 +14,8 @@ export class Measure extends THREE.Object3D {
 
     this.spheres = [];
     this.edges = [];
+    this.sidesLength = [];
+    this.northAngles = [];
 
     this.angleEdges = [];
     this.angleArcs = [];
@@ -26,6 +28,8 @@ export class Measure extends THREE.Object3D {
     this.scene.add(this);
   }
 
+  
+
   addMarker(point) {
     if (point.x != null) {
       point = { position: point };
@@ -35,14 +39,15 @@ export class Measure extends THREE.Object3D {
     this.points.push(point);
 
     {// sphere
-    let sphere = new THREE.Mesh(
-      this.sphereGeometry,
-      this.createSphereMaterial()
-    );
-    sphere.name = "sphere";
-    // sphere.visible = false;
-    this.add(sphere);
-    this.spheres.push(sphere);}
+      let sphere = new THREE.Mesh(
+        this.sphereGeometry,
+        this.createSphereMaterial()
+      );
+      sphere.name = "sphere";
+      // sphere.visible = false;
+      this.add(sphere);
+      this.spheres.push(sphere);
+    }
 
     //edge{} and angle edge
     {
@@ -122,6 +127,30 @@ export class Measure extends THREE.Object3D {
       angleLabel.name = "angleLabel";
       this.angleLabels.push(angleLabel);
       this.add(angleLabel);
+    }
+
+
+    this.updateSidesLength();
+    this.updateNorthAngles();
+  }
+
+  updateSidesLength(){
+    this.sidesLength = [];
+    for (let i = 0; i < this.edgeLabels.length; i++) {
+      const edgeLabel = this.edgeLabels[i].text;
+      if(edgeLabel !== undefined){
+        this.sidesLength.push(parseFloat(edgeLabel.split(" ")[0]));
+      }
+    }
+  }
+
+  updateNorthAngles() {
+    this.northAngles = [];
+    for (let i = 0; i < this.angleLabels.length; i++) {
+      const angleLabel = this.angleLabels[i].text;
+      if(angleLabel !== undefined){
+        this.northAngles.push(parseFloat(angleLabel.split(" ")[0]));
+      }
     }
   }
 
@@ -296,7 +325,7 @@ export class Measure extends THREE.Object3D {
 
         edgeLabel.position.copy(center);
 
-        let suffix = "";
+        let suffix = "ft";
         if (this.lengthUnit != null && this.lengthUnitDisplay != null) {
           distance =
             (distance / this.lengthUnit.unitspermeter) *
@@ -305,7 +334,8 @@ export class Measure extends THREE.Object3D {
         }
 
         let txtLength = distance.toFixed(1);
-        edgeLabel.setText(`${txtLength} ${suffix} ft`);
+        
+        edgeLabel.setText(`${txtLength} ${suffix}`);
         edgeLabel.visible =
           this.showDistances &&
           (index < lastIndex || this.closed) &&

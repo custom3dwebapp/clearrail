@@ -9,6 +9,11 @@ export class ThreeAppClass {
 
   init() {
     this.size = this.settings.size;
+
+    this.onSetNumberOfSides = this.settings.onSetNumberOfSides;
+    this.onSetSidesLength = this.settings.onSetSidesLength;
+    this.onSetNorthAngles = this.settings.onSetNorthAngles;
+
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
     this.measure = null;
@@ -81,7 +86,11 @@ export class ThreeAppClass {
   };
 
   restartCanvas = () => {
-    console.log("restartCanvas");
+    
+    this.onSetNumberOfSides(0);
+    this.onSetSidesLength([]);
+    this.onSetNorthAngles([]);
+
     this.shouldDraw = true;
     this.scene.children.forEach(child => {
       if (child.name === "measure") {
@@ -129,6 +138,12 @@ export class ThreeAppClass {
       const mousePos = this.getMousePos(e);
       this.measure.setPosition(this.measure.points.length - 1, mousePos);
       this.measure.addMarker(mousePos);
+      if(this.measure.points.length > 2) {
+        this.onSetNumberOfSides(this.measure.points.length - 2);
+        this.onSetSidesLength(this.measure.sidesLength);
+        this.onSetNorthAngles(this.measure.northAngles)
+
+      }
     } else {
       this.measure.removeMarker(this.measure.points.length - 1);
       this.shouldDraw = false;

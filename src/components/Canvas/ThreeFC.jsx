@@ -9,14 +9,20 @@ const ThreeScene = () => {
 
     const windowSize = useWindowSize();
 
-    const {threeScene, setThreeScene} = appViewContainer();
+    const {threeScene, setThreeScene, numberOfSides, setNumberOfSides, setSidesLength, setNorthAngles, setShouldDraw, shouldDraw} = appViewContainer();
+
 
     useEffect(() => {
         if(windowSize.width === undefined) return;
         if(threeScene !== null) {
             threeScene.resize({ width: windowSize.width, height: windowSize.height });
             return;}
-        setThreeScene(new ThreeAppClass({ size: { width: windowSize.width, height: windowSize.height } }));
+        setThreeScene(new ThreeAppClass({ 
+          size: { width: windowSize.width, height: windowSize.height },
+          onSetNumberOfSides: (numberOfSides) => setNumberOfSides(numberOfSides),
+          onSetSidesLength: (sidesLength) => setSidesLength(sidesLength), 
+          onSetNorthAngles: (northAngles) => setNorthAngles(northAngles),
+          }));
     }, [windowSize]);
 
     
