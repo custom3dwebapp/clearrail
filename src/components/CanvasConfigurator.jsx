@@ -63,7 +63,7 @@ const CanvasConfigurator = () => {
   return (
     <div className="px-1 py-1 h-screen">
       <div className="relative h-full flex justify-between">
-        <div className="flex flex-row absolute w-[100vw] h-screen ">
+        <div className="flex flex-row absolute w-[100vw] ">
           <Link to="/" className="absolute">
             <div className="border h-8 w-1/5 rounded-full cursor-pointer  px-12  py-1 bg-cyan-500 text-white hover:bg-cyan-600">
               <svg
@@ -82,19 +82,14 @@ const CanvasConfigurator = () => {
               </svg>
             </div>
           </Link>
-          {/* <div className="w-4/5" >
-            <ThreeScene />
-          </div> */}
 
           {/* Canvas part */}
-          <div className="w-4/5 bg-slate-200 grow border-2"> 
+          <div className="w-3/4 bg-slate-200 grow border-2"> 
             <ThreeScene />
           </div>
 
           {/* Configuration part */}
-          <div className="bg-slate-100 w-1/5 grow border-2 min-w-[300px]">
-            
-            <div className="w-auto border-l-2 border-[#373f44] px-2">
+          <div className="bg-slate-100 w-1/4 grow border-2 min-w-[300px] border-[#373f44] border-l-2 px-2">
               <div className="overflow-y-auto h-[80%]">
                 {show ? (
                   <div className="py-5 flex flex-row gap-20">
@@ -200,7 +195,6 @@ const CanvasConfigurator = () => {
                   </button>
                 )}
               </div>
-            </div>
           </div>
 
         </div>
