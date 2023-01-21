@@ -99,7 +99,6 @@ class ThreeScene extends Component {
       this.measure = new Measure();
       this.measure.init(this.scene);
       this.measure.addMarker(mousePos);
-      console.log(this.measure);
       return;
     }
     this.measure.setPosition(this.measure.points.length - 1, mousePos);
@@ -111,6 +110,7 @@ class ThreeScene extends Component {
 
     if (e.button === 0) {
       const mousePos = this.getMousePos(e);
+      this.measure.setPosition(this.measure.points.length - 1, mousePos);
       this.measure.addMarker(mousePos);
     } else {
       this.measure.removeMarker(this.measure.points.length - 1);
@@ -119,6 +119,9 @@ class ThreeScene extends Component {
     }
     this.renderScene();
     console.log(this.measure);
+    this.measure.children.forEach(child => {
+      console.log(child);
+      })
   }
 
   getMousePos(e) {

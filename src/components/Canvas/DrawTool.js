@@ -9,7 +9,7 @@ export class Measure extends THREE.Object3D {
   init(scene) {
     this.sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
     this.color = new THREE.Color(0xff0000);
-    this.angleLineColor = new THREE.Color(0x0000ff);
+    this.angleLineColor = new THREE.Color(0x06b6d4);
 
     this.spheres = [];
     this.edges = [];
@@ -33,13 +33,15 @@ export class Measure extends THREE.Object3D {
     }
     this.points.push(point);
 
-    // sphere
+    {// sphere
     let sphere = new THREE.Mesh(
       this.sphereGeometry,
       this.createSphereMaterial()
     );
+    sphere.name = "sphere";
+    // sphere.visible = false;
     this.add(sphere);
-    this.spheres.push(sphere);
+    this.spheres.push(sphere);}
 
     //edge{} and angle edge
     {
@@ -53,13 +55,15 @@ export class Measure extends THREE.Object3D {
         linewidth: 2,
       });
       const edge = new THREE.Line(lineGeometry, lineMaterial);
-      edge.visible = true;
+      // edge.visible = true;
+      edge.name = "edge";
 
       const angleEdge = new THREE.Line(
         lineGeometry.clone(),
         lineMaterial.clone()
       );
-      angleEdge.visible = true;
+      // angleEdge.visible = true;
+      angleEdge.name = "angleEdge";
 
       this.add(edge);
       this.edges.push(edge);
@@ -81,7 +85,8 @@ export class Measure extends THREE.Object3D {
         linewidth: 2,
       });
       const angleArc = new THREE.Line(arcGeometry, arcMaterial);
-      angleArc.visible = true;
+      // angleArc.visible = true;
+      angleArc.name = "angleArc";
       angleArc.rotation.x = Math.PI / 2;
       this.add(angleArc);
       this.angleArcs.push(angleArc);
@@ -95,7 +100,8 @@ export class Measure extends THREE.Object3D {
       edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 1.0 });
       edgeLabel.scale.set(8, 8, 8);
       edgeLabel.material.depthTest = false;
-      edgeLabel.visible = true;
+      edgeLabel.visible = false;
+      edgeLabel.name = "edgeLabel";
       edgeLabel.fontsize = 16;
       this.edgeLabels.push(edgeLabel);
       this.add(edgeLabel);
@@ -110,7 +116,9 @@ export class Measure extends THREE.Object3D {
       angleLabel.fontsize = 16;
       angleLabel.material.depthTest = false;
       angleLabel.material.opacity = 1;
-      angleLabel.visible = true;
+      angleLabel.visible = false;
+      // angleLabel.visible = true;
+      angleLabel.name = "angleLabel";
       this.angleLabels.push(angleLabel);
       this.add(angleLabel);
     }
@@ -153,9 +161,6 @@ export class Measure extends THREE.Object3D {
     this.angleLabels.splice(index-1, 1);
     
 
-    // let edgeLabel = this.edgeLabels[index];
-    // this.remove(edgeLabel);
-    // this.edgeLabels.splice(index, 1);
 
     this.update();
   }
@@ -201,9 +206,9 @@ export class Measure extends THREE.Object3D {
       let point = this.points[0];
       let position = point.position;
       this.spheres[0].position.copy(position);
+      this.spheres[0].visible = false;
       return;
     }
-
     let lastIndex = this.points.length - 1;
 
 
@@ -217,6 +222,7 @@ export class Measure extends THREE.Object3D {
       let previousPoint = this.points[previousIndex];
 
       let sphere = this.spheres[index];
+      sphere.visible = true;
 
       // spheres
       sphere.position.copy(point.position);
