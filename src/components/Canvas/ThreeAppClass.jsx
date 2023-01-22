@@ -39,8 +39,10 @@ export class ThreeAppClass {
   addRenderer() {
     //Add Renderer
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setClearColor("#263238");
+    this.renderer.setClearColor("#f1f5f9");//"#263238");
     this.renderer.setSize(this.size.width, this.size.height);
+
+    this.renderer.setPixelRatio(window.devicePixelRatio);
   }
 
   addCamera() {
@@ -74,6 +76,9 @@ export class ThreeAppClass {
     const gridHelper = new THREE.GridHelper(1000, 500, "#373f44", "#373f44");
     gridHelper.position.y = -0.1;
     this.scene.add(gridHelper);
+    gridHelper.material.transparent = true;
+    gridHelper.material.opacity = 0.1;
+    console.log(gridHelper)
   }
 
   renderScene = () => {

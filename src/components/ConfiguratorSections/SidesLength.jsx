@@ -2,7 +2,7 @@ import React, { useContext } from 'react'
 import { appViewContainer } from '../Context/sceneContext'
 
 const SidesLength = ({ incompleFormSidesPrompt }) => {
-    const { sidesLength, setSidesLength, threeScene } = appViewContainer();
+    const { sidesLength, setSidesLength, threeScene, isUnitFt } = appViewContainer();
 
     const handleChangeSideLengthValue = (value, index) => {
         const newSidesLength = [...sidesLength];
@@ -27,8 +27,12 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                     return (
                         <span className="flex items-center gap-2" key={index}>
                             <p className="text-xs">{index + 1}. </p>
-                            <input class="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm" id="sideLength" type="number" placeholder=""
+                            <input class="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm" id="sideLength" 
+                            type="number" 
+                            placeholder=""
                             value={object} 
+                            min = {0}
+                            max = {isUnitFt ? 120 : 1500}
                             onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
                         </span>
                     )

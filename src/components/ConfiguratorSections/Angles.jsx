@@ -19,7 +19,7 @@ const Angles = () => {
                 <label className="text-lg">Angle from North</label>
                 <div className="flex flex-wrap gap-5 pt-5">
                     {northAngles.map((object, index) => (
-                        <span className="flex items-center gap-2">
+                        <span key={index} className="flex items-center gap-2">
                             <p className="text-xs">
                                 {index + 1}.
                             </p>
