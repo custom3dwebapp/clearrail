@@ -249,7 +249,7 @@ export class Measure extends THREE.Object3D {
     let lastIndex = this.points.length - 1;
 
 
-    for (let i = 0; i < lastIndex; i++) {
+    for (let i = 0; i <= lastIndex; i++) {
       let index = i;
       let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
       let previousIndex = i === 0 ? lastIndex : i - 1;
@@ -265,8 +265,10 @@ export class Measure extends THREE.Object3D {
       sphere.position.copy(point.position);
       sphere.material.color = this.color;
 
+      if(i < lastIndex){
+
+      // edges
       {
-        // edges
         let edge = this.edges[index];
 
         edge.material.color = this.color;
@@ -321,8 +323,8 @@ export class Measure extends THREE.Object3D {
         angleArc.visible = index < lastIndex || this.closed;
       }
 
+      // edge labels
       {
-        // edge labels
         let edgeLabel = this.edgeLabels[i];
 
         let center = new THREE.Vector3().add(point.position);
@@ -349,8 +351,8 @@ export class Measure extends THREE.Object3D {
           distance > 0;
       }
 
-      {
         // angle labels
+      {
         let angleLabel = this.angleLabels[i];
         let angle = this.getAngleBetweenLines(point, nextPoint);
 
@@ -380,6 +382,7 @@ export class Measure extends THREE.Object3D {
           this.points.length >= 3 &&
           angle > 0;
       }
+    }
     }
 
 
