@@ -2,7 +2,7 @@ import React, { useContext } from 'react'
 import { appViewContainer } from '../Context/sceneContext'
 
 const SidesLength = ({ incompleFormSidesPrompt }) => {
-    const { sidesLength, setSidesLength, threeScene, isUnitFt } = appViewContainer();
+    const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles } = appViewContainer();
 
     const handleChangeSideLengthValue = (value, index) => {
         const newSidesLength = [...sidesLength];
@@ -10,7 +10,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
         setSidesLength(newSidesLength);
 
         if(threeScene !== null) {
-            threeScene.measure.updateEdgeLabels(newSidesLength);
+            threeScene.measure.updateEdgeLabels(newSidesLength, northAngles);
         }
     }
 

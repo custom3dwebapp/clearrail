@@ -385,22 +385,40 @@ export class Measure extends THREE.Object3D {
 
   }
 
-  updateEdgeLabels(sideLengths){
-    for(let i = 0 ; i < this.edgeLabels.length; i++){
-      let edgeLabel = this.edgeLabels[i];
-      let length = sideLengths[i];
-      let msg = length + " " + this.unit;
-      edgeLabel.setText(msg);
-    }
-
+  updateEdgeLabels(sidesLength, northAngles){
+    this.updateLabels(sidesLength, northAngles)
   }
 
-  updateAngleLabels(northAngles){
-    for(let i = 0 ; i < this.angleLabels.length; i++){
-      let edgeLabel = this.angleLabels[i];
-      let angle = northAngles[i];
-      let msg = angle + "°";
-      edgeLabel.setText(msg);
-    }
+  updateAngleLabels(sidesLength, northAngles){
+    this.updateLabels(sidesLength, northAngles)
   }
+
+  updateLabels(sidesLength, northAngles){
+    const points = [];
+    points.push(this.points[0]);
+    for(let i = 0; i < sidesLength.length; i++) {
+      const point = points[points.length - 1];
+      const length = sidesLength[i];
+      const angle = northAngles[i];
+      const newPoint = this.getNewPoint(point, length, angle);
+      points.push(newPoint);
+    }
+    this.points = points;
+    this.update();
+  }
+
+  getNewPoint(point, length, angle){
+    const newPoint = new THREE.Object3D();
+    newPoint.position.set(point.position.x, point.position.y, point.position.z);
+
+    const newAxis = new THREE.Vector3(0,0,-1);
+    const quaternion = new THREE.Quaternion();
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, -1, 0), (angle)/180*Math.PI);
+    newAxis.applyQuaternion(quaternion);
+
+    newPoint.translateOnAxis(newAxis, length);
+
+    return newPoint;
+  }
+
 }

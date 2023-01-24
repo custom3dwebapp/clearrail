@@ -78,7 +78,6 @@ export class ThreeAppClass {
     this.scene.add(gridHelper);
     gridHelper.material.transparent = true;
     gridHelper.material.opacity = 0.1;
-    console.log(gridHelper)
   }
 
   renderScene = () => {
@@ -224,4 +223,42 @@ export class ThreeAppClass {
       this.mount.appendChild(this.renderer.domElement);
     }
   };
+
+  generateFinalDrawing = (sidesLength, northAngles) => {
+    if(!this.mount) return;
+    if(!this.measure) return;
+    if(this.measure.length < 2) return;
+    // setTimeout(() => {
+    //   this.measure.visible = false;
+    // }, 2000);
+    const points = [];
+    points.push(this.measure.points[0]);
+
+    for(let i = 0; i < sidesLength.length; i++) {
+      const point = points[points.length - 1];
+      const length = sidesLength[i];
+      const angle = northAngles[i];
+      const newPoint = this.getNewPoint(point, length, angle);
+      points.push(newPoint);
+      const trialMesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), new THREE.MeshBasicMaterial({color: 0x0000ff}));
+      trialMesh.position.set(newPoint.position.x, newPoint.position.y, newPoint.position.z);
+      this.scene.add(trialMesh);
+
+    }
+  }
+
+  getNewPoint = (point, length, angle) => {
+
+    const newPoint = new THREE.Object3D();
+    newPoint.position.set(point.position.x, point.position.y, point.position.z);
+
+    const newAxis = new THREE.Vector3(0,0,-1);
+    const quaternion = new THREE.Quaternion();
+    quaternion.setFromAxisAngle(new THREE.Vector3(0, -1, 0), (angle)/180*Math.PI);
+    newAxis.applyQuaternion(quaternion);
+
+    newPoint.translateOnAxis(newAxis, length);
+
+    return newPoint;
+  }
 }

@@ -2,7 +2,7 @@ import React from 'react'
 import { appViewContainer } from '../Context/sceneContext';
 
 const Angles = () => {
-    const { northAngles, setNorthAngles, threeScene} = appViewContainer();
+    const { northAngles, setNorthAngles, threeScene, sidesLength} = appViewContainer();
 
     const handleChangeAngleValue = (value, index) => {
         const newNorthAngles = [...northAngles];
@@ -10,7 +10,7 @@ const Angles = () => {
         setNorthAngles(newNorthAngles);
 
         if(threeScene !== null) {
-            threeScene.measure.updateAngleLabels(newNorthAngles);
+            threeScene.measure.updateAngleLabels(sidesLength, newNorthAngles);
         }
     }
 
