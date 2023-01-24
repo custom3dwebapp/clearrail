@@ -57,7 +57,7 @@ const CanvasConfigurator = () => {
           "Please fill in correct length for all sides !"
         );
         return;
-      } else if (!sidesLength.every((e) => e >= 14)) {
+      } else if (!sidesLength.every((e) => isUnitFt ? e >= 14/12 : e >= 14)) {
         setIncompleteFormSidesPromt(
           "Please make sure all sides are greater or equal to 14 inches in value"
         );
