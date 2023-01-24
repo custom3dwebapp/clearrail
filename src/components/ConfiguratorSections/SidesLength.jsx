@@ -6,7 +6,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
 
     const handleChangeSideLengthValue = (value, index) => {
         const newSidesLength = [...sidesLength];
-        newSidesLength[index] = Number(value);
+        newSidesLength[index] = isUnitFt ? Number(value) : Number(value) / 12;
         setSidesLength(newSidesLength);
 
         if(threeScene !== null) {
@@ -30,7 +30,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                             <input class="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm" id="sideLength" 
                             type="number" 
                             placeholder=""
-                            value={object} 
+                            value={isUnitFt ? object : object * 12} 
                             min = {0}
                             max = {isUnitFt ? 120 : 1500}
                             onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />

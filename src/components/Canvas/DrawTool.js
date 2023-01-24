@@ -30,9 +30,10 @@ export class Measure extends THREE.Object3D {
     this.scene.add(this);
   }
 
-  updateInitialUnit(isUnitFt) {
+  updateUnit(isUnitFt) {
     this.unit = isUnitFt ? "ft" : "in";
     console.log('updateinitial unit worked', this.unit)
+    this.update();
   }
 
   

@@ -21,18 +21,28 @@ const CanvasConfigurator = () => {
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
 
-  const { numberOfSides, sidesLength, northAngles, threeScene, isUnitFt, setIsUnitFt } = appViewContainer();
+  const { numberOfSides, sidesLength, northAngles, threeScene, isUnitFt, setIsUnitFt, canChangeUnit, setCanChangeUnit } = appViewContainer();
 
   const onClickUnitChange = (e) => {
-    setIsUnitFt(isUnitFt);
+    if(!canChangeUnit) return;
     if(threeScene === null) return;
     if(threeScene.measure === null) return;
+    threeScene.measure.updateUnit(!isUnitFt);
+    setIsUnitFt(!isUnitFt);
+  }
+
+  const onClickRestart = () => {
+    if(threeScene === null) return;
+    if(threeScene.measure === null) return;
+    setCanChangeUnit(false);
+    setIsUnitFt(true);
+    threeScene.restartCanvas(isUnitFt);
   }
 
   useEffect(  () => {
     if(threeScene === null) return;
     if(threeScene.measure === null) return;
-    threeScene.measure.updateInitialUnit(isUnitFt);
+    // threeScene.measure.updateInitialUnit(isUnitFt);
   }, [isUnitFt]);
 
   const nextButton = () => {
@@ -112,7 +122,8 @@ const CanvasConfigurator = () => {
                     onClick={onClickUnitChange}
                     >{isUnitFt ? 'ft' : 'in'}</p>
                   </div>
-                  <div onClick={() => threeScene.restartCanvas(isUnitFt)} className ="p-1 hover:bg-slate-300 cursor-pointer rounded-md">
+                  {/* restart button */}
+                  <div onClick={onClickRestart} className ="p-1 hover:bg-slate-300 cursor-pointer rounded-md">
                     <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                       <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
                     </svg>

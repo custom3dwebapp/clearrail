@@ -8,19 +8,16 @@ const AppViewState = () => {
   const [angleType, setAngleType] = useState("type1");
   const [northAngles, setNorthAngles] = useState([]);
   const [isUnitFt, setIsUnitFt] = useState(true);
+  const [canChangeUnit, setCanChangeUnit] = useState(false);
 
   return {
-    threeScene,
-    setThreeScene,
-    numberOfSides,
-    setNumberOfSides,
-    sidesLength, 
-    setSidesLength,
-    angleType, 
-    setAngleType,
-    northAngles,
-    setNorthAngles,
-    isUnitFt, setIsUnitFt
+    threeScene, setThreeScene,
+    numberOfSides, setNumberOfSides,
+    sidesLength, setSidesLength,
+    angleType, setAngleType,
+    northAngles, setNorthAngles,
+    isUnitFt, setIsUnitFt,
+    canChangeUnit, setCanChangeUnit,
   };
 };
 

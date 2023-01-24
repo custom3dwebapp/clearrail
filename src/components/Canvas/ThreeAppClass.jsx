@@ -16,6 +16,7 @@ export class ThreeAppClass {
     this.onSetSidesLength = this.settings.onSetSidesLength;
     this.onSetNorthAngles = this.settings.onSetNorthAngles;
     this.onIsUnitFt = this.settings.onIsUnitFt;
+    this.onSetCanChangeUnit = this.settings.onSetCanChangeUnit;
 
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
@@ -100,8 +101,9 @@ export class ThreeAppClass {
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
     this.onSetNorthAngles([]);
+    this.onSetCanChangeUnit(false);
 
-    this.onIsUnitFt = isUnitFt
+    // this.onIsUnitFt = isUnitFt
 
     this.shouldDraw = true;
     this.scene.children.forEach(child => {
@@ -126,6 +128,7 @@ export class ThreeAppClass {
       if (e.key === "Escape" && this.shouldDraw) {
         this.shouldDraw = false;
         this.measure.removeMarker(this.measure.points.length - 1);
+        this.onSetCanChangeUnit(true);
       }
       this.renderScene();
     });
@@ -136,7 +139,7 @@ export class ThreeAppClass {
 
     if (this.measure === null) {
       this.measure = new Measure();
-      const unit = this.onIsUnitFt ? "ft" : "in";
+      const unit = this.onIsUnitFt() ? "ft" : "in";
       this.measure.init(this.scene, unit);
       // this.measure.updateInitialUnit(this.onIsUnitFt);
       this.measure.addMarker(mousePos);
