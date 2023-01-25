@@ -1,13 +1,18 @@
 function findGlassLengths(input, noOfPanels) {
-  let appxPanelLen = (input - noOfPanels - 1) / noOfPanels;
+  let totalGap = noOfPanels + 1;
+  let appxPanelLen = (input - totalGap) / noOfPanels;
+
+  //approximate the panel length to even whole number
   appxPanelLen = parseInt(appxPanelLen);
+  //if the panel length is odd, reduce it by 1
   appxPanelLen = appxPanelLen - (appxPanelLen % 2);
 
   let panelLength = parseInt(appxPanelLen);
 
   let smallerPanels = noOfPanels;
-  let largerPanels = noOfPanels - smallerPanels;
+  let largerPanels = 0;
 
+  //rough calculation where the panel length only have smaller panel
   return [panelLength, smallerPanels, largerPanels];
 }
 
@@ -26,7 +31,6 @@ function glassCalculator(sideLength) {
     smallerPanels = 1;
     largerPanels = 0;
     noOfPanels = 1;
-    // console.log("from 1", panelLength, smallerPanels, largerPanels, noOfPanels);
     return [panelLength, smallerPanels, largerPanels, noOfPanels];
   }
 
@@ -41,6 +45,7 @@ function glassCalculator(sideLength) {
     noOfPanels
   );
   let avaiLen = input - noOfPanels - 1;
+  //optimize the panel length for available length
 
   if (panelLength + 2 > 72 && avaiLen - smallerPanels * panelLength > 1) {
     noOfPanels = noOfPanels + 1;
@@ -51,6 +56,7 @@ function glassCalculator(sideLength) {
     avaiLen = input - noOfPanels - 1;
   }
 
+  //if bigger panel is samller or equal to 72, add one more bigger panel
   if (panelLength + 2 <= 72) {
     while (
       avaiLen - smallerPanels * panelLength - largerPanels * (panelLength + 2) >
@@ -61,40 +67,8 @@ function glassCalculator(sideLength) {
     }
   }
 
-  // console.log("from 2", panelLength, smallerPanels, largerPanels, noOfPanels);
   return [panelLength, smallerPanels, largerPanels, noOfPanels];
 }
-
-// function glassCalculator(sideLength) {
-//   let gapLength =
-//     Math.floor(sideLength) % 2 === 0
-//       ? Math.floor((sideLength - 2.01) / 72) + 2
-//       : Math.floor((sideLength - 3.01) / 72) + 3;
-
-//   let glassableLength = sideLength - gapLength;
-
-//   let noOfPanels = Math.ceil((sideLength - gapLength) / 72);
-
-//   let panelLength =
-//     Math.floor(glassableLength / noOfPanels) % 2 === 0
-//       ? Math.floor(glassableLength / noOfPanels)
-//       : Math.floor(glassableLength / noOfPanels) - 1;
-
-//   let largerPanels = Math.floor(
-//     (glassableLength - panelLength * noOfPanels) / 2
-//   );
-
-//   let smallerPanels = noOfPanels - largerPanels;
-
-//   if (77 >= sideLength && sideLength >= 76) {
-//     smallerPanels = 1;
-//     panelLength = 72;
-//     largerPanels = 0;
-//     noOfPanels = 1;
-//   }
-
-//   return [panelLength, smallerPanels, largerPanels, noOfPanels];
-// }
 
 export function spigotCalculator(sideLength) {
   let gapLength =

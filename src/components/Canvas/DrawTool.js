@@ -1,5 +1,8 @@
 import * as THREE from "three";
+import { EdgesGeometry } from "three";
 import { TextSprite } from "./TextSprite.js";
+import glassCalculator from "../../utils/glassCalculator";
+
 export class Measure extends THREE.Object3D {
   constructior() {
     // super();
@@ -25,6 +28,10 @@ export class Measure extends THREE.Object3D {
     this.angleLabels = [];
     this.scene = scene;
 
+    this.drawing = new THREE.Object3D();
+    this.drawing.visible = false;
+    this.add(this.drawing);
+
     this.unit = unit;
 
     this.scene.add(this);
@@ -32,7 +39,7 @@ export class Measure extends THREE.Object3D {
 
   updateUnit(isUnitFt) {
     this.unit = isUnitFt ? "ft" : "in";
-    console.log('updateinitial unit worked', this.unit)
+    // console.log('updateinitial unit worked', this.unit)
     this.update();
   }
 
@@ -248,6 +255,7 @@ export class Measure extends THREE.Object3D {
       return;
     }
     let lastIndex = this.points.length - 1;
+    this.drawing.visible = false;
 
 
     for (let i = 0; i <= lastIndex; i++) {
@@ -383,10 +391,202 @@ export class Measure extends THREE.Object3D {
           this.points.length >= 3 &&
           angle > 0;
       }
+      }
     }
+  }
+
+  updateFinalDrawing(){
+    if (this.points.length === 0) {
+      return;
+    } else if (this.points.length === 1) {
+      return;
     }
+    let lastIndex = this.points.length - 1;
+    this.drawing.visible = true;
+    this.drawing.children.forEach(child => this.drawing.remove(child));
+
+    const edges = [];
+    const dimensionLines = [];
+
+    for (let i = 0; i <= lastIndex; i++) {
+      let index = i;
+      let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
+      let previousIndex = i === 0 ? lastIndex : i - 1;
+
+      let point = this.points[index];
+      let nextPoint = this.points[nextIndex];
+      let previousPoint = this.points[previousIndex];
+
+      //edge
+      {
+        const points = [];
+        points.push(new THREE.Vector3(0, 0, 0));
+        points.push(nextPoint.position.clone().sub(point.position));
+
+        const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+
+        lineGeometry.verticesNeedUpdate = true;
+        lineGeometry.computeBoundingSphere();
+        const lineMaterial = new THREE.LineBasicMaterial({
+          color: 0x000000,
+          linewidth: 10,
+        });
+        const edge = new THREE.Line(lineGeometry, lineMaterial);
+
+        edge.position.copy(point.position);
+        edge.computeLineDistances();
+        this.drawing.add(edge);
+        edges.push(edge);
+      }
+      //dimensionLine
+      if(i< lastIndex){
+
+        const axisPerp = new THREE.Vector3();
+        const axisAlign = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
+        const axisY = new THREE.Vector3(0, 1, 0);
+        axisPerp.crossVectors(axisY, axisAlign).normalize();
+
+        //create dimension Lines
+       {
+          const object1 = new THREE.Object3D();
+          const object2 = new THREE.Object3D();
+
+          object1.position.copy(point.position.clone());
+          object1.translateOnAxis(axisPerp, -1.5);
+          object2.position.copy(nextPoint.position.clone());
+          object2.translateOnAxis(axisPerp, -1.5);
+
+          const point1 = new THREE.Vector3(0, 0, 0);
+          point1.copy(object1.position);
+
+          const point2 = new THREE.Vector3(0, 0, 0);
+          point2.copy(object2.position);
 
 
+          const lineGeometry1 = new THREE.BufferGeometry().setFromPoints([point1, point2]);
+          const lineGeometry2 = new THREE.BufferGeometry().setFromPoints([point.position, point1]);
+          const lineGeometry3 = new THREE.BufferGeometry().setFromPoints([nextPoint.position, point2]);
+
+          const lineMaterial = new THREE.LineDashedMaterial({
+            color: 0x0000ff,//0x808080,
+            linewidth: 10,
+            dashSize: 3,
+            gapSize: 3,
+          });
+
+          const dimensionLine1 = new THREE.Line(lineGeometry1, lineMaterial);
+          const dimensionLine2 = new THREE.Line(lineGeometry2, lineMaterial);
+          const dimensionLine3 = new THREE.Line(lineGeometry3, lineMaterial);
+
+          this.drawing.add(dimensionLine1, dimensionLine2, dimensionLine3);
+          dimensionLines.push(dimensionLine1, dimensionLine2, dimensionLine3);
+
+          // {
+          //   // edge labels
+          //   let edgeLabel = new TextSprite();
+          //   edgeLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 1.0 });
+          //   edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 1.0 });
+          //   edgeLabel.scale.set(8, 8, 8);
+          //   edgeLabel.material.depthTest = false;
+          //   edgeLabel.fontsize = 16;
+
+          //   let center = new THREE.Vector3().add(point1.position);
+          //   center.add(point2.position);
+          //   center = center.multiplyScalar(0.5);
+          //   let distance = point.position.distanceTo(point2.position);
+
+          //   edgeLabel.position.copy(center);
+            
+          //   edgeLabel.setText(`${parseInt(distance)}'${(distance%1*12).toFixed(0)}"`);
+          //   this.drawing.add(edgeLabel);
+
+          // }
+        }
+
+        //create glass panels
+        {
+
+          const sideLength = this.sidesLength[i];
+          const panelPositions = this.calculatePanelPositions(sideLength);
+
+          for(let i = 0 ; i < panelPositions.length ; i++){
+            const panelPos = panelPositions[i];
+
+            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.1, 2.5);
+            const panelMaterial = new THREE.MeshBasicMaterial({ color: 0xaddeec, transparent: true, opacity: 0.8 });
+
+            const panel = new THREE.Mesh(panelGeometry, panelMaterial);
+            //align thepanel in edge's direction
+            panel.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), axisAlign);
+            //move to start point of edge
+            panel.position.copy(point.position.clone());
+            //move the panel along edge to closer position
+            panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
+            //move the panel's edge to the line's edge
+            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), index %2 === 0 ? 1.25 +3/12 : 1.25 +3/12);
+
+            this.drawing.add(panel);
+
+          }
+
+        }
+
+      }
+      
+      
+
+      //make previous drawing invisible
+      if(i < lastIndex){
+        //original sphere invisible
+          let sphere = this.spheres[index];
+          sphere.visible = false;
+        // edges
+          let edge = this.edges[index];
+          edge.visible = false;
+        //angle support line from north
+          let angleEdge = this.angleEdges[index];
+          angleEdge.visible = false;
+        //angle arcs
+          let angleArc = this.angleArcs[index];
+          angleArc.visible = false;
+        // edge labels
+          let edgeLabel = this.edgeLabels[i];
+          edgeLabel.visible = false;
+        // angle labels
+          let angleLabel = this.angleLabels[i];
+          angleLabel.visible = false;
+      }
+    }
+
+  }
+
+  calculatePanelPositions(sideLength){
+    const sideLengthinInches = this.unit === "ft" ? sideLength * 12 : sideLength;
+    const panelInfo = glassCalculator(sideLengthinInches);
+
+    const smallPanelWidth = panelInfo[0];
+    const largePanelWidth = panelInfo[0] + 2;
+    const noOfSmallPanels = panelInfo[1];
+    const noOfLargePanels = panelInfo[2];
+
+    let xPos = smallPanelWidth/2; //the rectangle is centered need to move by width/2
+    const panelPositions = [];
+    for (let i = 0 ; i < noOfSmallPanels ; i++){
+      xPos += 1;
+      const smallPanelInfo = {x: xPos/12, width: smallPanelWidth/12};
+      panelPositions.push(smallPanelInfo);
+      xPos += smallPanelWidth;
+    }
+    xPos += 1;
+
+    for (let i = 0 ; i < noOfLargePanels ; i++){
+      xPos += 1;
+      const largePanelInfo = {x: xPos/12, width: largePanelWidth/12};
+      panelPositions.push(largePanelInfo);
+      xPos += largePanelWidth;
+    }
+
+    return panelPositions;
   }
 
   updateEdgeLabels(sidesLength, northAngles){

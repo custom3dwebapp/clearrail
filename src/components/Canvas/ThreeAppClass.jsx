@@ -3,6 +3,8 @@ import * as THREE from "three";
 import { Measure } from "./DrawTool.js";
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
+import glassCalculator from "../../utils/glassCalculator";
+
 export class ThreeAppClass {
   constructor(settings) {
     this.settings = settings;
@@ -74,11 +76,11 @@ export class ThreeAppClass {
   }
 
   addContent() {
-    const gridHelper = new THREE.GridHelper(1000, 500, "#373f44", "#373f44");
-    gridHelper.position.y = -0.1;
-    this.scene.add(gridHelper);
-    gridHelper.material.transparent = true;
-    gridHelper.material.opacity = 0.1;
+    this.gridHelper = new THREE.GridHelper(1000, 500, "#373f44", "#373f44");
+    this.gridHelper.position.y = -0.1;
+    this.scene.add(this.gridHelper);
+    this.gridHelper.material.transparent = true;
+    this.gridHelper.material.opacity = 0.1;
   }
 
   renderScene = () => {
@@ -92,11 +94,12 @@ export class ThreeAppClass {
       this.frameId = requestAnimationFrame(this.animate);
       const controls = new OrbitControls(this.camera, this.renderer.domElement)
       controls.enableRotate = false;
-      controls.enablePan = false;
+      // controls.enablePan = false;
     }
   };
 
   restartCanvas = (isUnitFt) => {
+    this.gridHelper.visible = true;
     
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
@@ -228,9 +231,13 @@ export class ThreeAppClass {
   };
 
   generateFinalDrawing = (sidesLength, northAngles) => {
-    // setTimeout(() => {
-    //   this.measure.visible = false;
-    // }, 2000);
+    this.gridHelper.visible = false;
+    const unit = this.onIsUnitFt() ? "ft" : "in";
+    sidesLength.forEach(sideLength => {
+      const sideLengthinInches = unit === "ft" ? sideLength * 12 : sideLength;
+      const panelsInfo = glassCalculator(sideLengthinInches);
+    });
+    this.measure.updateFinalDrawing();
   }
 
 }
