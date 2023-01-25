@@ -481,26 +481,26 @@ export class Measure extends THREE.Object3D {
           this.drawing.add(dimensionLine1, dimensionLine2, dimensionLine3);
           dimensionLines.push(dimensionLine1, dimensionLine2, dimensionLine3);
 
-          // {
+          
           //   // edge labels
-          //   let edgeLabel = new TextSprite();
-          //   edgeLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 1.0 });
-          //   edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 1.0 });
-          //   edgeLabel.scale.set(8, 8, 8);
-          //   edgeLabel.material.depthTest = false;
-          //   edgeLabel.fontsize = 16;
+            let edgeLabel = new TextSprite();
+            edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
+            edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
+            edgeLabel.scale.set(8, 8, 8);
+            edgeLabel.material.depthTest = false;
+            edgeLabel.fontsize = 12;
 
-          //   let center = new THREE.Vector3().add(point1.position);
-          //   center.add(point2.position);
-          //   center = center.multiplyScalar(0.5);
-          //   let distance = point.position.distanceTo(point2.position);
+            let center = new THREE.Vector3().add(point1);
+            center.add(point2);
+            center = center.multiplyScalar(0.5);
+            let distance = point1.distanceTo(point2);
 
-          //   edgeLabel.position.copy(center);
+            edgeLabel.position.copy(center);
             
-          //   edgeLabel.setText(`${parseInt(distance)}'${(distance%1*12).toFixed(0)}"`);
-          //   this.drawing.add(edgeLabel);
+            edgeLabel.setText(`${parseInt(distance)}'${(distance%1*12).toFixed(0)}"`);
+            this.drawing.add(edgeLabel);
 
-          // }
+          
         }
 
         //create glass panels
