@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { EdgesGeometry } from "three";
 import { TextSprite } from "./TextSprite.js";
 import glassCalculator from "../../utils/glassCalculator";
 
@@ -210,7 +209,7 @@ export class Measure extends THREE.Object3D {
     this.update();
   }
 
-  getAngleBetweenLines(cornerPoint, point2) {
+  getAngleFromNorth(cornerPoint, point2) {//point, next
     //point, prev, next
     let zNeg = new THREE.Vector3(0, 0, -1);
     let xPos = new THREE.Vector3(1, 0, 0);
@@ -234,6 +233,27 @@ export class Measure extends THREE.Object3D {
         : v1.angleTo(zNeg);
     }
   }
+
+  getAngleBetweenLines(cornerPoint, point1, point2) {//point, prev, next
+
+    let v1 = new THREE.Vector3().subVectors(
+      point1.position,
+      cornerPoint.position
+    );
+    let v2 = new THREE.Vector3().subVectors(
+      point2.position,
+      cornerPoint.position
+    );
+
+    // avoid the error printed by threejs if denominator is 0
+    const denominator = Math.sqrt(v1.lengthSq() * v2.lengthSq());
+    if (denominator === 0) {
+      return 0;
+    } else {
+      return v1.angleTo(v2);
+    }
+  }
+
 
   createSphereMaterial() {
     let sphereMaterial = new THREE.MeshLambertMaterial({
@@ -322,7 +342,7 @@ export class Measure extends THREE.Object3D {
           2,
           328,
           -Math.PI / 2,
-          this.getAngleBetweenLines(point, nextPoint)
+          this.getAngleFromNorth(point, nextPoint)
         );
         angleArc.geometry = geometry;
 
@@ -363,7 +383,7 @@ export class Measure extends THREE.Object3D {
         // angle labels
       {
         let angleLabel = this.angleLabels[i];
-        let angle = this.getAngleBetweenLines(point, nextPoint);
+        let angle = this.getAngleFromNorth(point, nextPoint);
 
         let dir = nextPoint.position.clone().sub(previousPoint.position);
         dir.multiplyScalar(0.5);
@@ -438,19 +458,18 @@ export class Measure extends THREE.Object3D {
         this.drawing.add(edge);
         edges.push(edge);
       }
-      //dimensionLine
       if(i< lastIndex){
 
         const axisPerp = new THREE.Vector3();
         const axisAlign = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
         const axisY = new THREE.Vector3(0, 1, 0);
         axisPerp.crossVectors(axisY, axisAlign).normalize();
+        const object1 = new THREE.Object3D();
+        const object2 = new THREE.Object3D();
 
+      //dimensionLine
         //create dimension Lines
        {
-          const object1 = new THREE.Object3D();
-          const object2 = new THREE.Object3D();
-
           object1.position.copy(point.position.clone());
           object1.translateOnAxis(axisPerp, distanceFromGP >=0 ? -1.5 : 1.5);
           object2.position.copy(nextPoint.position.clone());
@@ -468,21 +487,21 @@ export class Measure extends THREE.Object3D {
           const lineGeometry3 = new THREE.BufferGeometry().setFromPoints([nextPoint.position, point2]);
 
           const lineMaterial = new THREE.LineDashedMaterial({
-            color: 0x0000ff,//0x808080,
+            color: 0x0000ff,
             linewidth: 10,
             dashSize: 0.3,
             gapSize: 0.1,
           });
 
-          const dimensionLine1 = new THREE.Line(lineGeometry1, lineMaterial);
-          const dimensionLine2 = new THREE.Line(lineGeometry2, lineMaterial);
-          const dimensionLine3 = new THREE.Line(lineGeometry3, lineMaterial);
-          dimensionLine1.computeLineDistances();
-          dimensionLine2.computeLineDistances();
-          dimensionLine3.computeLineDistances();
+          const dimensionLine = new THREE.Line(lineGeometry1, lineMaterial);
+          const dimensionSupportLine1 = new THREE.Line(lineGeometry2, lineMaterial);
+          const dimensionSupportLine2 = new THREE.Line(lineGeometry3, lineMaterial);
+          dimensionLine.computeLineDistances();
+          dimensionSupportLine1.computeLineDistances();
+          dimensionSupportLine2.computeLineDistances();
 
-          this.drawing.add(dimensionLine1, dimensionLine2, dimensionLine3);
-          dimensionLines.push(dimensionLine1, dimensionLine2, dimensionLine3);
+          this.drawing.add(dimensionLine, dimensionSupportLine1, dimensionSupportLine2);
+          dimensionLines.push(dimensionLine, dimensionSupportLine1, dimensionSupportLine2);
 
           
           // dimension labels
@@ -507,30 +526,44 @@ export class Measure extends THREE.Object3D {
           
         }
 
+        //create edge labels
+        {
+          object1.position.copy(point.position.clone());
+          object1.translateOnAxis(axisPerp, 5);
+          object2.position.copy(nextPoint.position.clone());
+          object2.translateOnAxis(axisPerp, 5);
+
+          const point1 = new THREE.Vector3(0, 0, 0);
+          point1.copy(object1.position);
+
+          const point2 = new THREE.Vector3(0, 0, 0);
+          point2.copy(object2.position);
+
+          let edgeLabel = new TextSprite();
+          edgeLabel.setBorderColor({ r: 255, g: 0, b: 0, a: 1 });
+          edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 0 });
+          // edgeLabel.setTextColor({ r: 0, g: 0, b: 0, a: 1 })
+          edgeLabel.setBorderThickness(3);
+          edgeLabel.scale.set(8, 8, 8);
+          edgeLabel.material.depthTest = false;
+          edgeLabel.fontsize = 16;
+
+          let center = new THREE.Vector3().add(point1);
+          center.add(point2);
+          center = center.multiplyScalar(0.5);
+
+          edgeLabel.position.copy(center);
+          
+          edgeLabel.setText(`${index + 1 }`);
+          this.drawing.add(edgeLabel);
+
+        }
+
         //create glass panels
         {
 
           const sideLength = this.sidesLength[i];
           const panelPositions = this.calculatePanelPositions(sideLength);
-          //   // panel labels
-          {
-
-            const object1 = new THREE.Object3D();
-            const object2 = new THREE.Object3D();
-
-            object1.position.copy(point.position.clone());
-            object1.translateOnAxis(axisPerp, 1.25);
-            object2.position.copy(nextPoint.position.clone());
-            object2.translateOnAxis(axisPerp, 1.25);
-
-            var point1 = new THREE.Vector3(0, 0, 0);
-            point1.copy(object1.position);
-
-            var point2 = new THREE.Vector3(0, 0, 0);
-            point2.copy(object2.position);
-            
-            
-          }
 
           for(let i = 0 ; i < panelPositions.length ; i++){
             const panelPos = panelPositions[i];
@@ -551,6 +584,7 @@ export class Measure extends THREE.Object3D {
 
             this.drawing.add(panel);
 
+            //panel label
             {
               var panelLabel = new TextSprite();
               panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
@@ -558,18 +592,36 @@ export class Measure extends THREE.Object3D {
               panelLabel.scale.set(8, 8, 8);
               panelLabel.material.depthTest = false;
               panelLabel.fontsize = 12;
-
-              let glassPanelLabel = panelLabel;
-              let center = this.getPointInBetweenByPerc(point1, point2, panelPos.labelPos)
-              let distance = panelPos.width*12;
-
-              // glassPanelLabel.position.copy(center);
-              glassPanelLabel.setText(`${distance}"`);
-              panel.add(glassPanelLabel);
-              // this.drawing.add(glassPanelLabel);
+              panelLabel.setText(`${panelPos.width*12}"`);
+              panel.add(panelLabel);
             }
 
           }
+
+        }
+
+        //create angle arcs
+        if(index>0){
+          const northAngleNext = this.getAngleFromNorth(point, nextPoint);
+          const northAnglePrevious = this.getAngleFromNorth(point, previousPoint);
+          const angleDiffInside = northAnglePrevious - northAngleNext;
+          //angleDIffInside > Math.PI ? rotate angle Arc by northAngleNext - Math.PI/2 : rotate Angle Arc 2pi - (pi/2 - northAngleNext)
+
+          const arcGeometry =new THREE.TorusGeometry(5, 0.025, 12, 100, this.getAngleBetweenLines(point, previousPoint, nextPoint))
+          const arcMaterial = new THREE.MeshBasicMaterial({
+            color: this.angleLineColor,
+            linewidth: 2,
+          });
+          const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
+
+          angleArc.rotation.x = Math.PI / 2;
+          angleArc.rotation.z = angleDiffInside < Math.PI ? northAngleNext - Math.PI/2 :  northAnglePrevious - Math.PI/2//Math.PI / 2;
+          angleArc.position.copy(point.position);
+
+          angleArc.geometry.verticesNeedUpdate = true;
+          angleArc.geometry.computeBoundingSphere();
+
+          this.drawing.add(angleArc);
 
         }
 

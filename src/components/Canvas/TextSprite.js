@@ -43,6 +43,11 @@ export class TextSprite extends THREE.Object3D {
     }
   }
 
+  setBorderThickness(thickness) {
+      this.borderThickness = thickness
+      this.update()
+  }
+
   setTextColor(color) {
     this.textColor = color
 
@@ -138,22 +143,6 @@ export class TextSprite extends THREE.Object3D {
     texture.minFilter = THREE.LinearFilter
     texture.magFilter = THREE.LinearFilter
     texture.needsUpdate = true
-    //this.material.needsUpdate = true;
-
-    // { // screen-space sprite
-    // 	let [screenWidth, screenHeight] = [1620, 937];
-
-    // 	let uniforms = this.sprite.material.uniforms;
-    // 	let aspect = spriteHeight / spriteWidth;
-    // 	let factor = 0.5;
-
-    // 	let w = spriteWidth / screenWidth;
-    // 	let h = spriteHeight / screenHeight;
-
-    // 	uniforms.uScale.value = [2 * w, 2 * h];
-    // 	//uniforms.uScale.value = [factor * 1, factor * aspect];
-    //	this.sprite.material.uniforms.map.value = texture;
-    // }
 
     this.sprite.material.map = texture
     this.texture = texture

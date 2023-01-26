@@ -543,11 +543,11 @@ export class Measure extends THREE.Object3D {
   }
 
   getAngleBetweenLines(cornerPoint, point1, point2) {//point, prev, next
-    let v1 = new THREE.Vector3(0, 0, -1);
-    // let v1 = new THREE.Vector3().subVectors(
-    //   point1.position,
-    //   cornerPoint.position
-    // );
+
+    let v1 = new THREE.Vector3().subVectors(
+      point1.position,
+      cornerPoint.position
+    );
     let v2 = new THREE.Vector3().subVectors(
       point2.position,
       cornerPoint.position
