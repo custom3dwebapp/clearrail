@@ -230,14 +230,11 @@ export class ThreeAppClass {
     }
   };
 
-  generateFinalDrawing = (sidesLength, northAngles) => {
+  generateFinalDrawing = ( distanceFromGP) => {
     this.gridHelper.visible = false;
-    const unit = this.onIsUnitFt() ? "ft" : "in";
-    sidesLength.forEach(sideLength => {
-      const sideLengthinInches = unit === "ft" ? sideLength * 12 : sideLength;
-      const panelsInfo = glassCalculator(sideLengthinInches);
-    });
-    this.measure.updateFinalDrawing();
+    this.measure.updateFinalDrawing(distanceFromGP);
+
+    this.renderer.setPixelRatio(window.devicePixelRatio);
   }
 
 }
