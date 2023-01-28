@@ -171,10 +171,13 @@ export class Measure extends THREE.Object3D {
   setPosition(index, position) {
     let point = this.points[index];
     point.position.copy(position);
+    //snap angles to nearest 45 degrees
     if(index>0){
+      //snap angle
+      let snapAngle = Math.PI/4;
       let previousPoint = this.points[index-1];
       let angle = this.getAngleFromNorth(previousPoint, point);
-      let snappedAngle = Math.round(angle/Math.PI*4)*Math.PI/4;
+      let snappedAngle = Math.round(angle/snapAngle)*snapAngle;
       let axisAlongToMove = new THREE.Vector3(0, 0, -1);
       axisAlongToMove.applyAxisAngle(new THREE.Vector3(0, 1, 0), -snappedAngle);
       let radius = point.position.distanceTo(previousPoint.position); 
@@ -182,7 +185,18 @@ export class Measure extends THREE.Object3D {
       supportObject.position.copy(previousPoint.position);
       supportObject.translateOnAxis(axisAlongToMove, radius);
       point.position.copy(supportObject.position);
+      //snap position
     }
+    //snap position to nearest ft
+    if(index === 0){
+      let newPosition = point.position.clone();
+      newPosition.x = Math.round(newPosition.x);
+      newPosition.y = Math.round(newPosition.y);
+      newPosition.z = Math.round(newPosition.z);
+      point.position.copy(newPosition);
+      console.log(point.position)
+    }
+
     this.update();
   }
 
@@ -581,14 +595,14 @@ export class Measure extends THREE.Object3D {
             const panelMaterial = new THREE.MeshBasicMaterial({ color: 0xaddeec, transparent: true, opacity: 0.8 });
 
             const panel = new THREE.Mesh(panelGeometry, panelMaterial);
-            //align thepanel in edge's direction
+            //align the panel in edge's direction
             panel.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), axisAlign);
             //move to start point of edge
             panel.position.copy(point.position.clone());
             //move the panel along edge to closer position
             panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
             //move the panel's edge to near line's edge
-            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? 1.25*(distanceFromGP)/Math.abs(distanceFromGP) + 3*distanceFromGP/12 : 1.25);
+            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? 1.25*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : 1.25);
             panel.position.y -= 0.05;
 
             this.drawing.add(panel);

@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { Measure } from "./DrawTool.js";
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 
-import glassCalculator from "../../utils/glassCalculator";
 
 export class ThreeAppClass {
   constructor(settings) {
@@ -76,11 +75,24 @@ export class ThreeAppClass {
   }
 
   addContent() {
-    this.gridHelper = new THREE.GridHelper(1000, 500, "#373f44", "#373f44");
-    this.gridHelper.position.y = -0.1;
-    this.scene.add(this.gridHelper);
-    this.gridHelper.material.transparent = true;
-    this.gridHelper.material.opacity = 0.1;
+    this.gridHelperFt = new THREE.GridHelper(1000, 1000, "#373f44", "#373f44");
+    this.gridHelperFt.position.y = -0.01;
+    this.scene.add(this.gridHelperFt);
+    this.gridHelperFt.material.transparent = true;
+    this.gridHelperFt.material.opacity = 0.1;
+
+    this.gridHelperIn = new THREE.GridHelper(1000, 1000*12, "#373f44", "#373f44");
+    this.gridHelperIn.position.y = -0.01;
+    this.scene.add(this.gridHelperIn);
+    this.gridHelperIn.material.transparent = true;
+    this.gridHelperIn.material.opacity = 0.1;
+    this.gridHelperIn.visible = false;
+
+    // this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(0.5,50,50), new THREE.MeshBasicMaterial({ color: 0x000000 })))
+
+    let axesHelper = new THREE.AxesHelper( 1000 );
+    this.scene.add( axesHelper );
+
   }
 
   renderScene = () => {
@@ -99,7 +111,8 @@ export class ThreeAppClass {
   };
 
   restartCanvas = (isUnitFt) => {
-    this.gridHelper.visible = true;
+    this.gridHelperFt.visible = true;
+    this.gridHelperIn.visible = false;
     
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
@@ -231,7 +244,8 @@ export class ThreeAppClass {
   };
 
   generateFinalDrawing = ( distanceFromGP) => {
-    this.gridHelper.visible = false;
+    this.gridHelperFt.visible = false;
+    this.gridHelperIn.visible = true;
     this.measure.updateFinalDrawing(distanceFromGP);
 
     this.renderer.setPixelRatio(window.devicePixelRatio);
