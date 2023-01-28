@@ -593,7 +593,7 @@ export class Measure extends THREE.Object3D {
           for(let i = 0 ; i < panelPositions.length ; i++){
             const panelPos = panelPositions[i];
 
-            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.001, PANEL_HEIGHT);
+            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.000001, PANEL_HEIGHT);
             const panelMaterial = new THREE.MeshBasicMaterial({ color: 0xaddeec, transparent: true, opacity: 0.8 });
 
             const panel = new THREE.Mesh(panelGeometry, panelMaterial);
@@ -605,7 +605,7 @@ export class Measure extends THREE.Object3D {
             panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
             //move the panel's edge to near line's edge
             panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? (PANEL_HEIGHT / 2)*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : PANEL_HEIGHT / 2);
-            panel.position.y -= 0.05;
+            // panel.position.y -= 0.05;
 
             this.drawing.add(panel);
 
@@ -756,6 +756,15 @@ export class Measure extends THREE.Object3D {
     newPoint.translateOnAxis(newAxis, length);
 
     return newPoint;
+  }
+
+  getOffestForPanel(){
+    //when outside corner
+
+    /*
+    when it is outside corner thwn we need 2in extra gap on that corner
+    when it is inside corner then we can give extra 1.25in + 1 to the panel length 
+    */
   }
 
 }
