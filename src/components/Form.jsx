@@ -34,7 +34,6 @@ function SelectSides({
 
   return (
     <div>
-      {/* <div> */}
       <div className="justify-between">
         <div className="my-2 flex justify-center">
           <div className="w-5/6">
