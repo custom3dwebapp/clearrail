@@ -77,18 +77,15 @@ export class ThreeAppClass {
   addContent() {
     this.gridHelperFt = new THREE.GridHelper(1000, 1000, "#373f44", "#373f44");
     this.gridHelperFt.position.y = -0.01;
-    this.scene.add(this.gridHelperFt);
     this.gridHelperFt.material.transparent = true;
     this.gridHelperFt.material.opacity = 0.1;
 
     this.gridHelperIn = new THREE.GridHelper(1000, 1000*12, "#373f44", "#373f44");
     this.gridHelperIn.position.y = -0.01;
-    this.scene.add(this.gridHelperIn);
     this.gridHelperIn.material.transparent = true;
     this.gridHelperIn.material.opacity = 0.1;
-    this.gridHelperIn.visible = false;
 
-    // this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(0.5,50,50), new THREE.MeshBasicMaterial({ color: 0x000000 })))
+    this.scene.add(this.gridHelperFt, this.gridHelperIn);
 
     let axesHelper = new THREE.AxesHelper( 1000 );
     this.scene.add( axesHelper );
@@ -104,15 +101,14 @@ export class ThreeAppClass {
   start = () => {
     if (!this.frameId) {
       this.frameId = requestAnimationFrame(this.animate);
-      const controls = new OrbitControls(this.camera, this.renderer.domElement)
-      controls.enableRotate = false;
+      this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+      this.controls.enableRotate = false;
       // controls.enablePan = false;
     }
   };
 
   restartCanvas = (isUnitFt) => {
     this.gridHelperFt.visible = true;
-    this.gridHelperIn.visible = false;
     
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
@@ -162,6 +158,7 @@ export class ThreeAppClass {
       return;
     }
     this.measure.setPosition(this.measure.points.length - 1, mousePos);
+    
     this.renderScene();
   }
   onMouseUp(e) {
@@ -181,6 +178,7 @@ export class ThreeAppClass {
       this.measure.removeMarker(this.measure.points.length - 1);
       this.shouldDraw = false;
     }
+    // console.log(this.controls, this.camera.position.y)
     this.renderScene();
   }
 
@@ -221,6 +219,8 @@ export class ThreeAppClass {
 
   animate = () => {
     this.renderScene();
+    console.log('render')
+    this.gridHelperIn.visible = this.camera.position.y < 20;
     this.frameId = window.requestAnimationFrame(this.animate);
   };
 
@@ -245,7 +245,6 @@ export class ThreeAppClass {
 
   generateFinalDrawing = ( distanceFromGP) => {
     this.gridHelperFt.visible = false;
-    this.gridHelperIn.visible = true;
     this.measure.updateFinalDrawing(distanceFromGP);
 
     this.renderer.setPixelRatio(window.devicePixelRatio);
