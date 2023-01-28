@@ -171,6 +171,18 @@ export class Measure extends THREE.Object3D {
   setPosition(index, position) {
     let point = this.points[index];
     point.position.copy(position);
+    if(index>0){
+      let previousPoint = this.points[index-1];
+      let angle = this.getAngleFromNorth(previousPoint, point);
+      let snappedAngle = Math.round(angle/Math.PI*4)*Math.PI/4;
+      let axisAlongToMove = new THREE.Vector3(0, 0, -1);
+      axisAlongToMove.applyAxisAngle(new THREE.Vector3(0, 1, 0), -snappedAngle);
+      let radius = point.position.distanceTo(previousPoint.position); 
+      let supportObject = new THREE.Object3D();
+      supportObject.position.copy(previousPoint.position);
+      supportObject.translateOnAxis(axisAlongToMove, radius);
+      point.position.copy(supportObject.position);
+    }
     this.update();
   }
 
@@ -182,9 +194,6 @@ export class Measure extends THREE.Object3D {
     this.remove(sphere);
     this.spheres.splice(index, 1);
 
-    // let edge = this.edges[index];
-    // this.remove(edge);
-    // this.edges.splice(index, 1);
     let edgeIndex = index === 0 ? 0 : index - 1;
     this.remove(this.edges[edgeIndex]);
     this.edges.splice(edgeIndex, 1);

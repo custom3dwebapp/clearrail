@@ -9,7 +9,7 @@ const AppViewState = () => {
   const [northAngles, setNorthAngles] = useState([]);
   const [isUnitFt, setIsUnitFt] = useState(true);
   const [canChangeUnit, setCanChangeUnit] = useState(false);
-  const [distanceFromGP, setDistanceFromGP] = useState(1);
+  const [distanceFromGP, setDistanceFromGP] = useState(-2.25);
 
   return {
     threeScene, setThreeScene,
