@@ -88,7 +88,7 @@ export class ThreeAppClass {
     this.scene.add(this.gridHelperFt, this.gridHelperIn);
 
     let axesHelper = new THREE.AxesHelper( 1000 );
-    this.scene.add( axesHelper );
+    // this.scene.add( axesHelper );
 
   }
 
@@ -178,7 +178,6 @@ export class ThreeAppClass {
       this.measure.removeMarker(this.measure.points.length - 1);
       this.shouldDraw = false;
     }
-    // console.log(this.controls, this.camera.position.y)
     this.renderScene();
   }
 
@@ -219,7 +218,6 @@ export class ThreeAppClass {
 
   animate = () => {
     this.renderScene();
-    console.log('render')
     this.gridHelperIn.visible = this.camera.position.y < 20;
     this.frameId = window.requestAnimationFrame(this.animate);
   };
