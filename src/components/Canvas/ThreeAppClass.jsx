@@ -76,12 +76,12 @@ export class ThreeAppClass {
 
   addContent() {
     this.gridHelperFt = new THREE.GridHelper(1000, 1000, "#373f44", "#373f44");
-    this.gridHelperFt.position.y = -0.01;
+    // this.gridHelperFt.position.y = -0.01;
     this.gridHelperFt.material.transparent = true;
     this.gridHelperFt.material.opacity = 0.1;
 
     this.gridHelperIn = new THREE.GridHelper(1000, 1000*12, "#373f44", "#373f44");
-    this.gridHelperIn.position.y = -0.01;
+    // this.gridHelperIn.position.y = -0.01;
     this.gridHelperIn.material.transparent = true;
     this.gridHelperIn.material.opacity = 0.1;
 
@@ -155,6 +155,7 @@ export class ThreeAppClass {
       this.measure.init(this.scene, unit);
       // this.measure.updateInitialUnit(this.onIsUnitFt);
       this.measure.addMarker(mousePos);
+      this.measure.setPosition(this.measure.points.length - 1, mousePos)
       return;
     }
     this.measure.setPosition(this.measure.points.length - 1, mousePos);
@@ -166,8 +167,8 @@ export class ThreeAppClass {
 
     if (e.button === 0) {
       const mousePos = this.getMousePos(e);
-      this.measure.setPosition(this.measure.points.length - 1, mousePos);
       this.measure.addMarker(mousePos);
+      this.measure.setPosition(this.measure.points.length - 1, mousePos);
       if(this.measure.points.length > 2) {
         this.onSetNumberOfSides(this.measure.points.length - 2);
         this.onSetSidesLength(this.measure.sidesLength);
