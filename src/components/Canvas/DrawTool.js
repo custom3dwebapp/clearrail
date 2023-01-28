@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { TextSprite } from "./TextSprite.js";
 import glassCalculator from "../../utils/glassCalculator";
 
+const PANEL_HEIGHT = 42/12; //ft //42in or 36 in
+//if the deck if less than 6' off the ground then customers can use 36" panels"
+
 export class Measure extends THREE.Object3D {
   constructior() {
     // super();
@@ -38,7 +41,6 @@ export class Measure extends THREE.Object3D {
 
   updateUnit(isUnitFt) {
     this.unit = isUnitFt ? "ft" : "in";
-    // console.log('updateinitial unit worked', this.unit)
     this.update();
   }
 
@@ -194,7 +196,7 @@ export class Measure extends THREE.Object3D {
       newPosition.y = Math.round(newPosition.y);
       newPosition.z = Math.round(newPosition.z);
       point.position.copy(newPosition);
-      console.log(point.position)
+
     }
 
     this.update();
@@ -591,7 +593,7 @@ export class Measure extends THREE.Object3D {
           for(let i = 0 ; i < panelPositions.length ; i++){
             const panelPos = panelPositions[i];
 
-            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.001, 2.5);
+            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.001, PANEL_HEIGHT);
             const panelMaterial = new THREE.MeshBasicMaterial({ color: 0xaddeec, transparent: true, opacity: 0.8 });
 
             const panel = new THREE.Mesh(panelGeometry, panelMaterial);
@@ -602,7 +604,7 @@ export class Measure extends THREE.Object3D {
             //move the panel along edge to closer position
             panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
             //move the panel's edge to near line's edge
-            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? 1.25*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : 1.25);
+            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? (PANEL_HEIGHT / 2)*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : PANEL_HEIGHT / 2);
             panel.position.y -= 0.05;
 
             this.drawing.add(panel);
@@ -644,7 +646,7 @@ export class Measure extends THREE.Object3D {
           angleArc.geometry.verticesNeedUpdate = true;
           angleArc.geometry.computeBoundingSphere();
 
-          this.drawing.add(angleArc);
+          // this.drawing.add(angleArc);
 
         }
 
@@ -688,7 +690,6 @@ export class Measure extends THREE.Object3D {
   calculatePanelPositions(sideLength){
     const sideLengthinInches = this.unit === "ft" ? sideLength * 12 : sideLength;
     const panelInfo = glassCalculator(sideLengthinInches);
-    // console.log(sideLength*12, panelInfo[0], panelInfo[1], panelInfo[2])
     const smallPanelWidth = panelInfo[0];
     const largePanelWidth = panelInfo[0] + 2;
     const noOfSmallPanels = panelInfo[1];
