@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import ThreeScene from "./Canvas/ThreeFC.jsx";
 //COMPONENTS
 import Angles from "./ConfiguratorSections/Angles";
-import NumberOfSlides from "./ConfiguratorSections/NumberOfSides";
+import NumberOfSides from "./ConfiguratorSections/NumberOfSides";
 import SidesLength from "./ConfiguratorSections/SidesLength";
 import DistaceOfGlass from "./ConfiguratorSections/DistaceOfGlass";
 import SpigotsAndScrew from "./ConfiguratorSections/SpigotsAndScrew";
@@ -31,12 +31,15 @@ const CanvasConfigurator = () => {
     canChangeUnit,
     setCanChangeUnit,
     distanceFromGP,
+    isFormEnabled, 
+    setIsFormEnabled
   } = appViewContainer();
 
   const onClickUnitChange = (e) => {
     if (!canChangeUnit) return;
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
+    if(!isFormEnabled) return;
     threeScene.measure.updateUnit(!isUnitFt);
     setIsUnitFt(!isUnitFt);
   };
@@ -46,22 +49,28 @@ const CanvasConfigurator = () => {
     if (threeScene.measure === null) return;
     setCanChangeUnit(false);
     setIsUnitFt(true);
+    setIsFormEnabled(true);
     threeScene.restartCanvas(isUnitFt);
   };
 
   const onClickGenerateDrawing = () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
+    setIsFormEnabled(false);
     threeScene.generateFinalDrawing(distanceFromGP);
   };
 
-  useEffect(() => {
-    if (threeScene === null) return;
-    if (threeScene.measure === null) return;
-    // threeScene.measure.updateInitialUnit(isUnitFt);
-  }, [isUnitFt]);
+  // useEffect(() => {
+  //   if (threeScene === null) return;
+  //   if (threeScene.measure === null) return;
+  // }, [isUnitFt]);
 
   const nextButton = () => {
+
+    if(isFormEnabled) {onClickGenerateDrawing();};
+
+    let sidesLengthInInches = threeScene.measure.sidesLengthforQuote;
+
     if (show) {
       if (numberOfSides <= 0 || !numberOfSides) {
         setIncompleteFormSidesPromt(
@@ -74,7 +83,8 @@ const CanvasConfigurator = () => {
         );
         return;
       } else if (
-        !sidesLength.every((e) => (isUnitFt ? e >= 14 / 12 : e >= 14))
+
+        !sidesLengthInInches.every((e) => ( e >= 14))
       ) {
         setIncompleteFormSidesPromt(
           "Please make sure all sides are greater or equal to 14 inches in value"
@@ -107,12 +117,12 @@ const CanvasConfigurator = () => {
         <div className="flex flex-row absolute w-[98.5vw] h-[99vh]">
           {/* Canvas part */}
 
-          <div className="w-3/4 bg-slate-200 grow border-2 overflow-hidden">
+          <div className="w-fit bg-slate-200 grow border-2 overflow-hidden">
             <ThreeScene />
           </div>
 
           {/* Configuration part */}
-          <div className="bg-slate-100 w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg">
+          <div className=" bg-slate-100 w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg">
             <div className="mt-4">
               {show ? (
                 <div className="flex flex-col space-y-4 mb-2">
@@ -195,7 +205,7 @@ const CanvasConfigurator = () => {
               )}
               {show ? (
                 <>
-                  <NumberOfSlides />
+                  {/* <NumberOfSides /> */}
                   <div className="">
                     <SidesLength
                       incompleFormSidesPrompt={incompleFormSidesPrompt}
@@ -219,7 +229,7 @@ const CanvasConfigurator = () => {
               ) : (
                 <div className="pt-2">
                   <Quote
-                    lengthOfSidesArray={sidesLength}
+                    lengthOfSidesArray={threeScene.measure.sidesLengthforQuote}
                     blackMattOption={blackMattOption}
                     screwType={screwType}
                     email=""
