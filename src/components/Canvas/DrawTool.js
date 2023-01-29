@@ -174,8 +174,8 @@ export class Measure extends THREE.Object3D {
     // edge number label
     {
       let edgeNumberLabel = new TextSprite();
-      edgeNumberLabel.setBorderColor({ r: 255, g: 0, b: 0, a: 0.001 });
-      edgeNumberLabel.setBackgroundColor({ r: 255, g: 0, b: 0, a: 1.0 });
+      edgeNumberLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 0.001 });
+      edgeNumberLabel.setBackgroundColor({ r: 128, g: 0, b: 0, a: 1.0 });
       edgeNumberLabel.scale.set(8, 8, 8);
       edgeNumberLabel.material.depthTest = false;
       edgeNumberLabel.visible = false;
