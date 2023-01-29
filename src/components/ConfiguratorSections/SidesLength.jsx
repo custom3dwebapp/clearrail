@@ -2,9 +2,10 @@ import React, { useContext } from 'react'
 import { appViewContainer } from '../Context/sceneContext'
 
 const SidesLength = ({ incompleFormSidesPrompt }) => {
-    const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles } = appViewContainer();
+    const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles,isFormEnabled,  } = appViewContainer();
 
     const handleChangeSideLengthValue = (value, index) => {
+        if(!isFormEnabled) return;
         const newSidesLength = [...sidesLength];
         newSidesLength[index] = isUnitFt ? Number(value) : Number(value) / 12;
         setSidesLength(newSidesLength);

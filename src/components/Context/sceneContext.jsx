@@ -9,6 +9,7 @@ const AppViewState = () => {
   const [northAngles, setNorthAngles] = useState([]);
   const [isUnitFt, setIsUnitFt] = useState(true);
   const [canChangeUnit, setCanChangeUnit] = useState(false);
+  const [isFormEnabled, setIsFormEnabled] = useState(true);
   const [distanceFromGP, setDistanceFromGP] = useState(-2.25);
 
   return {
@@ -19,7 +20,8 @@ const AppViewState = () => {
     northAngles, setNorthAngles,
     isUnitFt, setIsUnitFt,
     canChangeUnit, setCanChangeUnit,
-    distanceFromGP, setDistanceFromGP
+    distanceFromGP, setDistanceFromGP,
+    isFormEnabled, setIsFormEnabled
   };
 };
 

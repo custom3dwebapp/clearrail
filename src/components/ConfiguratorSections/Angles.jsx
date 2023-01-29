@@ -2,17 +2,20 @@ import React from "react";
 import { appViewContainer } from "../Context/sceneContext";
 
 const Angles = () => {
-  const { northAngles, setNorthAngles, threeScene, sidesLength } =
+  const { northAngles, setNorthAngles, threeScene, sidesLength,
+    isFormEnabled, 
+    setIsFormEnabled } =
     appViewContainer();
 
   const handleChangeAngleValue = (value, index) => {
-    const newNorthAngles = [...northAngles];
-    newNorthAngles[index] = Number(value);
-    setNorthAngles(newNorthAngles);
+    if (!isFormEnabled) return;
+    // const newNorthAngles = [...northAngles];
+    // newNorthAngles[index] = Number(value);
+    // setNorthAngles(newNorthAngles);
 
-    if (threeScene !== null) {
-      threeScene.measure.updateAngleLabels(sidesLength, newNorthAngles);
-    }
+    // if (threeScene !== null) {
+    //   threeScene.measure.updateAngleLabels(sidesLength, newNorthAngles);
+    // }
   };
 
   return (

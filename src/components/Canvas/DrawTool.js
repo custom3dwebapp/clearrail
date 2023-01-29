@@ -1,9 +1,51 @@
 import * as THREE from "three";
 import { TextSprite } from "./TextSprite.js";
 import glassCalculator from "../../utils/glassCalculator";
+import { Vector2 } from "three";
 
 const PANEL_HEIGHT = 42/12; //ft //42in or 36 in
 //if the deck if less than 6' off the ground then customers can use 36" panels"
+
+const CORNER_ANGLES_ADJUSTMENT = {
+  sideLength: {
+    outside: {
+      0: 0,
+      45: -2,
+      90: -2,
+      135: -0.75,
+      180: 0,
+    },
+    inside: {
+      0: 0,
+      45: 2.25,
+      90: 2.25,
+      135: 1.375,
+      180: 0,
+    },
+    none:{
+      0: 0,
+    }
+  },
+  startPoint:{
+    outside: {
+      0: 1,
+      45: 3,
+      90: 3,
+      135: 1.75,
+      180: 1,
+    },
+    inside: {
+      0: 1,
+      45: -1.25,
+      90: -1.25,
+      135: -0.375,
+      180: 1,
+    },
+    none:{
+      0: 1,
+    }
+  }
+}
 
 export class Measure extends THREE.Object3D {
   constructior() {
@@ -20,12 +62,14 @@ export class Measure extends THREE.Object3D {
     this.spheres = [];
     this.edges = [];
     this.sidesLength = [];
+    this.sidesLengthforQuote = [];
     this.northAngles = [];
 
     this.angleEdges = [];
     this.angleArcs = [];
 
     this.edgeLabels = [];
+    this.edgeNumberLabels = [];
     this.points = [];
     this.angleLabels = [];
     this.scene = scene;
@@ -77,7 +121,6 @@ export class Measure extends THREE.Object3D {
         linewidth: 2,
       });
       const edge = new THREE.Line(lineGeometry, lineMaterial);
-      // edge.visible = true;
       edge.name = "edge";
 
       const angleEdge = new THREE.Line(
@@ -116,7 +159,6 @@ export class Measure extends THREE.Object3D {
 
     //edge labels
     {
-      // edge labels
       let edgeLabel = new TextSprite();
       edgeLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 1.0 });
       edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 1.0 });
@@ -127,6 +169,21 @@ export class Measure extends THREE.Object3D {
       edgeLabel.fontsize = 16;
       this.edgeLabels.push(edgeLabel);
       this.add(edgeLabel);
+    }
+
+    // edge number label
+    {
+      let edgeNumberLabel = new TextSprite();
+      edgeNumberLabel.setBorderColor({ r: 255, g: 0, b: 0, a: 0.001 });
+      edgeNumberLabel.setBackgroundColor({ r: 255, g: 0, b: 0, a: 1.0 });
+      edgeNumberLabel.scale.set(8, 8, 8);
+      edgeNumberLabel.material.depthTest = false;
+      edgeNumberLabel.visible = false;
+      edgeNumberLabel.name = "edgeNumberLabel";
+      edgeNumberLabel.fontsize = 16;
+      this.edgeNumberLabels.push(edgeNumberLabel);
+      this.add(edgeNumberLabel);
+
     }
 
     {
@@ -188,6 +245,15 @@ export class Measure extends THREE.Object3D {
       supportObject.translateOnAxis(axisAlongToMove, radius);
       point.position.copy(supportObject.position);
       //snap position
+      // console.log(snappedAngle%(Math.PI/2))
+      // if(snappedAngle%(Math.PI/2) === 0){
+      //   let newPosition = point.position.clone();
+      //   newPosition.x = Math.floor(newPosition.x) + Math.round((newPosition.x%1)*12)/12;
+      //   newPosition.y = Math.floor(newPosition.y) + Math.round((newPosition.y%1)*12)/12;
+      //   newPosition.z = Math.floor(newPosition.z) + Math.round((newPosition.z%1)*12)/12;
+      //   console.log('-x-',point.position.x, newPosition.x, '-z-', point.position.z, newPosition.z)
+      //   point.position.copy(newPosition);
+      // }
     }
     //snap position to nearest ft
     if(index === 0){
@@ -219,6 +285,9 @@ export class Measure extends THREE.Object3D {
 
     this.remove(this.edgeLabels[edgeIndex]);
     this.edgeLabels.splice(edgeIndex, 1);
+
+    this.remove(this.edgeNumberLabels[edgeIndex]);
+    this.edgeNumberLabels.splice(edgeIndex, 1);
 
     this.remove(this.angleArcs[edgeIndex]);
     this.angleArcs.splice(edgeIndex, 1);
@@ -321,6 +390,11 @@ export class Measure extends THREE.Object3D {
 
       if(i < lastIndex){
 
+        const axisPerp = new THREE.Vector3();
+        const axisAlign = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
+        const axisY = new THREE.Vector3(0, 1, 0);
+        axisPerp.crossVectors(axisY, axisAlign).normalize();
+
       // edges
       {
         let edge = this.edges[index];
@@ -405,6 +479,23 @@ export class Measure extends THREE.Object3D {
           distance > 0;
       }
 
+      //edge number labels
+      {
+        let edgeNumberLabel = this.edgeNumberLabels[i];
+
+        let center = new THREE.Vector3().add(point.position);
+        center.add(nextPoint.position);
+        center = center.multiplyScalar(0.5);
+
+        edgeNumberLabel.position.copy(center);
+        edgeNumberLabel.translateOnAxis(axisPerp, 5);
+        edgeNumberLabel.setText(`${i+1}`);
+        edgeNumberLabel.visible =
+          this.showEdgeNumbers &&
+          (index < lastIndex || this.closed) &&
+          this.points.length >= 2 ;
+      }
+
         // angle labels
       {
         let angleLabel = this.angleLabels[i];
@@ -446,12 +537,16 @@ export class Measure extends THREE.Object3D {
     } else if (this.points.length === 1) {
       return;
     }
+    this.sidesLengthforQuote = [];
     let lastIndex = this.points.length - 1;
     this.drawing.visible = true;
     this.drawing.children.forEach(child => this.drawing.remove(child));
 
     const edges = [];
     const dimensionLines = [];
+    const cornerAngles = {};
+
+
 
     for (let i = 0; i <= lastIndex; i++) {
       let index = i;
@@ -462,28 +557,7 @@ export class Measure extends THREE.Object3D {
       let nextPoint = this.points[nextIndex];
       let previousPoint = this.points[previousIndex];
 
-      //floor edge
-      {
-        const points = [];
-        points.push(new THREE.Vector3(0, 0, 0));
-        points.push(nextPoint.position.clone().sub(point.position));
-
-        const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
-
-        lineGeometry.verticesNeedUpdate = true;
-        lineGeometry.computeBoundingSphere();
-        const lineMaterial = new THREE.LineBasicMaterial({
-          color: 0x000000,
-          linewidth: 10,
-        });
-        const edge = new THREE.Line(lineGeometry, lineMaterial);
-
-        edge.position.copy(point.position);
-        edge.computeLineDistances();
-        this.drawing.add(edge);
-        edges.push(edge);
-      }
-      if(i< lastIndex){
+      if(i < lastIndex){
 
         const axisPerp = new THREE.Vector3();
         const axisAlign = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
@@ -492,7 +566,31 @@ export class Measure extends THREE.Object3D {
         const object1 = new THREE.Object3D();
         const object2 = new THREE.Object3D();
 
-      //dimensionLine
+        //floor edge
+        {
+          const points = [];
+          points.push(new THREE.Vector3(0, 0, 0));
+          points.push(nextPoint.position.clone().sub(point.position));
+
+          console.log('edge', index +1, 'length being drawn', point.position.distanceTo(nextPoint.position)*12)
+
+          const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
+
+          lineGeometry.verticesNeedUpdate = true;
+          lineGeometry.computeBoundingSphere();
+          const lineMaterial = new THREE.LineBasicMaterial({
+            color: 0x000000,
+            linewidth: 10,
+          });
+          const edge = new THREE.Line(lineGeometry, lineMaterial);
+
+          edge.position.copy(point.position);
+          edge.computeLineDistances();
+          this.drawing.add(edge);
+          edges.push(edge);
+        }
+
+        //dimensionLine
         //create dimension Lines
        {
           object1.position.copy(point.position.clone());
@@ -531,10 +629,11 @@ export class Measure extends THREE.Object3D {
           
           // dimension labels
           {
+            //label in ft and in
             let edgeLabel = new TextSprite();
             edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
             edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel.scale.set(8, 8, 8);
+            edgeLabel.scale.set(6, 6, 6);
             edgeLabel.material.depthTest = false;
             edgeLabel.fontsize = 12;
 
@@ -543,10 +642,27 @@ export class Measure extends THREE.Object3D {
             center = center.multiplyScalar(0.5);
             let distance = point1.distanceTo(point2);
 
-            edgeLabel.position.copy(center);
+            edgeLabel.position.copy(center.clone());
             
             edgeLabel.setText(`${parseInt(distance)}'${(distance%1*12).toFixed(0)}"`);
             this.drawing.add(edgeLabel);
+
+            // label in in
+            let edgeLabel2 = new TextSprite();
+            edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.001 });
+            edgeLabel2.setTextColor({ r: 255, g: 255, b: 255, a: 1 });
+            edgeLabel2.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
+            edgeLabel2.scale.set(10, 10, 10);
+            edgeLabel2.material.depthTest = false;
+            edgeLabel2.fontsize = 12;
+
+            let objectSupportforInLabel = new THREE.Object3D();
+            objectSupportforInLabel.position.copy(center.clone());
+            objectSupportforInLabel.translateOnAxis(axisPerp, -8);
+
+            edgeLabel2.position.copy(objectSupportforInLabel.position.clone());
+            edgeLabel2.setText(`${(distance*12).toFixed(0)}"`);
+            this.drawing.add(edgeLabel2);
           }
           
         }
@@ -584,75 +700,33 @@ export class Measure extends THREE.Object3D {
 
         }
 
-        //create glass panels
+        //finding corner angles details
         {
+          let prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
+          const nextVector = new THREE.Vector3().subVectors(nextPoint.position, point.position);
+          const previousVector = new THREE.Vector3().subVectors(previousPoint.position, point.position);
 
-          const sideLength = this.sidesLength[i];
-          const panelPositions = this.calculatePanelPositions(sideLength);
+          //angle diff is inside or outside corner angle
+          const angleDiff = nextVector.angleTo(previousVector);
 
-          for(let i = 0 ; i < panelPositions.length ; i++){
-            const panelPos = panelPositions[i];
+          const previousVectorfromNextVector = nextVector.clone().applyAxisAngle(new THREE.Vector3(0,1,0), angleDiff)
+          const alignedAngle = previousVectorfromNextVector.angleTo(previousVector)*180/Math.PI
 
-            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.000001, PANEL_HEIGHT);
-            const panelMaterial = new THREE.MeshBasicMaterial({ color: 0xaddeec, transparent: true, opacity: 0.8 });
-
-            const panel = new THREE.Mesh(panelGeometry, panelMaterial);
-            //align the panel in edge's direction
-            panel.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), axisAlign);
-            //move to start point of edge
-            panel.position.copy(point.position.clone());
-            //move the panel along edge to closer position
-            panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
-            //move the panel's edge to near line's edge
-            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? (PANEL_HEIGHT / 2)*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : PANEL_HEIGHT / 2);
-            // panel.position.y -= 0.05;
-
-            this.drawing.add(panel);
-
-            //panel label
-            {
-              var panelLabel = new TextSprite();
-              panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-              panelLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
-              panelLabel.scale.set(8, 8, 8);
-              panelLabel.material.depthTest = false;
-              panelLabel.fontsize = 12;
-              panelLabel.setText(`${panelPos.width*12}"`);
-              panel.add(panelLabel);
-            }
-
+          if(index === 0) {
+            cornerAngles[prevIndex] = {start: {}, end: {}};
           }
-
+          if(index !== lastIndex - 1){
+            cornerAngles[index] = {start: {}, end: {}};
+          }
+          
+          cornerAngles[index].start.angle = index === 0 ? 0 : Math.round(angleDiff*180/Math.PI);
+          cornerAngles[index].start.type = index === 0 ? 'none' : alignedAngle === 0 ? 'inside' : 'outside' ;
+          cornerAngles[prevIndex].end = cornerAngles[index].start
         }
 
-        //create angle arcs
-        if(index>0){
-          const northAngleNext = this.getAngleFromNorth(point, nextPoint);
-          const northAnglePrevious = this.getAngleFromNorth(point, previousPoint);
-          const angleDiffInside = northAnglePrevious - northAngleNext;
-          //angleDIffInside > Math.PI ? rotate angle Arc by northAngleNext - Math.PI/2 : rotate Angle Arc 2pi - (pi/2 - northAngleNext)
-
-          const arcGeometry =new THREE.TorusGeometry(5, 0.025, 12, 100, this.getAngleBetweenLines(point, previousPoint, nextPoint))
-          const arcMaterial = new THREE.MeshBasicMaterial({
-            color: this.angleLineColor,
-            linewidth: 2,
-          });
-          const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
-
-          angleArc.rotation.x = Math.PI / 2;
-          angleArc.rotation.z = angleDiffInside < Math.PI ? northAngleNext - Math.PI/2 :  northAnglePrevious - Math.PI/2//Math.PI / 2;
-          angleArc.position.copy(point.position);
-
-          angleArc.geometry.verticesNeedUpdate = true;
-          angleArc.geometry.computeBoundingSphere();
-
-          // this.drawing.add(angleArc);
-
-        }
+        
 
       }
-      
-      
 
       //make previous drawing invisible
       if(i < lastIndex){
@@ -671,10 +745,136 @@ export class Measure extends THREE.Object3D {
         // edge labels
           let edgeLabel = this.edgeLabels[i];
           edgeLabel.visible = false;
+        //edge number labels
+          let edgeNumberLabel = this.edgeNumberLabels[i];
+          edgeNumberLabel.visible = false;
         // angle labels
           let angleLabel = this.angleLabels[i];
           angleLabel.visible = false;
+        
       }
+    }
+
+    // creating updated glass panels and angles arc
+    for (let i = 0; i <= lastIndex; i++) {
+      let index = i;
+      let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
+      let previousIndex = i === 0 ? lastIndex : i - 1;
+
+      let point = this.points[index];
+      let nextPoint = this.points[nextIndex];
+      let previousPoint = this.points[previousIndex];
+
+      if(i < lastIndex){
+        const axisPerp = new THREE.Vector3();
+        const axisAlign = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
+        const axisY = new THREE.Vector3(0, 1, 0);
+        axisPerp.crossVectors(axisY, axisAlign).normalize();
+
+        //create glass panels
+        {
+          const sideLength = point.position.distanceTo(nextPoint.position);
+          const snapAngle = 45
+
+          const sideLengthinInches = this.unit === "ft" ? sideLength * 12 : sideLength;
+
+          const cornerAnglesInfo = cornerAngles[i];
+          
+          const adjustedSideLength = sideLengthinInches + CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.start.type][Math.round(cornerAnglesInfo.start.angle/snapAngle)*snapAngle] + CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.end.type][cornerAnglesInfo.end.angle];
+
+          this.sidesLengthforQuote.push(adjustedSideLength.toFixed(1));
+
+          const panelPositions = this.calculatePanelPositions(adjustedSideLength, CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][cornerAnglesInfo.start.angle]);
+
+          for(let i = 0 ; i < panelPositions.length ; i++){
+            const panelPos = panelPositions[i];
+
+            const panelGeometry = new THREE.BoxGeometry(panelPos.width, 0.000001, PANEL_HEIGHT);
+            const panelMaterial = new THREE.MeshBasicMaterial({ color: index%2 === 0 ? 0xaddef0 : 0xaddefe, transparent: true, opacity: 0.8 });
+
+            const panel = new THREE.Mesh(panelGeometry, panelMaterial);
+            //align the panel in edge's direction
+            panel.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), axisAlign);
+            //move to start point of edge
+            panel.position.copy(point.position.clone());
+            //move the panel along edge to closer position
+            panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
+            //move the panel's edge to near line's edge
+            panel.translateOnAxis(new THREE.Vector3(0, 0, -1), distanceFromGP !== 0 ? (PANEL_HEIGHT / 2)*(distanceFromGP)/Math.abs(distanceFromGP) + distanceFromGP/12 : PANEL_HEIGHT / 2);
+
+            this.drawing.add(panel);
+
+            //panel label
+            {
+              var panelLabel = new TextSprite();
+              panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
+              panelLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
+              panelLabel.scale.set(8, 8, 8);
+              panelLabel.material.depthTest = false;
+              panelLabel.fontsize = 12;
+              panelLabel.setText(`${panelPos.width*12}"`);
+              panel.add(panelLabel);
+            }
+          }
+
+        }
+
+        //create angle arcs
+        if(index>0){
+
+          const cornerAnglesInfo = cornerAngles[i].start;
+
+          const northAngleNext = this.getAngleFromNorth(point, nextPoint);
+          const northAnglePrevious = this.getAngleFromNorth(point, previousPoint);
+          const angleDiffInside = northAnglePrevious - northAngleNext;
+
+          const arcGeometry =new THREE.TorusGeometry(5, 0.025, 12, 100, this.getAngleBetweenLines(point, previousPoint, nextPoint))
+          const arcMaterial = new THREE.MeshBasicMaterial({
+            color: this.angleLineColor,
+            linewidth: 2,
+          });
+          const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
+
+          angleArc.rotation.x = Math.PI / 2;
+          if(cornerAnglesInfo.type === 'outside'){
+            angleArc.rotation.z = northAngleNext - Math.PI/2;
+          }
+          else{
+            angleArc.rotation.z = northAnglePrevious - Math.PI/2;
+          }
+
+          angleArc.position.copy(point.position);
+
+          angleArc.geometry.verticesNeedUpdate = true;
+          angleArc.geometry.computeBoundingSphere();
+
+          // this.drawing.add(angleArc);
+
+          //panel label
+            {
+              let edgeNextAlignment = new THREE.Vector3().add(nextPoint.position.clone()).sub(point.position.clone()).normalize();
+              let edgePreviousAlignment = new THREE.Vector3().add(previousPoint.position.clone()).sub(point.position.clone()).normalize();
+              let angleCenterAlignment = new THREE.Vector3().add(edgeNextAlignment).add(edgePreviousAlignment).normalize();
+              console.log(angleCenterAlignment, edgeNextAlignment, edgePreviousAlignment)
+
+              var angleLabel = new TextSprite();
+              angleLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
+              angleLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
+              angleLabel.setTextColor({ r: 255, g: 248, b: 220, a: 1 });
+              angleLabel.scale.set(10, 10, 10);
+              angleLabel.material.depthTest = false;
+              angleLabel.fontsize = 12;
+              angleLabel.setText(`( ${cornerAnglesInfo.type} ${cornerAnglesInfo.angle}° )`);
+              angleLabel.position.copy(point.position.clone());
+              angleLabel.translateOnAxis(angleCenterAlignment, -5);
+              this.drawing.add(angleLabel);
+            }
+
+
+        }
+
+      }
+
     }
 
   }
@@ -687,37 +887,59 @@ export class Measure extends THREE.Object3D {
     return pointA.clone().add(dir);     
   }
 
-  calculatePanelPositions(sideLength){
-    const sideLengthinInches = this.unit === "ft" ? sideLength * 12 : sideLength;
+  calculatePanelPositions(sideLengthinInches, firstGap){
     const panelInfo = glassCalculator(sideLengthinInches);
     const smallPanelWidth = panelInfo[0];
     const largePanelWidth = panelInfo[0] + 2;
+
+
     const noOfSmallPanels = panelInfo[1];
     const noOfLargePanels = panelInfo[2];
+    const totalPanels = panelInfo[3];
+
+    const availableGap = sideLengthinInches - smallPanelWidth * noOfSmallPanels - largePanelWidth * noOfLargePanels - totalPanels - 1;
+
 
     let xPos = smallPanelWidth/2; //the rectangle is centered need to move by width/2
-    let xLabelPos = 0;
+
+
+    xPos += firstGap; //add first gap value
+
     const panelPositions = [];
-    for (let i = 0 ; i < noOfSmallPanels ; i++){
-      xPos += 1;
-      xLabelPos += 1 + smallPanelWidth/2;
-      const smallPanelInfo = {x: xPos/12, width: smallPanelWidth/12, labelPos: xLabelPos/sideLength/12};
-  
-      panelPositions.push(smallPanelInfo);
-      xPos += smallPanelWidth;
-      xLabelPos += smallPanelWidth/2;
+    for (let i = 1 ; i <= noOfSmallPanels ; i++){
+      if(i !== totalPanels){
+        const smallPanelInfo = {x: xPos/12, width: smallPanelWidth/12};
+    
+        panelPositions.push(smallPanelInfo);
+        xPos += smallPanelWidth;
+        xPos += 1;
+      }
     }
-    xPos += 1;
 
-    for (let i = 0 ; i < noOfLargePanels ; i++){
+    if(noOfLargePanels > 0){ //account for larger width
       xPos += 1;
-      xLabelPos += 1 + largePanelWidth/2;
-      const largePanelInfo = {x: xPos/12, width: largePanelWidth/12, labelPos: xLabelPos/sideLength/12};
-
-      panelPositions.push(largePanelInfo);
-      xPos += largePanelWidth;
-      xLabelPos += largePanelWidth/2;
     }
+
+    for (let i = 1 ; i <= noOfLargePanels; i++){
+      if(i !== totalPanels - noOfSmallPanels){
+        const largePanelInfo = {x: xPos/12, width: largePanelWidth/12};
+        panelPositions.push(largePanelInfo);
+        xPos += largePanelWidth;
+        xPos += 1; //add 1 inch for the gap
+      }
+    }
+
+    const lastPanelWidth = noOfLargePanels > 0 ? largePanelWidth : smallPanelWidth;
+    {
+      xPos += availableGap;
+      const lastPanelInfo = {x: xPos/12, width: lastPanelWidth/12};
+      panelPositions.push(lastPanelInfo);
+      xPos += lastPanelWidth;
+      xPos += 1;
+    }
+
+
+
 
     return panelPositions;
   }

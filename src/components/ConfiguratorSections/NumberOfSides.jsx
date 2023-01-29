@@ -1,7 +1,7 @@
 import React from "react";
 import { appViewContainer } from "../Context/sceneContext";
 
-const NumberOfSlides = ({ incompleFormPrompt }) => {
+const NumberOfSides = ({ incompleFormPrompt }) => {
   const { numberOfSides, setNumberOfSides, sidesLength, setSidesLength } =
     appViewContainer();
 
@@ -15,4 +15,4 @@ const NumberOfSlides = ({ incompleFormPrompt }) => {
   );
 };
 
-export default NumberOfSlides;
+export default NumberOfSides;
