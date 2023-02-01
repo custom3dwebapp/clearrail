@@ -4,6 +4,7 @@ import glassCalculator from "../../utils/glassCalculator";
 import { Vector2 } from "three";
 
 const PANEL_HEIGHT = 42 / 12; //ft //42in or 36 in
+const SPIGOT_LENGTH = 1; //ft
 //if the deck if less than 6' off the ground then customers can use 36" panels"
 
 const CORNER_ANGLES_ADJUSTMENT = {
@@ -659,9 +660,9 @@ export class Measure extends THREE.Object3D {
             let edgeLabel = new TextSprite();
             edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
             edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel.scale.set(6, 6, 6);
+            edgeLabel.scale.set(7, 7, 7);
             edgeLabel.material.depthTest = false;
-            edgeLabel.fontsize = 12;
+            edgeLabel.fontsize = 14;
 
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
@@ -757,8 +758,10 @@ export class Measure extends THREE.Object3D {
 
           cornerAngles[index].start.angle =
             index === 0 ? 0 : Math.round((angleDiff * 180) / Math.PI);
+
           cornerAngles[index].start.type =
             index === 0 ? "none" : alignedAngle === 0 ? "inside" : "outside";
+
           cornerAngles[prevIndex].end = cornerAngles[index].start;
         }
       }
@@ -824,7 +827,7 @@ export class Measure extends THREE.Object3D {
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
             ] +
             CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.end.type][
-              cornerAnglesInfo.end.angle
+              Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
             ];
 
           this.sidesLengthforQuote.push(adjustedSideLength.toFixed(1));
@@ -832,7 +835,7 @@ export class Measure extends THREE.Object3D {
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
             CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][
-              cornerAnglesInfo.start.angle
+              Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
             ]
           );
 
@@ -887,6 +890,27 @@ export class Measure extends THREE.Object3D {
               panelLabel.fontsize = 12;
               panelLabel.setText(`${panelPos.width * 12}"`);
               panel.add(panelLabel);
+            }
+
+            //create spigot edges
+            {
+              const spigotFirstGeometry = new THREE.BoxGeometry(
+              0.05,
+              0.000001,
+              SPIGOT_LENGTH
+            );
+              const spigotMaterial = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.6,
+              });
+              const spigotMeshFirst = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
+
+              panel.add(spigotMeshFirst);
+              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.1, PANEL_HEIGHT / 2 - SPIGOT_LENGTH/4);
+              const spigotMeshSecond = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
+              panel.add(spigotMeshSecond);
+              spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.1, PANEL_HEIGHT / 2 - SPIGOT_LENGTH/4);
             }
           }
         }
@@ -949,6 +973,7 @@ export class Measure extends THREE.Object3D {
               edgePreviousAlignment
             );
 
+            //angle label
             var angleLabel = new TextSprite();
             angleLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
             angleLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
