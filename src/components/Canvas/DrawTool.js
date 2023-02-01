@@ -654,9 +654,9 @@ export class Measure extends THREE.Object3D {
             dimensionSupportLine2
           );
 
-          // dimension labels
+          // dimension labels in ft and in
           {
-            //label in ft and in
+            //label in ft 
             let edgeLabel = new TextSprite();
             edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
             edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
@@ -690,12 +690,12 @@ export class Measure extends THREE.Object3D {
             objectSupportforInLabel.translateOnAxis(axisPerp, -8);
 
             edgeLabel2.position.copy(objectSupportforInLabel.position.clone());
-            edgeLabel2.setText(`${(distance * 12).toFixed(0)}"`);
+            edgeLabel2.setText(`${(distance * 12).toFixed(2)}"`);
             this.drawing.add(edgeLabel2);
           }
         }
 
-        //create edge labels
+        //create edge number labels
         {
           object1.position.copy(point.position.clone());
           object1.translateOnAxis(axisPerp, 5);
@@ -953,7 +953,7 @@ export class Measure extends THREE.Object3D {
 
           // this.drawing.add(angleArc);
 
-          //panel label
+          //angle label
           {
             let edgeNextAlignment = new THREE.Vector3()
               .add(nextPoint.position.clone())
@@ -967,11 +967,6 @@ export class Measure extends THREE.Object3D {
               .add(edgeNextAlignment)
               .add(edgePreviousAlignment)
               .normalize();
-            console.log(
-              angleCenterAlignment,
-              edgeNextAlignment,
-              edgePreviousAlignment
-            );
 
             //angle label
             var angleLabel = new TextSprite();
