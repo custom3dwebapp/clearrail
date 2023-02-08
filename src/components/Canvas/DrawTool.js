@@ -196,7 +196,8 @@ export class Measure extends THREE.Object3D {
       this.add(angleLabel);
     }
 
-    this.updateSidesLength();
+    // this.updateSidesLength();
+    // this.sidesLength = [];
     this.updateNorthAngles();
   }
 
@@ -368,6 +369,7 @@ export class Measure extends THREE.Object3D {
       this.spheres[0].visible = false;
       return;
     }
+    this.sidesLength = [];
     let lastIndex = this.points.length - 1;
     this.drawing.visible = false;
 
@@ -471,13 +473,36 @@ export class Measure extends THREE.Object3D {
           }
 
           let txtLength = distance.toFixed(2);
+          let quaterInchString, inchNumber;
+          let quaterNumber = suffix === "ft" ? Math.round((((txtLength%1)*12)%1)*4) : Math.round((txtLength%1)*4);
+          inchNumber = suffix === "ft" ? Math.floor((txtLength%1)*12) : Math.floor(txtLength%1);
+          switch(quaterNumber){
+            case 0:
+              quaterInchString = '';
+              break;
+            case 1:
+              quaterInchString = '-1/4';
+              break;
+            case 2:
+              quaterInchString = '-1/2';
+              break;
+            case 3:
+              quaterInchString = '-3/4';
+              break;
+            case 4:
+              quaterInchString = '';
+              inchNumber += 1;
+          }
 
-          edgeLabel.setText(`${txtLength} ${suffix}`);
+          if(suffix ===  "ft") edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`);
+
           edgeLabel.visible =
             this.showDistances &&
             (index < lastIndex || this.closed) &&
             this.points.length >= 2 &&
             distance > 0;
+          
+          if(i<lastIndex-1) this.sidesLength.push(txtLength);
         }
 
         //edge number labels
