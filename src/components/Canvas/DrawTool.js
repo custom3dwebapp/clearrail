@@ -472,10 +472,12 @@ export class Measure extends THREE.Object3D {
             distance = distance * 12;
           }
 
-          let txtLength = distance.toFixed(2);
+          let txtLength = distance;
           let quaterInchString, inchNumber;
           let quaterNumber = suffix === "ft" ? Math.round((((txtLength%1)*12)%1)*4) : Math.round((txtLength%1)*4);
-          inchNumber = suffix === "ft" ? Math.floor((txtLength%1)*12) : Math.floor(txtLength%1);
+
+          inchNumber = suffix === "ft" ? Math.floor((txtLength%1)*12) : Math.floor(txtLength);
+          
           switch(quaterNumber){
             case 0:
               quaterInchString = '';
@@ -494,7 +496,11 @@ export class Measure extends THREE.Object3D {
               inchNumber += 1;
           }
 
-          if(suffix ===  "ft") edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`);
+          if(suffix ===  "ft") {
+            edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
+          }else{
+              edgeLabel.setText(`${inchNumber}${quaterInchString}"`)
+          }
 
           edgeLabel.visible =
             this.showDistances &&
@@ -1097,6 +1103,7 @@ export class Measure extends THREE.Object3D {
       points.push(newPoint);
     }
     this.points = points;
+    console.log('updateis called')
     this.update();
   }
 
