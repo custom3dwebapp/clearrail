@@ -7,6 +7,36 @@ const PANEL_HEIGHT = 42 / 12; //ft //42in or 36 in
 const SPIGOT_LENGTH = 1; //ft
 //if the deck if less than 6' off the ground then customers can use 36" panels"
 
+//a startpoint is found as = (spigotdistance / 2) - 10
+//side length is found as = 11 - (spigotdistance / 2)
+
+const SPIGOT_DISTANCES = {
+  outside: {
+    0: 22,
+    22.5 : 26,
+    45 : 26,
+    67.5 : 26,
+    90 : 26,
+    112.5 : 24.75,
+    135 : 23.5,
+    157.5 : 22.25,
+    180 : 22,
+  },
+  inside: {
+    0: 22,
+    22.5 : 17.25,
+    45 : 17.25,
+    67.5 : 17.25,
+    90 : 17.25,
+    112.5 : 18.75,
+    135 : 19.25,
+    157.5 : 20.125,
+    180 : 22,
+  },
+  none: {
+    0: 22,
+  }
+}
 const CORNER_ANGLES_ADJUSTMENT = {
   sideLength: {
     outside: {
@@ -854,20 +884,28 @@ export class Measure extends THREE.Object3D {
 
           const adjustedSideLength =
             sideLengthinInches +
-            CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.start.type][
+            // CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.start.type][
+            //   Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
+            // ] +
+            11 - SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ] +
-            CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.end.type][
-              Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
-            ];
+            ] / 2 +
+            // CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.end.type][
+            //   Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
+            // ] + 
+            11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
 
           this.sidesLengthforQuote.push(adjustedSideLength.toFixed(1));
 
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
-            CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][
+            // CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][
+            //   Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
+            // ],
+            SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ]
+            ]/2 - 10
+
           );
 
           for (let i = 0; i < panelPositions.length; i++) {
