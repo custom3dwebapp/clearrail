@@ -67,7 +67,7 @@ function QuoteEmailTemplate({
                 fontWeight: "700",
               }}
             >
-              Side {number + 1} ( {length} inches )
+              Side {number + 1}
             </h2>
             {/* <div className="">Photos</div> */}
             <h3

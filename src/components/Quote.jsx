@@ -137,7 +137,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
         return (
           <div key={number} className="flex-row space-y-4 mt-8">
             <div className="bg-cyan-500 mt-4 text-2xl text-center font-bold p-2 text-white">
-              Side {number + 1} ( {length} inches )
+              Side {number + 1} 
             </div>
             {/* <div className="">Photos</div> */}
             <div className="font-bold text-xl mt-4">Panel sizes</div>

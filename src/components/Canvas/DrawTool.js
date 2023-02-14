@@ -5,6 +5,9 @@ import { Vector2 } from "three";
 
 const PANEL_HEIGHT = 42 / 12; //ft //42in or 36 in
 const SPIGOT_LENGTH = 1; //ft
+const SNAP_DISTANCE = 1/8; //ft
+const SNAP_ANGLE_RADIAN = Math.PI / 8 ;
+const SNAP_ANGLE_DEGREE = 22.5;
 //if the deck if less than 6' off the ground then customers can use 36" panels"
 
 //a startpoint is found as = (spigotdistance / 2) - 10
@@ -257,8 +260,8 @@ export class Measure extends THREE.Object3D {
     //snap angles to nearest 45 degrees
     if (index > 0) {
       //snap angle
-      let snapAngle = Math.PI / 8;
-      let snapInch = 0.25;
+      let snapAngle = SNAP_ANGLE_RADIAN;
+      let snapInch = SNAP_DISTANCE;
       let previousPoint = this.points[index - 1];
       let angle = this.getAngleFromNorth(previousPoint, point);
       let snappedAngle = Math.round(angle / snapAngle) * snapAngle;
@@ -496,40 +499,41 @@ export class Measure extends THREE.Object3D {
           edgeLabel.position.copy(center);
 
           let suffix = this.unit;
-          if (suffix === "ft") {
-          }
-          if (suffix === "in") {
-            distance = distance * 12;
-          }
+          // if (suffix === "ft") {
+          // }
+          // if (suffix === "in") {
+          //   distance = distance * 12;
+          // }
 
           let txtLength = distance;
-          let quaterInchString, inchNumber;
-          let quaterNumber = suffix === "ft" ? Math.round((((txtLength%1)*12)%1)*4) : Math.round((txtLength%1)*4);
+          let quaterInchString;
+          // let quaterNumber8 = suffix === "ft" ? Math.round((((txtLength%1)*12)%1)*8) : Math.round((txtLength%1)*8);
 
-          inchNumber = suffix === "ft" ? Math.floor((txtLength%1)*12) : Math.floor(txtLength);
+          // inchNumber = suffix === "ft" ? Math.floor((txtLength%1)*12) : Math.floor(txtLength);
+
+          let quaterNumber8 = Math.round((((txtLength%1)*12)%1)*8);
+          let inchNumber =  Math.floor((txtLength%1)*12);
           
-          switch(quaterNumber){
-            case 0:
-              quaterInchString = '';
-              break;
-            case 1:
-              quaterInchString = '-1/4';
-              break;
-            case 2:
-              quaterInchString = '-1/2';
-              break;
-            case 3:
-              quaterInchString = '-3/4';
-              break;
-            case 4:
+          if(quaterNumber8 === 0){
+            quaterInchString = '';
+          }else if(quaterNumber8%2 === 1){
+            quaterInchString = `-${quaterNumber8}/8`;
+          }else{
+            if(quaterNumber8 === 8){
               quaterInchString = '';
               inchNumber += 1;
+            }else if(quaterNumber8 === 4){
+              quaterInchString = '-1/2';
+            }else{
+              quaterInchString = `-${quaterNumber8/2}/4`;
+            }
+
           }
 
           if(suffix ===  "ft") {
             edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
           }else{
-              edgeLabel.setText(`${inchNumber}${quaterInchString}"`)
+              edgeLabel.setText(`${inchNumber + Math.floor(txtLength)*12}${quaterInchString}"`)
           }
 
           edgeLabel.visible =
@@ -634,13 +638,6 @@ export class Measure extends THREE.Object3D {
           points.push(new THREE.Vector3(0, 0, 0));
           points.push(nextPoint.position.clone().sub(point.position));
 
-          console.log(
-            "edge",
-            index + 1,
-            "length being drawn",
-            point.position.distanceTo(nextPoint.position) * 12
-          );
-
           const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
 
           lineGeometry.verticesNeedUpdate = true;
@@ -724,20 +721,6 @@ export class Measure extends THREE.Object3D {
             edgeLabel.scale.set(7, 7, 7);
             edgeLabel.material.depthTest = false;
             edgeLabel.fontsize = 14;
-
-            let center = new THREE.Vector3().add(point1);
-            center.add(point2);
-            center = center.multiplyScalar(0.5);
-            let distance = point1.distanceTo(point2);
-
-            edgeLabel.position.copy(center.clone());
-
-            edgeLabel.setText(
-              `${parseInt(distance)}'${((distance % 1) * 12).toFixed(0)}"`
-            );
-            this.drawing.add(edgeLabel);
-
-            // label in in
             let edgeLabel2 = new TextSprite();
             edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.001 });
             edgeLabel2.setTextColor({ r: 255, g: 255, b: 255, a: 1 });
@@ -746,12 +729,59 @@ export class Measure extends THREE.Object3D {
             edgeLabel2.material.depthTest = false;
             edgeLabel2.fontsize = 12;
 
+            let center = new THREE.Vector3().add(point1);
+            center.add(point2);
+            center = center.multiplyScalar(0.5);
+            let distance = point1.distanceTo(point2);
+
+            //
+          let txtLength = distance;
+          let quaterInchString;
+
+          let quaterNumber8 = Math.round((((txtLength%1)*12)%1)*8);
+          let inchNumber =  Math.floor((txtLength%1)*12);
+          
+          if(quaterNumber8 === 0){
+            quaterInchString = '';
+          }else if(quaterNumber8%2 === 1){
+            quaterInchString = `-${quaterNumber8}/8`;
+          }else{
+            if(quaterNumber8 === 8){
+              quaterInchString = '';
+              inchNumber += 1;
+            }else if(quaterNumber8 === 4){
+              quaterInchString = '-1/2';
+            }else{
+              quaterInchString = `-${quaterNumber8/2}/4`;
+            }
+          }
+            let suffix = this.unit;
+
+          // if(suffix ===  "ft") {
+          //   edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
+          // }else{
+          //     edgeLabel.setText(`${Math.floor(txtLength)*12 + inchNumber}${quaterInchString}"`)
+          // }
+
+
+            //label in ft
+            edgeLabel.position.copy(center.clone());
+
+            // edgeLabel.setText(
+            //   `${parseInt(distance)}'${((distance % 1) * 12).toFixed(0)}"`
+            // );
+            edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
+            this.drawing.add(edgeLabel);
+
+            // label in in
+
             let objectSupportforInLabel = new THREE.Object3D();
             objectSupportforInLabel.position.copy(center.clone());
             objectSupportforInLabel.translateOnAxis(axisPerp, -8);
 
             edgeLabel2.position.copy(objectSupportforInLabel.position.clone());
-            edgeLabel2.setText(`${(distance * 12).toFixed(2)}"`);
+            // edgeLabel2.setText(`${(distance * 12).toFixed(2)}"`);
+            edgeLabel2.setText(`${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`)
             this.drawing.add(edgeLabel2);
           }
         }
@@ -818,7 +848,7 @@ export class Measure extends THREE.Object3D {
           }
 
           cornerAngles[index].start.angle =
-            index === 0 ? 0 : Math.round((angleDiff * 180) / Math.PI);
+            index === 0 ? 0 : Math.round((angleDiff * 180) / Math.PI/SNAP_ANGLE_DEGREE)*SNAP_ANGLE_DEGREE;
 
           cornerAngles[index].start.type =
             index === 0 ? "none" : alignedAngle === 0 ? "inside" : "outside";
@@ -874,11 +904,10 @@ export class Measure extends THREE.Object3D {
 
         //create glass panels
         {
-          const sideLength = point.position.distanceTo(nextPoint.position);
-          const snapAngle = 45;
+          const sideLength = point.position.distanceTo(nextPoint.position); //always in ft
+          const snapAngle = SNAP_ANGLE_DEGREE;
 
-          const sideLengthinInches =
-            this.unit === "ft" ? sideLength * 12 : sideLength;
+          const sideLengthinInches = sideLength * 12;
 
           const cornerAnglesInfo = cornerAngles[i];
 
@@ -896,7 +925,7 @@ export class Measure extends THREE.Object3D {
             11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
 
           this.sidesLengthforQuote.push(adjustedSideLength.toFixed(1));
-
+          console.log(`adjustedSideLength`, adjustedSideLength)
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
             // CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][
@@ -976,10 +1005,10 @@ export class Measure extends THREE.Object3D {
               const spigotMeshFirst = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
 
               panel.add(spigotMeshFirst);
-              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.1, PANEL_HEIGHT / 2 - SPIGOT_LENGTH/4);
+              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
               const spigotMeshSecond = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
               panel.add(spigotMeshSecond);
-              spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.1, PANEL_HEIGHT / 2 - SPIGOT_LENGTH/4);
+              spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
             }
           }
         }
@@ -1050,7 +1079,7 @@ export class Measure extends THREE.Object3D {
             );
             angleLabel.position.copy(point.position.clone());
             angleLabel.translateOnAxis(angleCenterAlignment, -5);
-            this.drawing.add(angleLabel);
+            // this.drawing.add(angleLabel);
           }
         }
       }

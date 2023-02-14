@@ -1,6 +1,8 @@
 import React, { useContext } from 'react'
 import { appViewContainer } from '../Context/sceneContext'
 
+const SIDE_STEP = 1/8;
+
 const SidesLength = ({ incompleFormSidesPrompt }) => {
     const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles,isFormEnabled,  } = appViewContainer();
 
@@ -34,7 +36,7 @@ const SidesLength = ({ incompleFormSidesPrompt }) => {
                             value={isUnitFt ? object : object * 12} 
                             min = {0}
                             max = {isUnitFt ? 120 : 1500}
-                            step= {isUnitFt ? 0.25/12 : 0.25}
+                            step= {isUnitFt ? SIDE_STEP/12 : SIDE_STEP}
                             onChange={(e) => handleChangeSideLengthValue(e.target.value, index)} />
                         </ span>
                     )
