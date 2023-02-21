@@ -122,17 +122,21 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   let totalSpigotCost = 0;
   let totalFastnerCost = 0;
   let totalPanelNumbers = 0;
+  let numberOfPanels;
+  let numberOfSpigots;
 
   return (
     <div>
       <h1 className="text-4xl font-bold mt-4 text-center">QUOTE</h1>
       {lengthOfSidesArray?.map((length, number) => {
-        totalPanelCost = length * glassPanelCost + totalPanelCost;
+        totalPanelCost = length[0] * glassPanelCost + totalPanelCost;
+        numberOfPanels = glassCalculator(length.at(-1))[3];
+        numberOfSpigots = numberOfPanels * 2;
         totalSpigotCost =
-          totalSpigotCost + spigotCalculator(length) * spigotsCost;
+          totalSpigotCost + numberOfSpigots * spigotsCost;
         totalFastnerCost =
-          totalFastnerCost + spigotCalculator(length) * 4 * fastnerCost;
-        totalPanelNumbers = glassCalculator(length)[3] + totalPanelNumbers;
+          totalFastnerCost + numberOfSpigots * 4 * fastnerCost;
+        totalPanelNumbers = numberOfPanels + totalPanelNumbers;
 
         return (
           <div key={number} className="flex-row space-y-4 mt-8">
@@ -143,24 +147,24 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
             <div className="font-bold text-xl mt-4">Panel sizes</div>
             <div>
               {/* Glass calculator provides panellength, smallpanel number, larger panel number, noOfpanels */}
-              <GlassPanelDesign panelDetails={glassCalculator(length)} />
+              <GlassPanelDesign panelDetails={glassCalculator(length.at(-1))} />
             </div>
             <div className="bg-gray-200 text-lg px-2">
-              {glassPanelsStringFormatter(...glassCalculator(length))}
+              {glassPanelsStringFormatter(...glassCalculator(length.at(-1)))}
             </div>
             <div className="font-bold text-xl mt-4">Pricing</div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
               <div>Glass panel cost</div>
-              <div>$ {(length * glassPanelCost).toFixed(2)}</div>
+              <div>$ {(length[0] * glassPanelCost).toFixed(2)}</div>
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Spigots cost ( {spigotCalculator(length)} pcs )</div>
-              <div>$ {(spigotCalculator(length) * spigotsCost).toFixed(2)}</div>
+              <div>Spigots cost ( {numberOfSpigots} pcs )</div>
+              <div>$ {(numberOfSpigots * spigotsCost).toFixed(2)}</div>
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</div>
+              <div>Fasteners cost ( {numberOfSpigots * 4} pcs )</div>
               <div>
-                $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                $ {(numberOfSpigots * 4 * fastnerCost).toFixed(2)}
               </div>
             </div>
             <div className="bg-gray-200 text-lg font-bold px-2 flex justify-between">
@@ -168,9 +172,9 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
               <div>
                 ${" "}
                 {(
-                  length * glassPanelCost +
-                  spigotCalculator(length) * spigotsCost +
-                  spigotCalculator(length) * 4 * fastnerCost
+                  length[0] * glassPanelCost +
+                  numberOfSpigots * spigotsCost +
+                  numberOfSpigots * 4 * fastnerCost
                 ).toFixed(2)}
               </div>
             </div>

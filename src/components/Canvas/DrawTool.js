@@ -913,24 +913,15 @@ export class Measure extends THREE.Object3D {
 
           const adjustedSideLength =
             sideLengthinInches +
-            // CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.start.type][
-            //   Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            // ] +
             11 - SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
             ] / 2 +
-            // CORNER_ANGLES_ADJUSTMENT.sideLength[cornerAnglesInfo.end.type][
-            //   Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
-            // ] + 
             11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
 
-          this.sidesLengthforQuote.push(adjustedSideLength.toFixed(1));
-          console.log(`adjustedSideLength`, adjustedSideLength)
+          this.sidesLengthforQuote.push([sideLengthinInches, adjustedSideLength.toFixed(1)]);
+          
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
-            // CORNER_ANGLES_ADJUSTMENT.startPoint[cornerAnglesInfo.start.type][
-            //   Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            // ],
             SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
             ]/2 - 10

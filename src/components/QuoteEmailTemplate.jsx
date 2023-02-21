@@ -28,6 +28,8 @@ function QuoteEmailTemplate({
   let totalSpigotCost = 0;
   let totalFastnerCost = 0;
   let totalPanelNumbers = 0;
+  let numberOfPanels;
+  let numberOfSpigots;
 
   return (
     <div>
@@ -43,12 +45,14 @@ function QuoteEmailTemplate({
         QUOTE
       </h1>
       {lengthOfSidesArray.map((length, number) => {
-        totalPanelCost = length * glassPanelCost + totalPanelCost;
+        totalPanelCost = length[0] * glassPanelCost + totalPanelCost;
+        numberOfPanels = glassCalculator(length.at(-1))[3];
+        numberOfSpigots = numberOfPanels * 2;
         totalSpigotCost =
-          totalSpigotCost + spigotCalculator(length) * spigotsCost;
+          totalSpigotCost + numberOfSpigots * spigotsCost;
         totalFastnerCost =
-          totalFastnerCost + spigotCalculator(length) * 4 * fastnerCost;
-        totalPanelNumbers = glassCalculator(length)[3] + totalPanelNumbers;
+          totalFastnerCost + numberOfSpigots * 4 * fastnerCost;
+        totalPanelNumbers = numberOfPanels + totalPanelNumbers;
 
         return (
           <div
@@ -86,7 +90,7 @@ function QuoteEmailTemplate({
                 justifyContent: "space-between",
               }}
             >
-              {glassPanelsStringFormatter(...glassCalculator(length))}
+              {glassPanelsStringFormatter(...glassCalculator(length.at(-1)))}
             </h3>
             <h2 className="font-bold text-xl mt-4">Pricing</h2>
             <table style={{ width: "100%" }}>
@@ -104,7 +108,7 @@ function QuoteEmailTemplate({
                   }}
                 >
                   <td>Glass panel cost - </td>
-                  <td> $ {(length * glassPanelCost).toFixed(2)}</td>
+                  <td> $ {(length[0] * glassPanelCost).toFixed(2)}</td>
                 </tr>
                 <tr
                   style={{
@@ -117,9 +121,9 @@ function QuoteEmailTemplate({
                     justifyContent: "space-between",
                   }}
                 >
-                  <td>Spigots cost ( {spigotCalculator(length)} pcs ) - </td>
+                  <td>Spigots cost ( {numberOfSpigots} pcs ) - </td>
                   <td>
-                    $ {(spigotCalculator(length) * spigotsCost).toFixed(2)}
+                    $ {(numberOfSpigots * spigotsCost).toFixed(2)}
                   </td>
                 </tr>
                 <tr
@@ -134,10 +138,10 @@ function QuoteEmailTemplate({
                   }}
                 >
                   <td>
-                    Fasteners cost ( {spigotCalculator(length) * 4} pcs ) -{" "}
+                    Fasteners cost ( {numberOfSpigots * 4} pcs ) -{" "}
                   </td>
                   <td>
-                    $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                    $ {(numberOfSpigots * 4 * fastnerCost).toFixed(2)}
                   </td>
                 </tr>
                 <tr
@@ -155,9 +159,9 @@ function QuoteEmailTemplate({
                   <td>
                     ${" "}
                     {(
-                      length * glassPanelCost +
-                      spigotCalculator(length) * spigotsCost +
-                      spigotCalculator(length) * 4 * fastnerCost
+                      length[0] * glassPanelCost +
+                      numberOfSpigots * spigotsCost +
+                      numberOfSpigots * 4 * fastnerCost
                     ).toFixed(2)}
                   </td>
                 </tr>

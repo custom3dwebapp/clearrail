@@ -81,7 +81,7 @@ function SelectSides({
 function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
   function settingArray(oldArray, index, newIndexValue) {
     const newArray = [...oldArray];
-    newArray[index] = Number(newIndexValue);
+    newArray[index] = [Number(newIndexValue)];
     setlengthOfSidesArray(newArray);
   }
 
@@ -91,7 +91,6 @@ function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
         Please enter the full length of each sides in inches.
       </div>
       {Array.apply(1, Array(side)).map((x, i) => {
-        // setlengthOfSidesArray((ar) => [...ar, { i: 14 }]);
         return (
           <div key={i} className="mt-8">
             <label className="font-bold text-xl">
@@ -156,7 +155,7 @@ function Form() {
       if (lengthOfSidesArray.includes(undefined)) {
         setIncompleteFormPromt("Please fill in correct length for all sides !");
         return;
-      } else if (!lengthOfSidesArray.every((e) => e >= 14)) {
+      } else if (!lengthOfSidesArray.every((e) => e[0] >= 14)) {
         setIncompleteFormPromt(
           "Please make sure all sides are greater or equal to 14 inches in value"
         );
