@@ -281,13 +281,11 @@ export class Measure extends THREE.Object3D {
       supportObject.translateOnAxis(axisAlongToMove, snappedRadius);
       point.position.copy(supportObject.position);
       //snap position
-      // console.log(snappedAngle%(Math.PI/2))
       // if(snappedAngle%(Math.PI/2) === 0){
       //   let newPosition = point.position.clone();
       //   newPosition.x = Math.floor(newPosition.x) + Math.round((newPosition.x%1)*12)/12;
       //   newPosition.y = Math.floor(newPosition.y) + Math.round((newPosition.y%1)*12)/12;
       //   newPosition.z = Math.floor(newPosition.z) + Math.round((newPosition.z%1)*12)/12;
-      //   console.log('-x-',point.position.x, newPosition.x, '-z-', point.position.z, newPosition.z)
       //   point.position.copy(newPosition);
       // }
     }
@@ -912,7 +910,6 @@ export class Measure extends THREE.Object3D {
           
 
           this.sidesLengthforQuote.push([sideLengthinInches, adjustedSideLength.toFixed(1)]);
-          console.log('length corrected', sideLengthinInches, adjustedSideLength);
           
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
@@ -1080,7 +1077,6 @@ export class Measure extends THREE.Object3D {
 
   calculatePanelPositions(sideLengthinInches, firstGap) {
     const panelInfo = glassCalculator(sideLengthinInches);
-    console.log(panelInfo, "panelInfo")
     const smallPanelWidth = panelInfo[0];
     const largePanelWidth = panelInfo[0] + 2;
 
@@ -1156,7 +1152,6 @@ export class Measure extends THREE.Object3D {
       points.push(newPoint);
     }
     this.points = points;
-    console.log('updateis called')
     this.update();
   }
 

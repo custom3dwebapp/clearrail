@@ -23,11 +23,9 @@ function glassCalculator(sideLength) {
   let panelLength = 14;
   let largerPanels = 0;
   let noOfPanels = 1;
-  console.log('inputted side length: ', sideLength)
 
   //convert the side to even whole number
   let input = parseInt(sideLength);
-  console.log('input: ', input)
 
   if (input < 76) {
     input = input - (input % 2);
