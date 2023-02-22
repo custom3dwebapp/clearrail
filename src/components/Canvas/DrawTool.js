@@ -756,20 +756,9 @@ export class Measure extends THREE.Object3D {
             }
           }
             let suffix = this.unit;
-
-          // if(suffix ===  "ft") {
-          //   edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
-          // }else{
-          //     edgeLabel.setText(`${Math.floor(txtLength)*12 + inchNumber}${quaterInchString}"`)
-          // }
-
-
             //label in ft
             edgeLabel.position.copy(center.clone());
 
-            // edgeLabel.setText(
-            //   `${parseInt(distance)}'${((distance % 1) * 12).toFixed(0)}"`
-            // );
             edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
             this.drawing.add(edgeLabel);
 
@@ -919,6 +908,7 @@ export class Measure extends THREE.Object3D {
             11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
 
           this.sidesLengthforQuote.push([sideLengthinInches, adjustedSideLength.toFixed(1)]);
+          console.log('length corrected', sideLengthinInches, adjustedSideLength.toFixed(1));
           
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
@@ -1086,6 +1076,7 @@ export class Measure extends THREE.Object3D {
 
   calculatePanelPositions(sideLengthinInches, firstGap) {
     const panelInfo = glassCalculator(sideLengthinInches);
+    console.log(panelInfo, "panelInfo")
     const smallPanelWidth = panelInfo[0];
     const largePanelWidth = panelInfo[0] + 2;
 
