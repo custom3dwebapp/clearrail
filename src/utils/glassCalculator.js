@@ -4,8 +4,10 @@ function findGlassLengths(input, noOfPanels) {
 
   //approximate the panel length to even whole number
   appxPanelLen = parseInt(appxPanelLen);
+
   //if the panel length is odd, reduce it by 1
   appxPanelLen = appxPanelLen - (appxPanelLen % 2);
+
 
   let panelLength = parseInt(appxPanelLen);
 
@@ -21,9 +23,11 @@ function glassCalculator(sideLength) {
   let panelLength = 14;
   let largerPanels = 0;
   let noOfPanels = 1;
+  console.log('inputted side length: ', sideLength)
 
   //convert the side to even whole number
   let input = parseInt(sideLength);
+  console.log('input: ', input)
 
   if (input < 76) {
     input = input - (input % 2);

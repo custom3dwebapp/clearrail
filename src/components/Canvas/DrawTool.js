@@ -894,9 +894,11 @@ export class Measure extends THREE.Object3D {
         //create glass panels
         {
           const sideLength = point.position.distanceTo(nextPoint.position); //always in ft
+
           const snapAngle = SNAP_ANGLE_DEGREE;
 
-          const sideLengthinInches = sideLength * 12;
+          const sideLengthinInches = Math.round(sideLength * 12/SNAP_DISTANCE)*SNAP_DISTANCE; //snapped to 1/8th inch
+
 
           const cornerAnglesInfo = cornerAngles[i];
 
@@ -906,9 +908,11 @@ export class Measure extends THREE.Object3D {
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
             ] / 2 +
             11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
+          
+          
 
           this.sidesLengthforQuote.push([sideLengthinInches, adjustedSideLength.toFixed(1)]);
-          console.log('length corrected', sideLengthinInches, adjustedSideLength.toFixed(1));
+          console.log('length corrected', sideLengthinInches, adjustedSideLength);
           
           const panelPositions = this.calculatePanelPositions(
             adjustedSideLength,
