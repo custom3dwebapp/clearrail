@@ -9,7 +9,7 @@ import ReactDOMServer from "react-dom/server";
 
 function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   const [pricing, setPricing] = useState();
-  const [glassPanelCost, setGlassPanelCost] = useState(6.3);
+  const [glassPanelCost, setGlassPanelCost] = useState(42*21.5/144);
   const [spigotsCost, setSpigotsCost] = useState(
     blackMattOption ? 178.25 : 158.25
   );
