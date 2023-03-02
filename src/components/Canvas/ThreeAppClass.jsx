@@ -146,6 +146,7 @@ export class ThreeAppClass {
     });
   }
   onMouseMove(e) {
+    // this.controls.target.set(mousePos.x,mousePos.y,0);
     if (!this.shouldDraw) return;
     const mousePos = this.getMousePos(e);
 
@@ -172,8 +173,7 @@ export class ThreeAppClass {
       if(this.measure.points.length > 2) {
         this.onSetNumberOfSides(this.measure.points.length - 2);
         this.onSetSidesLength(this.measure.sidesLength);
-        this.onSetNorthAngles(this.measure.northAngles)
-
+        this.onSetNorthAngles(this.measure.northAngles);
       }
     } else {
       this.measure.removeMarker(this.measure.points.length - 1);

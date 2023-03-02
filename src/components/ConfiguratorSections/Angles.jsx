@@ -9,13 +9,13 @@ const Angles = () => {
 
   const handleChangeAngleValue = (value, index) => {
     if (!isFormEnabled) return;
-    // const newNorthAngles = [...northAngles];
-    // newNorthAngles[index] = Number(value);
-    // setNorthAngles(newNorthAngles);
+    const newNorthAngles = [...northAngles];
+    newNorthAngles[index] = Number(value);
+    setNorthAngles(newNorthAngles);
 
-    // if (threeScene !== null) {
-    //   threeScene.measure.updateAngleLabels(sidesLength, newNorthAngles);
-    // }
+    if (threeScene !== null) {
+      threeScene.measure.updateAngleLabels(sidesLength, newNorthAngles);
+    }
   };
 
   return (
@@ -33,6 +33,7 @@ const Angles = () => {
               value={object}
               max={360}
               min={0}
+              step={22.5}
               onChange={(e) => handleChangeAngleValue(e.target.value, index)}
             />
           </span>
