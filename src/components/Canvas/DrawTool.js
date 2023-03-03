@@ -735,16 +735,16 @@ export class Measure extends THREE.Object3D {
             let edgeLabel = new TextSprite();
             edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
             edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel.scale.set(7, 7, 7);
+            edgeLabel.scale.set(4, 4, 4);
             edgeLabel.material.depthTest = false;
-            edgeLabel.fontsize = 14;
+            edgeLabel.fontsize = 30;
             let edgeLabel2 = new TextSprite();
-            edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.001 });
+            edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.1 });
             edgeLabel2.setTextColor({ r: 255, g: 255, b: 255, a: 1 });
             edgeLabel2.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel2.scale.set(10, 10, 10);
+            edgeLabel2.scale.set(4, 4, 4);
             edgeLabel2.material.depthTest = false;
-            edgeLabel2.fontsize = 12;
+            edgeLabel2.fontsize = 30;
 
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
@@ -811,13 +811,13 @@ export class Measure extends THREE.Object3D {
           point2.copy(object2.position);
 
           let edgeLabel = new TextSprite();
-          edgeLabel.setBorderColor({ r: 255, g: 0, b: 0, a: 1 });
+          edgeLabel.setBorderColor({ r: 6, g: 182, b: 212, a: 1 });
           edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 0 });
-          // edgeLabel.setTextColor({ r: 0, g: 0, b: 0, a: 1 })
+          edgeLabel.setTextColor({ r: 50, g: 50, b: 50, a: 1 })
           edgeLabel.setBorderThickness(3);
-          edgeLabel.scale.set(8, 8, 8);
+          edgeLabel.scale.set(3, 3, 3);
           edgeLabel.material.depthTest = false;
-          edgeLabel.fontsize = 16;
+          edgeLabel.fontsize = 48;
 
           let center = new THREE.Vector3().add(point1);
           center.add(point2);
@@ -915,6 +915,10 @@ export class Measure extends THREE.Object3D {
       let nextPoint = this.points[nextIndex];
       let previousPoint = this.points[previousIndex];
 
+      const isSpigotInverted = index === 0 || this.skipEdges.includes(index-1);
+      //when we calculated inverted spigot positions?
+      // if index = 0 and if this.skipEdges.includes(index -1)
+
       if (i < lastIndex) {
         const axisPerp = new THREE.Vector3();
         const axisAlign = new THREE.Vector3()
@@ -997,15 +1001,10 @@ export class Measure extends THREE.Object3D {
             {
               var panelLabel = new TextSprite();
               panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-              panelLabel.setBackgroundColor({
-                r: 255,
-                g: 255,
-                b: 255,
-                a: 0.02,
-              });
-              panelLabel.scale.set(8, 8, 8);
+              panelLabel.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02,});
+              panelLabel.scale.set(4, 4, 4);
               panelLabel.material.depthTest = false;
-              panelLabel.fontsize = 10;
+              panelLabel.fontsize = 24;
               panelLabel.setText(`${panelPos.width * 12}"`);
               panel.add(panelLabel);
             }
@@ -1023,12 +1022,55 @@ export class Measure extends THREE.Object3D {
                 opacity: 0.6,
               });
               const spigotMeshFirst = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
-
-              panel.add(spigotMeshFirst);
-              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
               const spigotMeshSecond = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
-              panel.add(spigotMeshSecond);
+
+              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
               spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
+
+              panel.add(spigotMeshFirst, spigotMeshSecond);
+          
+              //spigot labels (positions)
+              const spigotLabelFirst = new TextSprite();
+              const spigotLabelSecond = new TextSprite();
+
+              if(isSpigotInverted) {
+                if(j !== panelsInfo.length -1) spigotLabelFirst.setText("21"); //if not last panel
+                else spigotLabelFirst.setText(`${SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
+                  Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
+                ] / 2}`); //if last panel //depends on corner angle
+
+                spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
+              }else{
+                spigotLabelFirst.setText(`${panelPos.width * 12 - 20}`);
+
+                if(j !== 0) spigotLabelSecond.setText("21"); //if not first panel
+                else spigotLabelSecond.setText(`${SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
+                  Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
+                ] / 2}`); //if first panel - depends on corner angle
+              }
+
+              {
+                spigotLabelFirst.setBorderColor({ r: 255, g: 255, b: 255, a: 0 });
+                spigotLabelFirst.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02});
+                spigotLabelFirst.setTextColor({ r: 255, g: 0, b: 0, a: 1 })
+                spigotLabelFirst.scale.set(3.5, 3.5, 3.5);
+                spigotLabelFirst.material.depthTest = false;
+                spigotLabelFirst.fontsize = 10;
+                spigotLabelFirst.translateZ(-0.5);
+                spigotMeshFirst.add(spigotLabelFirst);
+
+                spigotLabelSecond.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
+                spigotLabelSecond.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02});
+                // spigotLabelSecond.setTextColor({ r: 50, g: 50, b: 50, a: 1 })
+                spigotLabelSecond.setTextColor({ r: 255, g: 0, b: 0, a: 1 })
+                spigotLabelSecond.scale.set(3.5, 3.5, 3.5);
+                spigotLabelSecond.material.depthTest = false;
+                spigotLabelSecond.fontsize = 10;
+                spigotLabelSecond.translateZ(-0.5);
+                spigotMeshSecond.add(spigotLabelSecond);
+
+              }
+              
             }
           }
         }
