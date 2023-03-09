@@ -1024,6 +1024,9 @@ export class Measure extends THREE.Object3D {
               const spigotMeshFirst = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
               const spigotMeshSecond = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
 
+              spigotMeshFirst.label = "spigot";
+              spigotMeshSecond.label = "spigot";
+
               spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
               spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
 

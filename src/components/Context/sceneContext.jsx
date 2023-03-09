@@ -1,5 +1,5 @@
 import { createContainer } from "unstated-next";
-import {  useState } from "react";
+import { useState } from "react";
 
 const AppViewState = () => {
   const [threeScene, setThreeScene] = useState(null);
@@ -11,17 +11,29 @@ const AppViewState = () => {
   const [canChangeUnit, setCanChangeUnit] = useState(false);
   const [isFormEnabled, setIsFormEnabled] = useState(true);
   const [distanceFromGP, setDistanceFromGP] = useState(-2.25);
+  const [spigotVisible, setSpigotVisible] = useState(false);
 
   return {
-    threeScene, setThreeScene,
-    numberOfSides, setNumberOfSides,
-    sidesLength, setSidesLength,
-    angleType, setAngleType,
-    northAngles, setNorthAngles,
-    isUnitFt, setIsUnitFt,
-    canChangeUnit, setCanChangeUnit,
-    distanceFromGP, setDistanceFromGP,
-    isFormEnabled, setIsFormEnabled
+    threeScene,
+    setThreeScene,
+    numberOfSides,
+    setNumberOfSides,
+    sidesLength,
+    setSidesLength,
+    angleType,
+    setAngleType,
+    northAngles,
+    setNorthAngles,
+    isUnitFt,
+    setIsUnitFt,
+    canChangeUnit,
+    setCanChangeUnit,
+    distanceFromGP,
+    setDistanceFromGP,
+    isFormEnabled,
+    setIsFormEnabled,
+    spigotVisible,
+    setSpigotVisible,
   };
 };
 
