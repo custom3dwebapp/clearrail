@@ -24,22 +24,23 @@ const CanvasConfigurator = () => {
   const {
     numberOfSides,
     sidesLength,
-    northAngles,
     threeScene,
     isUnitFt,
     setIsUnitFt,
     canChangeUnit,
     setCanChangeUnit,
     distanceFromGP,
-    isFormEnabled, 
-    setIsFormEnabled
+    isFormEnabled,
+    setIsFormEnabled,
+    spigotVisible,
+    setSpigotVisible,
   } = appViewContainer();
 
   const onClickUnitChange = (e) => {
     if (!canChangeUnit) return;
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
-    if(!isFormEnabled) return;
+    if (!isFormEnabled) return;
     threeScene.measure.updateUnit(!isUnitFt);
     setIsUnitFt(!isUnitFt);
   };
@@ -51,6 +52,14 @@ const CanvasConfigurator = () => {
     setIsUnitFt(true);
     setIsFormEnabled(true);
     threeScene.restartCanvas(isUnitFt);
+  };
+
+  const onClickSpigotVisibile = () => {
+    console.log("spigot clicked", spigotVisible);
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
+    if (!isFormEnabled) return;
+    setSpigotVisible(!spigotVisible);
   };
 
   const onClickGenerateDrawing = () => {
@@ -66,8 +75,9 @@ const CanvasConfigurator = () => {
   // }, [isUnitFt]);
 
   const nextButton = () => {
-
-    if(isFormEnabled) {onClickGenerateDrawing();};
+    if (isFormEnabled) {
+      onClickGenerateDrawing();
+    }
 
     let sidesLengthInInches = threeScene.measure.sidesLengthforQuote;
 
@@ -82,10 +92,7 @@ const CanvasConfigurator = () => {
           "Please fill in correct length for all sides !"
         );
         return;
-      } else if (
-
-        !sidesLengthInInches.every((e) => ( e[0] >= 14))
-      ) {
+      } else if (!sidesLengthInInches.every((e) => e[0] >= 14)) {
         setIncompleteFormSidesPromt(
           "Please make sure all sides are greater or equal to 14 inches in value"
         );
@@ -127,8 +134,9 @@ const CanvasConfigurator = () => {
               {show ? (
                 <div className="flex flex-col space-y-4 mb-2">
                   <div className="flex justify-between ">
+                    {/* Units button */}
                     <div className="flex gap-6 ">
-                      <label className="text-lg">Units</label>
+                      {/* <label className="text-lg">Units</label> */}
                       <p
                         className="p-1 px-2 bg-slate-300 text-center rounded-md cursor-pointer"
                         onClick={onClickUnitChange}
@@ -156,6 +164,34 @@ const CanvasConfigurator = () => {
                         />
                       </svg>
                     </div>
+                    {/* Spigots button */}
+                    {/* <div
+                      onClick={onClickSpigotVisibile}
+                      className={`${"p-1 cursor-pointer rounded-md"}${
+                        spigotVisible ? " bg-slate-300" : ""
+                      }`}
+                    >
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke-width="1.5"
+                        stroke="currentColor"
+                        class="w-6 h-6"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M21.75 6.75a4.5 4.5 0 01-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 11-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 016.336-4.486l-3.276 3.276a3.004 3.004 0 002.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852z"
+                        />
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M4.867 19.125h.008v.008h-.008v-.008z"
+                        />
+                      </svg>
+                    </div> */}
+                    {/* Generate Drawing button */}
                     <div
                       onClick={onClickGenerateDrawing}
                       className="p-1 hover:bg-slate-300 cursor-pointer rounded-md"
