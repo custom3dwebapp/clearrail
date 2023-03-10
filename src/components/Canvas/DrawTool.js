@@ -621,6 +621,7 @@ export class Measure extends THREE.Object3D {
     const edges = [];
     const dimensionLines = [];
     const cornerAngles = {};
+    const arrows = [];
 
     for (let i = 0; i <= lastIndex; i++) {
       let index = i;
@@ -728,6 +729,15 @@ export class Measure extends THREE.Object3D {
             dimensionSupportLine1,
             dimensionSupportLine2
           );
+          let distance = point1.distanceTo(point2);
+          //arrows for spigot direction
+          const isSpigotInverted = index === 0 || this.skipEdges.includes(index-1);
+          const arrow = isSpigotInverted ? new THREE.ArrowHelper(point1.clone().sub(point2.clone()), point2, distance, 0x0000ff, 2, 0.5): new THREE.ArrowHelper(point2.clone().sub(point1.clone()), point1, distance, 0x0000ff, 2, 0.5);
+          arrow.visible = !this.skipEdges.includes(i);
+          // arrow.children[0].scale.set(distance, distance, distance);
+          dimensionLine.add(arrow);
+          arrows.push(arrow);
+
 
           // dimension labels in ft and in
           {
@@ -749,7 +759,7 @@ export class Measure extends THREE.Object3D {
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
             center = center.multiplyScalar(0.5);
-            let distance = point1.distanceTo(point2);
+            
 
             //
           let txtLength = distance;
