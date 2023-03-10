@@ -165,7 +165,7 @@ const CanvasConfigurator = () => {
                       </svg>
                     </div>
                     {/* Spigots button */}
-                    <div
+                    {/* <div
                       onClick={onClickSpigotVisibile}
                       className={`${"p-1 cursor-pointer rounded-md"}${
                         spigotVisible ? " bg-slate-300" : ""
@@ -190,7 +190,7 @@ const CanvasConfigurator = () => {
                           d="M4.867 19.125h.008v.008h-.008v-.008z"
                         />
                       </svg>
-                    </div>
+                    </div> */}
                     {/* Generate Drawing button */}
                     <div
                       onClick={onClickGenerateDrawing}
