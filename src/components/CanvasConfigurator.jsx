@@ -69,6 +69,45 @@ const CanvasConfigurator = () => {
     threeScene.generateFinalDrawing(distanceFromGP);
   };
 
+  const onClickDownloadDrawing = () => {
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
+    threeScene.downloadDrawing(distanceFromGP);
+  }
+
+  const onClickUploadDrawing = () => {
+    console.log("upload initiated");
+
+    if(!threeScene.shouldDraw) {
+      console.log('upload not allowed')
+      return;}
+    console.log("upload allowed");
+
+    const fileInput = document.getElementById("jsonFileInput");
+    const file = fileInput.files[0];
+
+    if (file) {
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        const contents = e.target.result;
+        const jsonData = JSON.parse(contents);
+        
+        // Handle the uploaded JSON data
+        // console.log(jsonData.points);
+      threeScene.generateDrawingWithJson(jsonData)
+      };
+
+      reader.readAsText(file);
+      console.log("upload completed");
+      // console.log(file, fileInput.files[0], fileInput.files, reader, reader.result);
+
+    }else{
+      console.log("No file or currupted file");
+    }
+
+  }
+
   // useEffect(() => {
   //   if (threeScene === null) return;
   //   if (threeScene.measure === null) return;
@@ -126,6 +165,17 @@ const CanvasConfigurator = () => {
 
           <div className="w-fit bg-slate-200 grow border-2 overflow-hidden">
             <ThreeScene />
+
+            {/* Buttons */}
+            <div className="absolute top-0 left-0 flex gap-2 m-4 z-10">
+              <input type="file" id="jsonFileInput" accept=".json"></input>
+              <button className="bg-blue-500 text-white px-4 py-2 rounded-md" onClick={onClickUploadDrawing}>
+                Upload
+              </button>
+              <button className="bg-green-500 text-white px-4 py-2 rounded-md" onClick={onClickDownloadDrawing}>
+                Download
+              </button>
+            </div>
           </div>
 
           {/* Configuration part */}

@@ -249,4 +249,57 @@ export class ThreeAppClass {
     this.renderer.setPixelRatio(window.devicePixelRatio);
   }
 
+  generateDrawingWithJson = (jsonData) => {
+    // this.gridHelperFt.visible = false;
+
+    // this.measure.points = Array.from(jsonData.points, (b) => { 
+    //   const point = {position : new THREE.Vector3(b.position.x, b.position.y, b.position.z)};
+    //   return point})
+    // this.measure.skipEdges = jsonData.skipEdges;
+    // this.measure.unit = jsonData.unit;
+    console.log(jsonData.skipEdges)
+    for(let i = 0 ; i < jsonData.points.length; i++) {
+      const jsonPoint = jsonData.points[i];
+      const point =  new THREE.Vector3(jsonPoint.position.x, jsonPoint.position.y, jsonPoint.position.z);
+      console.log(i);
+      this.measure.addMarker(point,jsonData.skipEdges.includes(i-1) );
+      this.measure.setPosition(i, point);
+    }
+      this.onSetNumberOfSides(this.measure.points.length - 2);
+        this.onSetSidesLength(this.measure.sidesLength);
+      this.measure.removeMarker(this.measure.points.length - 1);
+        this.onSetNorthAngles(this.measure.northAngles);
+
+
+    //  this.measure.addMarker(mousePos);
+    //   this.measure.setPosition(this.measure.points.length - 1, mousePos);
+
+    this.shouldDraw = false;
+  }
+
+  downloadDrawing = (distanceFromGP) => {
+    console.log('download drawing clicked')
+    console.log(this.measure.points)
+    console.log(this.measure.skipEdges)
+    console.log(this.measure.unit)
+    const data = {points : this.measure.points, skipEdges : this.measure.skipEdges, unit : this.measure.unit, distanceFromGP : distanceFromGP};
+
+    const jsonData = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonData], { type: "application/json" });
+
+    // Create download link
+    const downloadLink = document.createElement("a");
+    downloadLink.href = URL.createObjectURL(blob);
+    downloadLink.download = 'data.json';
+
+    // Trigger download
+    downloadLink.click();
+
+    // Clean up
+    URL.revokeObjectURL(downloadLink.href);
+    // document.body.removeChild(downloadLink);
+  }
+
+
+
 }

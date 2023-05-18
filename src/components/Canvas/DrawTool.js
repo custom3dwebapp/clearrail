@@ -125,14 +125,15 @@ export class Measure extends THREE.Object3D {
     this.update();
   }
 
-  addMarker(point) {
+  addMarker(point, skipEdge = false) {
+    console.log(point, 'in add marker')
 
     if (point.x != null) {
       point = { position: point };
     } else if (point instanceof Array) {
       point = { position: new THREE.Vector3(...point) };
     }
-    if(window.event.shiftKey) this.skipEdges.push(this.points.length - 2);
+    if(window.event.shiftKey || skipEdge) this.skipEdges.push(this.points.length - 2);
     this.points.push(point);
 
     {
@@ -257,6 +258,7 @@ export class Measure extends THREE.Object3D {
       const angleLabel = this.angleLabels[i].text;
       if (angleLabel !== undefined && !this.skipEdges.includes(i)) {
         this.northAngles.push(parseFloat(angleLabel.split(" ")[0]));
+
       }
       if (angleLabel !== undefined) {
         this.northAnglesSupport.push(parseFloat(angleLabel.split(" ")[0]));
@@ -302,6 +304,8 @@ export class Measure extends THREE.Object3D {
     }
 
     this.update();
+
+    // this.updateNorthAngles();
   }
 
   removeMarker(index) {
@@ -335,6 +339,7 @@ export class Measure extends THREE.Object3D {
     this.angleLabels.splice(index - 1, 1);
 
     this.update();
+    this.updateNorthAngles();
   }
 
   getAngleFromNorth(cornerPoint, point2) {
@@ -613,6 +618,7 @@ export class Measure extends THREE.Object3D {
     } else if (this.points.length === 1) {
       return;
     }
+    // console.log(this.points, this.skipEdges, this.unit)
     this.sidesLengthforQuote = [];
     let lastIndex = this.points.length - 1;
     this.drawing.visible = true;
