@@ -11,6 +11,12 @@ import Quote from "./Quote";
 //CONTEXT API
 import { appViewContainer } from "./Context/sceneContext.jsx";
 import { useEffect } from "react";
+import { HiTrash } from "react-icons/hi";
+import {BsFillFileEarmarkCheckFill, BsFillImageFill} from "react-icons/bs";
+import {AiFillSave} from "react-icons/ai";
+import glass from "../img/glass.png";
+import {MdOutlineKeyboardBackspace} from 'react-icons/md';
+
 
 const CanvasConfigurator = () => {
   const [show, setShow] = useState(true);
@@ -73,14 +79,15 @@ const CanvasConfigurator = () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     threeScene.downloadDrawing(distanceFromGP);
-  }
+  };
 
   const onClickUploadDrawing = () => {
     console.log("upload initiated");
 
-    if(!threeScene.shouldDraw) {
-      console.log('upload not allowed')
-      return;}
+    if (!threeScene.shouldDraw) {
+      console.log("upload not allowed");
+      return;
+    }
     console.log("upload allowed");
 
     const fileInput = document.getElementById("jsonFileInput");
@@ -92,21 +99,19 @@ const CanvasConfigurator = () => {
       reader.onload = function (e) {
         const contents = e.target.result;
         const jsonData = JSON.parse(contents);
-        
+
         // Handle the uploaded JSON data
         // console.log(jsonData.points);
-      threeScene.generateDrawingWithJson(jsonData)
+        threeScene.generateDrawingWithJson(jsonData);
       };
 
       reader.readAsText(file);
       console.log("upload completed");
       // console.log(file, fileInput.files[0], fileInput.files, reader, reader.result);
-
-    }else{
+    } else {
       console.log("No file or currupted file");
     }
-
-  }
+  };
 
   // useEffect(() => {
   //   if (threeScene === null) return;
@@ -167,19 +172,52 @@ const CanvasConfigurator = () => {
             <ThreeScene />
 
             {/* Buttons */}
-            <div className="absolute top-0 left-0 flex gap-2 m-4 z-10">
-              <input type="file" id="jsonFileInput" accept=".json"></input>
-              <button className="bg-blue-500 text-white px-4 py-2 rounded-md" onClick={onClickUploadDrawing}>
+            <div className="absolute top-0 left-0 flex gap-2 m-4 z-10 w-3/4 justify-between">
+              <div className="flex flex-col">
+                <div className="flex flex-row mb-2">
+                  <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
+                    CLEARRAIL
+                  </div>
+                  <button className="bg-white p-3 rounded-md shadow-md" onClick={onClickRestart}>
+                    <HiTrash />
+                  </button>
+                </div>
+                <div className="bg-white rounded-md shadow-md p-3 text-xs w-28">
+                  <div className="mb-1">
+                  <button className="flex items-center" onClick={onClickDownloadDrawing}><BsFillFileEarmarkCheckFill className="text-neutral-400 mr-1"/>Open File</button>
+                  </div>
+                  <div className="mb-1">
+                  <button className="flex items-center" onClick={onClickUploadDrawing}><AiFillSave className="text-neutral-400 mr-1"/>Save File</button>
+                  </div>
+                  <div>
+                  <button className="flex items-center"><BsFillImageFill className="text-neutral-400 mr-1"/>Add Image</button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex h-10">
+                <button className="bg-white py-2 px-3 w-10 rounded-md shadow-md mr-2" onClick={onClickUnitChange}>ft</button>
+                <button className="bg-white px-2 py-3 rounded-md shadow-md" onClick={onClickGenerateDrawing}>
+                  <img src={glass} alt="glass view" className="w-6"/>
+                </button>
+              </div>
+              {/* <input type="file" id="jsonFileInput" accept=".json"></input>
+              <button
+                className="bg-blue-500 text-white px-4 py-2 rounded-md"
+                onClick={onClickUploadDrawing}
+              >
                 Upload
               </button>
-              <button className="bg-green-500 text-white px-4 py-2 rounded-md" onClick={onClickDownloadDrawing}>
+              <button
+                className="bg-green-500 text-white px-4 py-2 rounded-md"
+                onClick={onClickDownloadDrawing}
+              >
                 Download
-              </button>
+              </button> */}
             </div>
           </div>
 
           {/* Configuration part */}
-          <div className=" bg-slate-100 w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg">
+          <div className=" bg-white w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg">
             <div className="mt-4">
               {show ? (
                 <div className="flex flex-col space-y-4 mb-2">
@@ -187,15 +225,15 @@ const CanvasConfigurator = () => {
                     {/* Units button */}
                     <div className="flex gap-6 ">
                       {/* <label className="text-lg">Units</label> */}
-                      <p
+                      {/* <p
                         className="p-1 px-2 bg-slate-300 text-center rounded-md cursor-pointer"
                         onClick={onClickUnitChange}
                       >
                         {isUnitFt ? "ft" : "in"}
-                      </p>
+                      </p> */}
                     </div>
                     {/* restart button */}
-                    <div
+                    {/* <div
                       onClick={onClickRestart}
                       className="p-1 hover:bg-slate-300 cursor-pointer rounded-md"
                     >
@@ -213,7 +251,7 @@ const CanvasConfigurator = () => {
                           d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
                         />
                       </svg>
-                    </div>
+                    </div> */}
                     {/* Spigots button */}
                     {/* <div
                       onClick={onClickSpigotVisibile}
@@ -242,7 +280,7 @@ const CanvasConfigurator = () => {
                       </svg>
                     </div> */}
                     {/* Generate Drawing button */}
-                    <div
+                    {/* <div
                       onClick={onClickGenerateDrawing}
                       className="p-1 hover:bg-slate-300 cursor-pointer rounded-md"
                     >
@@ -265,15 +303,16 @@ const CanvasConfigurator = () => {
                           />
                         </g>
                       </svg>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               ) : (
                 <div
                   onClick={() => setShow(!show)}
-                  className="border h-8 w-1/5 rounded-lg cursor-pointer px-4 py-1 bg-cyan-500 text-white hover:bg-cyan-600"
+                  className=" h-8 text-xl rounded-lg cursor-pointer py-1  text-black hover:text-blue-600 "
                 >
-                  <svg
+                  <MdOutlineKeyboardBackspace/>
+                  {/* <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
                     viewBox="0 0 24 24"
@@ -286,7 +325,7 @@ const CanvasConfigurator = () => {
                       stroke-linejoin="round"
                       d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"
                     />
-                  </svg>
+                  </svg> */}
                 </div>
               )}
               {show ? (
@@ -343,13 +382,13 @@ const CanvasConfigurator = () => {
                 </div>
               )}
             </div>
-            <div className="flex flex-col bottom-0 py-1 px-2 border-t-2 border-[#a9a9a9] mt-4">
+            <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
               {show ? (
                 <button
                   onClick={nextButton}
-                  className="bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full my-2 "
+                  className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2 "
                 >
-                  Next
+                  Generate Quote
                 </button>
               ) : (
                 <button
