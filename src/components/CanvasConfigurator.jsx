@@ -20,6 +20,8 @@ const CanvasConfigurator = () => {
   const [incompleFormSidesPrompt, setIncompleteFormSidesPromt] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
+  const [showPopup, setShowPopup] = useState(false);
+  const [newAnnotation, setNewAnnotation] = useState("");
 
   const {
     numberOfSides,
@@ -34,6 +36,10 @@ const CanvasConfigurator = () => {
     setIsFormEnabled,
     spigotVisible,
     setSpigotVisible,
+    transformControlActive,
+    setTransformControlActive,
+    setTextAnnotations,
+    setImageAsBase64String,
   } = appViewContainer();
 
   const onClickUnitChange = (e) => {
@@ -43,6 +49,19 @@ const CanvasConfigurator = () => {
     if (!isFormEnabled) return;
     threeScene.measure.updateUnit(!isUnitFt);
     setIsUnitFt(!isUnitFt);
+  };
+
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    const reader = new FileReader();
+
+    reader.onloadend = () => {
+      setImageAsBase64String(reader.result);
+    };
+
+    if (file) {
+      reader.readAsDataURL(file);
+    }
   };
 
   const onClickRestart = () => {
@@ -73,14 +92,15 @@ const CanvasConfigurator = () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     threeScene.downloadDrawing(distanceFromGP);
-  }
+  };
 
   const onClickUploadDrawing = () => {
     console.log("upload initiated");
 
-    if(!threeScene.shouldDraw) {
-      console.log('upload not allowed')
-      return;}
+    if (!threeScene.shouldDraw) {
+      console.log("upload not allowed");
+      return;
+    }
     console.log("upload allowed");
 
     const fileInput = document.getElementById("jsonFileInput");
@@ -92,21 +112,19 @@ const CanvasConfigurator = () => {
       reader.onload = function (e) {
         const contents = e.target.result;
         const jsonData = JSON.parse(contents);
-        
+
         // Handle the uploaded JSON data
         // console.log(jsonData.points);
-      threeScene.generateDrawingWithJson(jsonData)
+        threeScene.generateDrawingWithJson(jsonData);
       };
 
       reader.readAsText(file);
       console.log("upload completed");
       // console.log(file, fileInput.files[0], fileInput.files, reader, reader.result);
-
-    }else{
+    } else {
       console.log("No file or currupted file");
     }
-
-  }
+  };
 
   // useEffect(() => {
   //   if (threeScene === null) return;
@@ -169,12 +187,62 @@ const CanvasConfigurator = () => {
             {/* Buttons */}
             <div className="absolute top-0 left-0 flex gap-2 m-4 z-10">
               <input type="file" id="jsonFileInput" accept=".json"></input>
-              <button className="bg-blue-500 text-white px-4 py-2 rounded-md" onClick={onClickUploadDrawing}>
+              <button
+                className="bg-blue-500 text-white px-4 py-2 rounded-md"
+                onClick={onClickUploadDrawing}
+              >
                 Upload
               </button>
-              <button className="bg-green-500 text-white px-4 py-2 rounded-md" onClick={onClickDownloadDrawing}>
+              <button
+                className="bg-green-500 text-white px-4 py-2 rounded-md"
+                onClick={onClickDownloadDrawing}
+              >
                 Download
               </button>
+              <div>
+                <input type="file" onChange={handleImageUpload} />
+                <p>Image</p>
+              </div>
+              <button
+                className="bg-yellow-500 text-white px-4 py-2 rounded-md"
+                onClick={() => setShowPopup(true)}
+              >
+                Add Text
+              </button>
+              {showPopup && (
+                <div className="absolute z-50 w-full h-full flex items-center justify-center bg-opacity-50 bg-black">
+                  <div className="bg-white p-5 rounded-md">
+                    <h2 className="text-2xl mb-2">Add New Annotation</h2>
+                    <input
+                      type="text"
+                      className="border-2 border-gray-200 p-2 w-full"
+                      value={newAnnotation}
+                      onChange={(e) => setNewAnnotation(e.target.value)}
+                    />
+                    <div className="flex justify-end mt-3">
+                      <button
+                        className="mr-2 px-4 py-2 bg-blue-500 text-white rounded-md"
+                        onClick={() => {
+                          setTextAnnotations((prev) => [
+                            ...prev,
+                            newAnnotation,
+                          ]);
+                          setNewAnnotation("");
+                          setShowPopup(false);
+                        }}
+                      >
+                        Add
+                      </button>
+                      <button
+                        className="px-4 py-2 bg-red-500 text-white rounded-md"
+                        onClick={() => setShowPopup(false)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 
@@ -194,6 +262,18 @@ const CanvasConfigurator = () => {
                         {isUnitFt ? "ft" : "in"}
                       </p>
                     </div>
+                    {/* Edit button */}
+                    <div className="flex gap-6 ">
+                      {/* <label className="text-lg">Units</label> */}
+                      <p
+                        className="p-1 px-2 bg-slate-300 text-center rounded-md cursor-pointer"
+                        onClick={() =>
+                          setTransformControlActive((state) => !state)
+                        }
+                      >
+                        {transformControlActive ? "Select" : "Draw"}
+                      </p>
+                    </div>
                     {/* restart button */}
                     <div
                       onClick={onClickRestart}
@@ -203,13 +283,13 @@ const CanvasConfigurator = () => {
                         xmlns="http://www.w3.org/2000/svg"
                         fill="none"
                         viewBox="0 0 24 24"
-                        stroke-width="1.5"
+                        strokeWidth="1.5"
                         stroke="currentColor"
                         className="w-6 h-6"
                       >
                         <path
-                          stroke-linecap="round"
-                          stroke-linejoin="round"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
                           d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"
                         />
                       </svg>
@@ -277,13 +357,13 @@ const CanvasConfigurator = () => {
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"
                     viewBox="0 0 24 24"
-                    stroke-width="1.5"
+                    strokeWidth="1.5"
                     stroke="currentColor"
                     class="w-6 h-6"
                   >
                     <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                       d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"
                     />
                   </svg>

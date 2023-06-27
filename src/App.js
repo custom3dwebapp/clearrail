@@ -10,7 +10,7 @@ function App() {
     <div className="App">
       <header className="App-header"></header>
       <Routes>
-        <Route index element={<Form />} />
+        <Route index element={<GlobalProvider />} />
         <Route path="/dashboard" element={<Backend />} />
         <Route path="/CanvasConfigurator" element={<GlobalProvider />} />
         <Route path="/dashboard/custom" element={<CustomQuote />} />

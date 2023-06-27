@@ -23,7 +23,7 @@ const SpigotsAndScrew = ({
               setBlackMattOption(true);
             }}
           />
-          <label for="sp1"> Matt Black Spigots</label>
+          <label htmlFor="sp1"> Matt Black Spigots</label>
         </div>
         <div>
           <input
@@ -36,7 +36,7 @@ const SpigotsAndScrew = ({
               setBlackMattOption(false);
             }}
           />
-          <label for="sp3"> Satin Spigots</label>
+          <label htmlFor="sp3"> Satin Spigots</label>
         </div>
         <div>
           <input
@@ -49,7 +49,7 @@ const SpigotsAndScrew = ({
               setScrewType(true);
             }}
           />
-          <label for="sp2"> Caliburn Concrete Screws</label>
+          <label htmlFor="sp2"> Caliburn Concrete Screws</label>
         </div>
         <div>
           <input
@@ -62,7 +62,7 @@ const SpigotsAndScrew = ({
               setScrewType(false);
             }}
           />
-          <label for="sp4"> GRK Wood Structural Screws</label>
+          <label htmlFor="sp4"> GRK Wood Structural Screws</label>
         </div>
       </div>
     </div>
