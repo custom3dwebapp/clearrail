@@ -114,11 +114,115 @@ export class ThreeAppClass {
         });
 
         const plane = new THREE.Mesh(geometry, material);
-        plane.position.set(0, 0, 10);
+        plane.position.set(0, -0.1, 0);
         plane.rotation.x = -Math.PI / 2;
 
         this.scene.add(plane);
-        //this.setSelectedObject(plane);
+        this.showNotification(
+          "Click on two different points on the drawing and add actual dimensions to get the value !"
+        );
+
+        // Create a Raycaster instance
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+
+        let points = []; // Store selected points here
+        let spheres = []; // Store added spheres here
+
+        // Add an event listener for the mouse click event
+        const onClick = (event) => {
+          // Convert the mouse position to normalized device coordinates (NDC)
+          mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+          // Update the picking ray with the camera and mouse position
+          raycaster.setFromCamera(mouse, this.camera);
+
+          // Calculate objects intersecting the picking ray
+          const intersects = raycaster.intersectObjects([plane]);
+
+          if (intersects.length > 0) {
+            // The user clicked the plane, add a point here
+            points.push(intersects[0].point);
+
+            // Add a small sphere geometry at the picked location
+            let sphereGeo = new THREE.SphereGeometry(0.2, 32, 32);
+            let sphereMat = new THREE.MeshBasicMaterial({ color: 0xff0000 }); // Red color
+            let sphere = new THREE.Mesh(sphereGeo, sphereMat);
+            sphere.position.copy(intersects[0].point);
+
+            this.scene.add(sphere);
+            spheres.push(sphere);
+
+            // If we have two points, calculate the distance and log it
+            if (points.length === 2) {
+              let distance = points[0].distanceTo(points[1]);
+
+              // Clear points
+              points.length = 0;
+              this.renderer.domElement.removeEventListener(
+                "click",
+                onClick,
+                false
+              );
+
+              // Create the form dynamically
+              let form = document.createElement("form");
+              let input = document.createElement("input");
+              let submitButton = document.createElement("button");
+              let errorMsg = document.createElement("p");
+
+              form.id = "dimensionForm";
+              input.type = "number"; // Set input type to number
+              input.min = "1";
+              input.placeholder = "Enter dimension here...";
+              submitButton.type = "submit";
+              submitButton.innerText = "Submit";
+
+              form.appendChild(input);
+              form.appendChild(submitButton);
+              form.appendChild(errorMsg);
+              document.body.appendChild(form);
+              form.style.position = "fixed"; // Position it fixed
+              form.style.top = "10px"; // 10px from the top
+              form.style.left = "10px"; // 10px from the left
+              form.style.zIndex = "1000"; // Stay on top
+              form.addEventListener("submit", (event) => {
+                event.preventDefault(); // Prevent form submission
+
+                if (input.validity.valid) {
+                  // Get the input value
+                  let actualDimension = input.value;
+                  console.log("The user entered: ", actualDimension);
+
+                  // Clear the input field
+                  input.value = "";
+
+                  // let actualDimension;
+                  // while (!actualDimension) {
+                  //   actualDimension = prompt(
+                  //     "Please enter the actual dimension between these two points:"
+                  //   );
+                  // }
+
+                  plane.scale.x = actualDimension / distance;
+                  plane.scale.y = actualDimension / distance;
+                  for (let sphere of spheres) {
+                    this.scene.remove(sphere);
+                  }
+                  spheres.length = 0;
+                  form.remove();
+                } else {
+                  // Show error message
+                  errorMsg.innerText = "Please enter a number greater than 0";
+                  errorMsg.style.display = "block";
+                }
+              });
+            }
+          }
+        };
+        // Add an event listener for the mouse click event
+        this.renderer.domElement.addEventListener("click", onClick, false);
       },
       undefined,
       (error) => {
@@ -132,13 +236,19 @@ export class ThreeAppClass {
     loader.load(
       "/font.json",
       (font) => {
-        const color = 0x006699;
+        const color = 0x000;
 
         const matLite = new THREE.MeshBasicMaterial({
           color: color,
           transparent: true,
           opacity: 1,
           side: THREE.DoubleSide,
+        });
+        const planeMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
         });
 
         for (let [index, textString] of textStrings.entries()) {
@@ -149,11 +259,23 @@ export class ThreeAppClass {
             const geometry = new THREE.ShapeGeometry(shapes);
 
             const text = new THREE.Mesh(geometry, matLite);
-            text.position.set(-40, 10, -20 * index);
-            text.rotation.x = -Math.PI / 2;
+            const planeGeometry = new THREE.PlaneGeometry(10, 10);
+            const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+            // text.position.set(0, 0, -5 * index);
+            // text.rotation.x = -Math.PI / 2;
+            // plane.position.set(0, 0, -5 * index); // Position to match text
+            // plane.rotation.x = -Math.PI / 2;
 
-            this.scene.add(text);
-            this.textsInScene[`${index}-${textString}`] = text;
+            const group = new THREE.Group();
+            group.add(text);
+            group.add(plane);
+            // Position and rotate the group
+            group.position.set(0, 0, -5 * index);
+            group.rotation.x = -Math.PI / 2;
+
+            this.scene.add(group);
+
+            this.textsInScene[`${index}-${textString}`] = group;
           }
           //this.setSelectedObject(text);
         }
@@ -193,19 +315,27 @@ export class ThreeAppClass {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(mouse, this.camera);
 
-    const selectableObjects = this.scene.children.filter(
-      (child) => child.isMesh
-    );
+    const selectableObjects = this.scene.children.filter((child) => {
+      if (child.isMesh) return true;
+      if (
+        child.isGroup &&
+        child.children.some((grandChild) => grandChild.isMesh)
+      )
+        return true;
+      return false;
+    });
 
     const intersects = raycaster.intersectObjects(selectableObjects);
 
     if (intersects.length > 0) {
-      const selectedObject = intersects[0].object;
+      let selectedObject = intersects[0].object;
+      if (selectedObject.parent.isGroup) {
+        selectedObject = selectedObject.parent;
+      }
       this.setSelectedObject(selectedObject);
     } else {
       this.transformControls.detach();
       this.selectedObject = null;
-      console.log("this is happening");
     }
   };
 
@@ -306,6 +436,11 @@ export class ThreeAppClass {
         this.measure.removeMarker(this.measure.points.length - 1);
         this.onSetCanChangeUnit(true);
       }
+      if (e.key === "Backspace" && this.shouldDraw) {
+        this.measure.removeMarker(this.measure.points.length - 1);
+        this.onSetCanChangeUnit(true);
+      }
+
       this.renderScene();
     });
   }
@@ -472,4 +607,35 @@ export class ThreeAppClass {
     URL.revokeObjectURL(downloadLink.href);
     // document.body.removeChild(downloadLink);
   };
+
+  showNotification(message) {
+    // Create a div for the notification
+    let notification = document.createElement("div");
+
+    // Create a button for the notification
+    let button = document.createElement("button");
+    button.innerText = "OK";
+
+    // Set the text of the notification
+    notification.innerText = message;
+
+    // Add the button to the notification
+    notification.appendChild(button);
+
+    // Style the notification
+    notification.style.position = "fixed";
+    notification.style.top = "10px";
+    notification.style.right = "10px";
+    notification.style.padding = "10px";
+    notification.style.background = "#4caf50";
+    notification.style.color = "white";
+
+    // Add the notification to the page
+    document.body.appendChild(notification);
+
+    // When the button is clicked, remove the notification
+    button.addEventListener("click", () => {
+      notification.remove();
+    });
+  }
 }
