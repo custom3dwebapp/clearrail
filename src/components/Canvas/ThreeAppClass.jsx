@@ -4,6 +4,7 @@ import { Measure } from "./DrawTool.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
+import { DragControls } from "three/examples/jsm/controls/DragControls.js";
 
 export class ThreeAppClass {
   constructor(settings) {
@@ -20,7 +21,9 @@ export class ThreeAppClass {
     this.onIsUnitFt = this.settings.onIsUnitFt;
     this.onSetCanChangeUnit = this.settings.onSetCanChangeUnit;
     this.getTransformControlActive = this.settings.getTransformControlActive;
-
+    this.showPrompt = this.settings.onSetShowPrompt;
+    this.getPointsDistance = this.settings.onGetPointsDistance;
+    this.setObjectDeleteIcon = this.settings.onSetObjectDeleteIcon;
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
     this.measure = null;
@@ -116,11 +119,11 @@ export class ThreeAppClass {
         const plane = new THREE.Mesh(geometry, material);
         plane.position.set(0, -0.1, 0);
         plane.rotation.x = -Math.PI / 2;
+        console.log("plane geometry", plane);
 
         this.scene.add(plane);
-        this.showNotification(
-          "Click on two different points on the drawing and add actual dimensions to get the value !"
-        );
+
+        this.showPrompt();
 
         // Create a Raycaster instance
         let raycaster = new THREE.Raycaster();
@@ -144,6 +147,12 @@ export class ThreeAppClass {
           if (intersects.length > 0) {
             // The user clicked the plane, add a point here
             points.push(intersects[0].point);
+            console.log(
+              "point from rahuls implementation",
+              intersects[0].point
+            );
+            const mousePos = this.getMousePos(event);
+            console.log("point from pragya code implementation", mousePos);
 
             // Add a small sphere geometry at the picked location
             let sphereGeo = new THREE.SphereGeometry(0.2, 32, 32);
@@ -166,58 +175,14 @@ export class ThreeAppClass {
                 false
               );
 
-              // Create the form dynamically
-              let form = document.createElement("form");
-              let input = document.createElement("input");
-              let submitButton = document.createElement("button");
-              let errorMsg = document.createElement("p");
+              this.getPointsDistance({ plane: plane, distance: distance });
 
-              form.id = "dimensionForm";
-              input.type = "number"; // Set input type to number
-              input.min = "1";
-              input.placeholder = "Enter dimension here...";
-              submitButton.type = "submit";
-              submitButton.innerText = "Submit";
-
-              form.appendChild(input);
-              form.appendChild(submitButton);
-              form.appendChild(errorMsg);
-              document.body.appendChild(form);
-              form.style.position = "fixed"; // Position it fixed
-              form.style.top = "10px"; // 10px from the top
-              form.style.left = "10px"; // 10px from the left
-              form.style.zIndex = "1000"; // Stay on top
-              form.addEventListener("submit", (event) => {
-                event.preventDefault(); // Prevent form submission
-
-                if (input.validity.valid) {
-                  // Get the input value
-                  let actualDimension = input.value;
-                  console.log("The user entered: ", actualDimension);
-
-                  // Clear the input field
-                  input.value = "";
-
-                  // let actualDimension;
-                  // while (!actualDimension) {
-                  //   actualDimension = prompt(
-                  //     "Please enter the actual dimension between these two points:"
-                  //   );
-                  // }
-
-                  plane.scale.x = actualDimension / distance;
-                  plane.scale.y = actualDimension / distance;
-                  for (let sphere of spheres) {
-                    this.scene.remove(sphere);
-                  }
-                  spheres.length = 0;
-                  form.remove();
-                } else {
-                  // Show error message
-                  errorMsg.innerText = "Please enter a number greater than 0";
-                  errorMsg.style.display = "block";
-                }
-              });
+              // plane.scale.x = actualDimension / distance;
+              // plane.scale.y = actualDimension / distance;
+              for (let sphere of spheres) {
+                this.scene.remove(sphere);
+              }
+              spheres.length = 0;
             }
           }
         };
@@ -231,7 +196,7 @@ export class ThreeAppClass {
     );
   }
 
-  addText(textStrings) {
+  addText(textString) {
     const loader = new FontLoader();
     loader.load(
       "/font.json",
@@ -251,34 +216,25 @@ export class ThreeAppClass {
           opacity: 0,
         });
 
-        for (let [index, textString] of textStrings.entries()) {
-          console.log(textString);
-          if (!this.textsInScene[`${index}-${textString}`]) {
-            const shapes = font.generateShapes(textString, 2);
+        console.log(textString);
 
-            const geometry = new THREE.ShapeGeometry(shapes);
+        const shapes = font.generateShapes(textString, 2);
 
-            const text = new THREE.Mesh(geometry, matLite);
-            const planeGeometry = new THREE.PlaneGeometry(10, 10);
-            const plane = new THREE.Mesh(planeGeometry, planeMaterial);
-            // text.position.set(0, 0, -5 * index);
-            // text.rotation.x = -Math.PI / 2;
-            // plane.position.set(0, 0, -5 * index); // Position to match text
-            // plane.rotation.x = -Math.PI / 2;
+        const geometry = new THREE.ShapeGeometry(shapes);
 
-            const group = new THREE.Group();
-            group.add(text);
-            group.add(plane);
-            // Position and rotate the group
-            group.position.set(0, 0, -5 * index);
-            group.rotation.x = -Math.PI / 2;
+        const text = new THREE.Mesh(geometry, matLite);
+        const planeGeometry = new THREE.PlaneGeometry(10, 10);
+        const plane = new THREE.Mesh(planeGeometry, planeMaterial);
 
-            this.scene.add(group);
+        const group = new THREE.Group();
+        group.add(text);
+        group.add(plane);
+        // Position and rotate the group
+        // const position = this.getMousePos()
+        group.position.set(0, 0, -5);
+        group.rotation.x = -Math.PI / 2;
 
-            this.textsInScene[`${index}-${textString}`] = group;
-          }
-          //this.setSelectedObject(text);
-        }
+        this.scene.add(group);
       },
       undefined,
       (error) => {
@@ -292,6 +248,8 @@ export class ThreeAppClass {
       this.camera,
       this.renderer.domElement
     );
+    this.transformControls.showY = false;
+    //this.transformControls.mode = "rotate";
     this.scene.add(this.transformControls);
 
     // Listen to clicking event to enable controls
@@ -333,6 +291,20 @@ export class ThreeAppClass {
         selectedObject = selectedObject.parent;
       }
       this.setSelectedObject(selectedObject);
+
+      // let controls = new DragControls(
+      //   [selectedObject],
+      //   this.camera,
+      //   this.renderer.domElement
+      // );
+      // controls.addEventListener("drag", this.render);
+
+      const removeObject = () => {
+        this.scene.remove(selectedObject);
+        this.transformControls.detach();
+        this.selectedObject = null;
+      };
+      this.setObjectDeleteIcon(removeObject);
     } else {
       this.transformControls.detach();
       this.selectedObject = null;

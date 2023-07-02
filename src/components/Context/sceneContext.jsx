@@ -12,8 +12,8 @@ const AppViewState = () => {
   const [isFormEnabled, setIsFormEnabled] = useState(true);
   const [distanceFromGP, setDistanceFromGP] = useState(-2.25);
   const [spigotVisible, setSpigotVisible] = useState(false);
-  const [transformControlActive, setTransformControlActive] = useState(true);
-  const [textAnnotations, setTextAnnotations] = useState([]);
+  const [transformControlActive, setTransformControlActive] = useState(false);
+  const [textAnnotations, setTextAnnotations] = useState();
   const [imageAsBase64String, setImageAsBase64String] = useState("");
 
   return {

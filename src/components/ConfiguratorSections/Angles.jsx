@@ -1,5 +1,6 @@
 import React from "react";
 import { appViewContainer } from "../Context/sceneContext";
+import { RxAngle } from "react-icons/rx";
 
 const Angles = () => {
   const {
@@ -23,14 +24,17 @@ const Angles = () => {
   };
 
   return (
-    <div className="py-4 flex flex-col border-t-2 border-[#a9a9a9]">
-      <label className="text-lg">Angle from North</label>
+    <div className="py-6 flex flex-col border-t border-[#DBDBDB]">
+      <label className="text-md flex flex-row items-center font-bold">
+        <RxAngle className="mr-2" />
+        Angle from North
+      </label>
       <div className="flex flex-wrap gap-5 pt-5">
         {northAngles.map((object, index) => (
           <span key={index} className="flex items-center gap-2">
-            <p className="text-xs">{index + 1}.</p>
+            <p className="text-xs font-bold">{index + 1}.</p>
             <input
-              className="shadow appearance-none border rounded w-16 py-1 px-1 text-gray-700 leading-tight focus:outline-none focus:shadow-outline text-sm"
+              className="text-sm w-16 py-1 px-1 bg-none text-gray-700 leading-tight appearance-none border-b border-solid border-black focus:outline-none "
               id="angleNorth"
               type="number"
               placeholder=""
