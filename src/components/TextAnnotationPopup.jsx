@@ -7,7 +7,7 @@ function TextAnnotationPopup({ setShowPopup, setTextAnnotations }) {
     <div className="absolute z-50 w-full h-full flex items-center justify-center bg-opacity-50 bg-black">
       <div className="bg-white p-5 rounded-md">
         <h2 className="text-2xl mb-2">Add New Annotation</h2>
-        <input
+        <textarea
           type="text"
           className="border-2 border-gray-200 p-2 w-full"
           value={newAnnotation}

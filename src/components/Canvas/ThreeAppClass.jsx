@@ -27,6 +27,8 @@ export class ThreeAppClass {
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
     this.measure = null;
+    //this.addedImages = []; // Store added images
+    //this.addedTexts = [];
 
     this.addRenderer();
 
@@ -229,12 +231,14 @@ export class ThreeAppClass {
         const group = new THREE.Group();
         group.add(text);
         group.add(plane);
+        group.name = "TextGroup";
         // Position and rotate the group
         // const position = this.getMousePos()
         group.position.set(0, 0, -5);
         group.rotation.x = -Math.PI / 2;
 
         this.scene.add(group);
+        console.log(group);
       },
       undefined,
       (error) => {
@@ -308,6 +312,7 @@ export class ThreeAppClass {
     } else {
       this.transformControls.detach();
       this.selectedObject = null;
+      this.setObjectDeleteIcon(null);
     }
   };
 
@@ -522,46 +527,52 @@ export class ThreeAppClass {
   };
 
   generateDrawingWithJson = (jsonData) => {
-    // this.gridHelperFt.visible = false;
+    if (jsonData.points) {
+      for (let i = 0; i < jsonData.points.length; i++) {
+        const jsonPoint = jsonData.points[i];
+        const point = new THREE.Vector3(
+          jsonPoint.position.x,
+          jsonPoint.position.y,
+          jsonPoint.position.z
+        );
+        console.log(i);
+        this.measure.addMarker(point, jsonData.skipEdges.includes(i - 1));
+        this.measure.setPosition(i, point);
+      }
 
-    // this.measure.points = Array.from(jsonData.points, (b) => {
-    //   const point = {position : new THREE.Vector3(b.position.x, b.position.y, b.position.z)};
-    //   return point})
-    // this.measure.skipEdges = jsonData.skipEdges;
-    // this.measure.unit = jsonData.unit;
-    console.log(jsonData.skipEdges);
-    for (let i = 0; i < jsonData.points.length; i++) {
-      const jsonPoint = jsonData.points[i];
-      const point = new THREE.Vector3(
-        jsonPoint.position.x,
-        jsonPoint.position.y,
-        jsonPoint.position.z
-      );
-      console.log(i);
-      this.measure.addMarker(point, jsonData.skipEdges.includes(i - 1));
-      this.measure.setPosition(i, point);
+      this.onSetNumberOfSides(this.measure.points.length - 2);
+      this.onSetSidesLength(this.measure.sidesLength);
+      this.measure.removeMarker(this.measure.points.length - 1);
+      this.onSetNorthAngles(this.measure.northAngles);
     }
-    this.onSetNumberOfSides(this.measure.points.length - 2);
-    this.onSetSidesLength(this.measure.sidesLength);
-    this.measure.removeMarker(this.measure.points.length - 1);
-    this.onSetNorthAngles(this.measure.northAngles);
 
     //  this.measure.addMarker(mousePos);
     //   this.measure.setPosition(this.measure.points.length - 1, mousePos);
+
+    jsonData.objects.forEach((jsonObject) => {
+      const loader = new THREE.ObjectLoader();
+      const obj = loader.parse(jsonObject);
+      this.scene.add(obj);
+    });
 
     this.shouldDraw = false;
   };
 
   downloadDrawing = (distanceFromGP) => {
-    console.log("download drawing clicked");
-    console.log(this.measure.points);
-    console.log(this.measure.skipEdges);
-    console.log(this.measure.unit);
+    console.log(this.scene.children);
+    const objects = this.scene.children.filter(
+      (obj) =>
+        obj instanceof THREE.Group ||
+        (obj instanceof THREE.Mesh &&
+          obj.geometry instanceof THREE.PlaneGeometry)
+    );
+
     const data = {
       points: this.measure.points,
       skipEdges: this.measure.skipEdges,
       unit: this.measure.unit,
       distanceFromGP: distanceFromGP,
+      objects: objects.map((object) => object.toJSON()),
     };
 
     const jsonData = JSON.stringify(data, null, 2);
@@ -570,7 +581,8 @@ export class ThreeAppClass {
     // Create download link
     const downloadLink = document.createElement("a");
     downloadLink.href = URL.createObjectURL(blob);
-    downloadLink.download = "data.json";
+    const name = prompt("What is the name for the file?");
+    downloadLink.download = name ? `${name}.json` : "drawing.json";
 
     // Trigger download
     downloadLink.click();

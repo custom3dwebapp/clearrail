@@ -105,7 +105,7 @@ const CanvasConfigurator = () => {
     threeScene.downloadDrawing(distanceFromGP);
   };
 
-  const onClickUploadDrawing = () => {
+  const onClickUploadDrawing = (event) => {
     console.log("upload initiated");
 
     if (!threeScene.shouldDraw) {
@@ -114,14 +114,13 @@ const CanvasConfigurator = () => {
     }
     console.log("upload allowed");
 
-    const fileInput = document.getElementById("jsonFileInput");
-    const file = fileInput.files[0];
+    const file = event.target.files[0];
 
     if (file) {
       const reader = new FileReader();
 
-      reader.onload = function (e) {
-        const contents = e.target.result;
+      reader.onload = function (event) {
+        const contents = event.target.result;
         const jsonData = JSON.parse(contents);
 
         // Handle the uploaded JSON data
@@ -256,15 +255,22 @@ const CanvasConfigurator = () => {
                     <BsEraserFill />
                   </button>
                 </div>
-                <div className="bg-white rounded-md shadow-md p-3 text-xs w-28">
+                <div className="bg-white rounded-md shadow-md p-3 text-xs flex-row w-28">
                   <div className="mb-1 hover:bg-gray-200 rounded-md">
-                    <button
-                      className="flex items-center"
-                      onClick={onClickUploadDrawing}
+                    <input
+                      type="file"
+                      id="settings-upload"
+                      onChange={onClickUploadDrawing}
+                      style={{ display: "none" }}
+                    />
+
+                    <label
+                      htmlFor="settings-upload"
+                      className="bg-white flex rounded-md cursor-pointer hover:bg-gray-200"
                     >
                       <BsFillFileEarmarkCheckFill className="text-neutral-400 mr-1" />
                       Open File
-                    </button>
+                    </label>
                   </div>
                   <div className="mb-1 hover:bg-gray-200 rounded-md">
                     <button

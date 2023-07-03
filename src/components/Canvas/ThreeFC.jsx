@@ -84,7 +84,7 @@ const ThreeScene = () => {
     if (!threeScene || !imageAsBase64String) return;
     threeScene.updateBackgroundImage(imageAsBase64String);
     setImageAsBase64String(null);
-  }, [threeScene, imageAsBase64String]);
+  }, [threeScene, imageAsBase64String, setImageAsBase64String]);
 
   useEffect(() => {
     if (windowSize.width === undefined) return;
