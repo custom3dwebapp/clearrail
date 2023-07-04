@@ -68,7 +68,11 @@ export class ThreeAppClass {
 
   addRenderer() {
     //Add Renderer
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+
     this.renderer.setClearColor("#f1f5f9"); //"#263238");
     this.renderer.setSize(this.size.width, this.size.height);
 

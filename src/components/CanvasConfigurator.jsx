@@ -8,6 +8,7 @@ import SidesLength from "./ConfiguratorSections/SidesLength";
 import DistaceOfGlass from "./ConfiguratorSections/DistaceOfGlass";
 import SpigotsAndScrew from "./ConfiguratorSections/SpigotsAndScrew";
 import Quote from "./Quote";
+import { generatePDF, generatePDFRenderTargets } from "../utils/generatePdf";
 //CONTEXT API
 import { appViewContainer } from "./Context/sceneContext.jsx";
 import TextAnnotationPopup from "./TextAnnotationPopup.jsx";
@@ -16,6 +17,7 @@ import { HiTrash, HiPencil } from "react-icons/hi";
 import {
   BsFillFileEarmarkCheckFill,
   BsFillImageFill,
+  BsFiletypePdf,
   BsEraserFill,
 } from "react-icons/bs";
 import { LuTextCursor, LuGrab, LuImagePlus } from "react-icons/lu";
@@ -210,6 +212,20 @@ const CanvasConfigurator = () => {
                   <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
                     CLEARRAIL
                   </div>
+                  <button
+                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    onClick={
+                      // generatePDF}
+                      () =>
+                        generatePDFRenderTargets(
+                          threeScene.scene,
+                          threeScene.camera,
+                          threeScene.renderer
+                        )
+                    }
+                  >
+                    <BsFiletypePdf />
+                  </button>
                   <div className="bg-white p-3 rounded-md shadow-md mr-2">
                     <input
                       type="file"
@@ -340,6 +356,14 @@ const CanvasConfigurator = () => {
                       setScrewType={setScrewType}
                     />
                   </div>
+                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
+                    <button
+                      onClick={nextButton}
+                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2 "
+                    >
+                      Generate Quote
+                    </button>
+                  </div>
                 </>
               ) : (
                 <div className="pt-2">
@@ -369,24 +393,15 @@ const CanvasConfigurator = () => {
                       />
                     </div>
                   </div>
+                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
+                    <button
+                      onClick={() => console.log("submit")}
+                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2 "
+                    >
+                      Submit
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
-            <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
-              {show ? (
-                <button
-                  onClick={nextButton}
-                  className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2 "
-                >
-                  Generate Quote
-                </button>
-              ) : (
-                <button
-                  onClick={nextButton}
-                  className="bg-cyan-500 text-white hover:bg-cyan-600 font-bold py-2 px-4 rounded-full my-2"
-                >
-                  Submit
-                </button>
               )}
             </div>
           </div>

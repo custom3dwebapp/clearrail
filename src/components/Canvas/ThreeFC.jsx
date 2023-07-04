@@ -154,7 +154,7 @@ const ThreeScene = () => {
           </button>
         </div>
       )}
-      <div ref={mount} />;
+      <div ref={mount} id="printCanvasxx" />;
     </div>
   );
 };
