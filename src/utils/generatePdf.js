@@ -4,16 +4,47 @@ import * as THREE from "three";
 
 export const generatePDF = (input = null) => {
   input = document.getElementById("printCanvasxx");
-  console.log("input", input);
+
   html2canvas(input).then((canvas) => {
     const imgData = canvas.toDataURL("image/png");
     const pdf = new jsPDF({
       orientation: "landscape", // or 'portrait', depending on your needs
-      unit: "px", // units to use when specifying dimensions, can also be 'mm', 'cm', etc.
-      format: [canvas.width, canvas.height], // set the format to the dimensions of the canvas
+      unit: "mm", // units to use when specifying dimensions, can also be 'mm', 'cm', etc.
+      format: [canvas.width * 0.264583, canvas.height * 0.264583], // set the format to the dimensions of the canvas
     });
-    pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-    pdf.save("download.pdf");
+    pdf.addImage(
+      imgData,
+      "PNG",
+      0,
+      0,
+      canvas.width * 0.264583,
+      canvas.height * 0.264583
+    );
+    //pdf.save("download.pdf");
+
+    const quote_dom = document.getElementById("quote_id_0");
+    if (quote_dom) {
+      html2canvas(quote_dom, {
+        windowWidth: quote_dom.offsetWidth,
+        windowHeight: quote_dom.scrollHeight,
+        scrollY: 0, // You might want to adjust these scroll values depending on your element's positioning
+        scrollX: 0,
+      }).then((canvas2) => {
+        const imgData2 = canvas2.toDataURL("image/png");
+
+        pdf.addPage([canvas2.width * 2, canvas2.height * 2]);
+        pdf.addImage(
+          imgData2,
+          "PNG",
+          0,
+          0,
+          canvas2.width * 0.264583,
+          canvas2.height * 0.264583
+        );
+
+        pdf.save("download.pdf");
+      });
+    }
   });
 };
 
@@ -32,7 +63,7 @@ export const generatePDFRenderTargets = (scene, camera, renderer) => {
   // Render the scene into the render target
   renderer.setRenderTarget(renderTarget);
   renderer.setClearColor(0xffffff, 1); // white background
-  console.log("scene", scene);
+  //console.log("scene", scene);
   scene.children.forEach((child) => {
     if (child instanceof THREE.GridHelper) {
       child.visible = false;
@@ -110,11 +141,34 @@ export const generatePDFRenderTargets = (scene, camera, renderer) => {
 
   const pdf = new jsPDF({
     orientation: "landscape", // or 'portrait', depending on your needs
-    unit: "px", // units to use when specifying dimensions, can also be 'mm', 'cm', etc.
-    format: [canvas.width, canvas.height], // set the format to the dimensions of the canvas
+    unit: "px",
+    format: [canvas.width, canvas.height],
   });
   pdf.addImage(imgData, "PNG", 0, 0, canvas.width, canvas.height);
-  pdf.save("download.pdf");
+  const quote_dom = document.getElementById("quote_id_0");
+  if (quote_dom) {
+    html2canvas(quote_dom, {
+      windowWidth: quote_dom.scrollWidth,
+      windowHeight: quote_dom.scrollHeight,
+      scrollY: 0, // You might want to adjust these scroll values depending on your element's positioning
+      scrollX: 0,
+    }).then((canvas2) => {
+      const imgData2 = canvas2.toDataURL("image/png");
+      pdf.addPage([canvas2.width * 2.8, canvas2.height * 0.26]);
+      pdf.addImage(
+        imgData2,
+        "PNG",
+        0,
+        0,
+        canvas2.width * 0.264583,
+        canvas2.height * 0.264583
+      );
+
+      pdf.save("download.pdf");
+    });
+  }
+
+  //   pdf.save("download.pdf");
 
   //   // Create an img element and set its src to the image data
   //   let img = document.createElement("img");

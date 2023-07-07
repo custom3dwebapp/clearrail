@@ -214,15 +214,14 @@ const CanvasConfigurator = () => {
                   </div>
                   <button
                     className="bg-white p-3 rounded-md shadow-md mr-2"
-                    onClick={
-                      // generatePDF}
-                      () =>
-                        generatePDFRenderTargets(
-                          threeScene.scene,
-                          threeScene.camera,
-                          threeScene.renderer
-                        )
-                    }
+                    onClick={generatePDF}
+                    //   () =>
+                    //     generatePDFRenderTargets(
+                    //       threeScene.scene,
+                    //       threeScene.camera,
+                    //       threeScene.renderer
+                    //     )
+                    // }
                   >
                     <BsFiletypePdf />
                   </button>
@@ -317,7 +316,10 @@ const CanvasConfigurator = () => {
           </div>
 
           {/* Configuration part */}
-          <div className=" bg-white w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg">
+          <div
+            className=" bg-white w-1/4 grow min-w-[300px] border-[#373f44]  px-4 h-[99vh] overflow-y-scroll shadow-lg"
+            id="quote_id_0"
+          >
             <div className="mt-4">
               {show ? (
                 <div className="flex flex-col space-y-4 mb-2">

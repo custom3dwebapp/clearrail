@@ -563,7 +563,6 @@ export class ThreeAppClass {
   };
 
   downloadDrawing = (distanceFromGP) => {
-    console.log(this.scene.children);
     const objects = this.scene.children.filter(
       (obj) =>
         obj instanceof THREE.Group ||
