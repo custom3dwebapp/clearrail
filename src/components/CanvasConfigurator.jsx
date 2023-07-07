@@ -104,6 +104,8 @@ const CanvasConfigurator = () => {
   const onClickDownloadDrawing = () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
+    setIsFormEnabled(false);
+    threeScene.generateFinalDrawing(distanceFromGP);
     threeScene.downloadDrawing(distanceFromGP);
   };
 
