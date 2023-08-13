@@ -1,12 +1,12 @@
 import * as THREE from "three";
 import { TextSprite } from "./TextSprite.js";
 import glassCalculator from "../../utils/glassCalculator";
-import { Vector2 } from "three";
+//import { Vector2 } from "three";
 
 const PANEL_HEIGHT = 42 / 12; //ft //42in or 36 in
 const SPIGOT_LENGTH = 1; //ft
-const SNAP_DISTANCE = 1/8; //ft
-const SNAP_ANGLE_RADIAN = Math.PI / 8 ;
+const SNAP_DISTANCE = 1 / 8; //ft
+const SNAP_ANGLE_RADIAN = Math.PI / 8;
 const SNAP_ANGLE_DEGREE = 22.5;
 //if the deck if less than 6' off the ground then customers can use 36" panels"
 
@@ -16,30 +16,30 @@ const SNAP_ANGLE_DEGREE = 22.5;
 const SPIGOT_DISTANCES = {
   outside: {
     0: 22,
-    22.5 : 26,
-    45 : 26,
-    67.5 : 26,
-    90 : 26,
-    112.5 : 24.75,
-    135 : 23.5,
-    157.5 : 22.25,
-    180 : 22,
+    22.5: 26,
+    45: 26,
+    67.5: 26,
+    90: 26,
+    112.5: 24.75,
+    135: 23.5,
+    157.5: 22.25,
+    180: 22,
   },
   inside: {
     0: 22,
-    22.5 : 17.25,
-    45 : 17.25,
-    67.5 : 17.25,
-    90 : 17.25,
-    112.5 : 18.75,
-    135 : 19.25,
-    157.5 : 20.125,
-    180 : 22,
+    22.5: 17.25,
+    45: 17.25,
+    67.5: 17.25,
+    90: 17.25,
+    112.5: 18.75,
+    135: 19.25,
+    157.5: 20.125,
+    180: 22,
   },
   none: {
     0: 22,
-  }
-}
+  },
+};
 const CORNER_ANGLES_ADJUSTMENT = {
   sideLength: {
     outside: {
@@ -125,14 +125,16 @@ export class Measure extends THREE.Object3D {
     this.update();
   }
 
-  addMarker(point) {
+  addMarker(point, skipEdge = false) {
+    console.log(point, "in add marker");
 
     if (point.x != null) {
       point = { position: point };
     } else if (point instanceof Array) {
       point = { position: new THREE.Vector3(...point) };
     }
-    if(window.event.shiftKey) this.skipEdges.push(this.points.length - 2);
+    if (window.event.shiftKey || skipEdge)
+      this.skipEdges.push(this.points.length - 2);
     this.points.push(point);
 
     {
@@ -290,7 +292,6 @@ export class Measure extends THREE.Object3D {
       supportObject.position.copy(previousPoint.position);
       supportObject.translateOnAxis(axisAlongToMove, snappedRadius);
       point.position.copy(supportObject.position);
-
     }
     //snap position to nearest ft
     if (index === 0 && !window.event.shiftKey) {
@@ -302,6 +303,8 @@ export class Measure extends THREE.Object3D {
     }
 
     this.update();
+
+    // this.updateNorthAngles();
   }
 
   removeMarker(index) {
@@ -335,6 +338,7 @@ export class Measure extends THREE.Object3D {
     this.angleLabels.splice(index - 1, 1);
 
     this.update();
+    this.updateNorthAngles();
   }
 
   getAngleFromNorth(cornerPoint, point2) {
@@ -450,8 +454,12 @@ export class Measure extends THREE.Object3D {
           edge.geometry.computeBoundingSphere();
           edge.computeLineDistances();
           edge.visible = index < lastIndex || this.closed;
-          if(i === lastIndex - 1) {edge.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {edge.visible = false}
+          if (i === lastIndex - 1) {
+            edge.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            edge.visible = false;
+          }
         }
 
         //angle support line from north
@@ -472,8 +480,12 @@ export class Measure extends THREE.Object3D {
           angleEdge.computeLineDistances();
           angleEdge.visible = index < lastIndex || this.closed;
 
-          if(i === lastIndex - 1) {angleEdge.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {angleEdge.visible = false}
+          if (i === lastIndex - 1) {
+            angleEdge.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            angleEdge.visible = false;
+          }
         }
         //angle arcs
         {
@@ -492,8 +504,12 @@ export class Measure extends THREE.Object3D {
           angleArc.geometry.computeBoundingSphere();
 
           angleArc.visible = index < lastIndex || this.closed;
-          if(i === lastIndex - 1) {angleArc.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {angleArc.visible = false}
+          if (i === lastIndex - 1) {
+            angleArc.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            angleArc.visible = false;
+          }
         }
 
         // edge labels
@@ -511,29 +527,32 @@ export class Measure extends THREE.Object3D {
           let txtLength = distance;
           let quaterInchString;
 
-          let quaterNumber8 = Math.round((((txtLength%1)*12)%1)*8);
-          let inchNumber =  Math.floor((txtLength%1)*12);
-          
-          if(quaterNumber8 === 0){
-            quaterInchString = '';
-          }else if(quaterNumber8%2 === 1){
-            quaterInchString = `-${quaterNumber8}/8`;
-          }else{
-            if(quaterNumber8 === 8){
-              quaterInchString = '';
-              inchNumber += 1;
-            }else if(quaterNumber8 === 4){
-              quaterInchString = '-1/2';
-            }else{
-              quaterInchString = `-${quaterNumber8/2}/4`;
-            }
+          let quaterNumber8 = Math.round((((txtLength % 1) * 12) % 1) * 8);
+          let inchNumber = Math.floor((txtLength % 1) * 12);
 
+          if (quaterNumber8 === 0) {
+            quaterInchString = "";
+          } else if (quaterNumber8 % 2 === 1) {
+            quaterInchString = `-${quaterNumber8}/8`;
+          } else {
+            if (quaterNumber8 === 8) {
+              quaterInchString = "";
+              inchNumber += 1;
+            } else if (quaterNumber8 === 4) {
+              quaterInchString = "-1/2";
+            } else {
+              quaterInchString = `-${quaterNumber8 / 2}/4`;
+            }
           }
 
-          if(suffix ===  "ft") {
-            edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
-          }else{
-              edgeLabel.setText(`${inchNumber + Math.floor(txtLength)*12}${quaterInchString}"`)
+          if (suffix === "ft") {
+            edgeLabel.setText(
+              `${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`
+            );
+          } else {
+            edgeLabel.setText(
+              `${inchNumber + Math.floor(txtLength) * 12}${quaterInchString}"`
+            );
           }
 
           edgeLabel.visible =
@@ -541,11 +560,16 @@ export class Measure extends THREE.Object3D {
             (index < lastIndex || this.closed) &&
             this.points.length >= 2 &&
             distance > 0;
-          
-          if(i === lastIndex - 1) {edgeLabel.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {edgeLabel.visible = false}
-          
-          if(i<lastIndex-1 && !this.skipEdges.includes(i)) this.sidesLength.push(txtLength);
+
+          if (i === lastIndex - 1) {
+            edgeLabel.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            edgeLabel.visible = false;
+          }
+
+          if (i < lastIndex - 1 && !this.skipEdges.includes(i))
+            this.sidesLength.push(txtLength);
           this.sidesLengthSupport.push(txtLength);
         }
 
@@ -559,15 +583,21 @@ export class Measure extends THREE.Object3D {
 
           edgeNumberLabel.position.copy(center);
           edgeNumberLabel.translateOnAxis(axisPerp, 5);
-          let offsetEdgeNumber = this.skipEdges.reduce((a, b)=>{ return b < i ? a + 1 : a},0)
+          let offsetEdgeNumber = this.skipEdges.reduce((a, b) => {
+            return b < i ? a + 1 : a;
+          }, 0);
           edgeNumberLabel.setText(`${i + 1 - offsetEdgeNumber}`);
           edgeNumberLabel.visible =
             this.showEdgeNumbers &&
             (index < lastIndex || this.closed) &&
             this.points.length >= 2;
-          
-          if(i === lastIndex - 1) {edgeNumberLabel.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {edgeNumberLabel.visible = false}
+
+          if (i === lastIndex - 1) {
+            edgeNumberLabel.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            edgeNumberLabel.visible = false;
+          }
         }
 
         // angle labels
@@ -600,8 +630,12 @@ export class Measure extends THREE.Object3D {
             (index < lastIndex || this.closed) &&
             this.points.length >= 3 &&
             angle > 0;
-          if(i === lastIndex - 1) {angleLabel.visible = !window.event.shiftKey}
-          if(this.skipEdges.includes(i)) {angleLabel.visible = false}
+          if (i === lastIndex - 1) {
+            angleLabel.visible = !window.event.shiftKey;
+          }
+          if (this.skipEdges.includes(i)) {
+            angleLabel.visible = false;
+          }
         }
       }
     }
@@ -613,6 +647,7 @@ export class Measure extends THREE.Object3D {
     } else if (this.points.length === 1) {
       return;
     }
+    // console.log(this.points, this.skipEdges, this.unit)
     this.sidesLengthforQuote = [];
     let lastIndex = this.points.length - 1;
     this.drawing.visible = true;
@@ -665,7 +700,7 @@ export class Measure extends THREE.Object3D {
           this.drawing.add(edge);
           edges.push(edge);
           // if(this.skipEdges.includes(i)) {edge.visible = false}
-          edge.visible = !this.skipEdges.includes(i)
+          edge.visible = !this.skipEdges.includes(i);
         }
 
         //dimensionLine
@@ -731,17 +766,33 @@ export class Measure extends THREE.Object3D {
           );
           let distance = point1.distanceTo(point2);
           //arrows for spigot direction
-          const isSpigotInverted = index === 0 || this.skipEdges.includes(index-1);
-          const arrow = isSpigotInverted ? new THREE.ArrowHelper(point1.clone().sub(point2.clone()), point2, distance, 0x0000ff, 2, 0.5): new THREE.ArrowHelper(point2.clone().sub(point1.clone()), point1, distance, 0x0000ff, 2, 0.5);
+          const isSpigotInverted =
+            index === 0 || this.skipEdges.includes(index - 1);
+          const arrow = isSpigotInverted
+            ? new THREE.ArrowHelper(
+                point1.clone().sub(point2.clone()),
+                point2,
+                distance,
+                0x0000ff,
+                2,
+                0.5
+              )
+            : new THREE.ArrowHelper(
+                point2.clone().sub(point1.clone()),
+                point1,
+                distance,
+                0x0000ff,
+                2,
+                0.5
+              );
           arrow.visible = !this.skipEdges.includes(i);
           // arrow.children[0].scale.set(distance, distance, distance);
           dimensionLine.add(arrow);
           arrows.push(arrow);
 
-
           // dimension labels in ft and in
           {
-            //label in ft 
+            //label in ft
             let edgeLabel = new TextSprite();
             edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
             edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
@@ -759,38 +810,38 @@ export class Measure extends THREE.Object3D {
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
             center = center.multiplyScalar(0.5);
-            
 
             //
-          let txtLength = distance;
-          let quaterInchString;
+            let txtLength = distance;
+            let quaterInchString;
 
-          let quaterNumber8 = Math.round((((txtLength%1)*12)%1)*8);
-          let inchNumber =  Math.floor((txtLength%1)*12);
-          
-          if(quaterNumber8 === 0){
-            quaterInchString = '';
-          }else if(quaterNumber8%2 === 1){
-            quaterInchString = `-${quaterNumber8}/8`;
-          }else{
-            if(quaterNumber8 === 8){
-              quaterInchString = '';
-              inchNumber += 1;
-            }else if(quaterNumber8 === 4){
-              quaterInchString = '-1/2';
-            }else{
-              quaterInchString = `-${quaterNumber8/2}/4`;
+            let quaterNumber8 = Math.round((((txtLength % 1) * 12) % 1) * 8);
+            let inchNumber = Math.floor((txtLength % 1) * 12);
+
+            if (quaterNumber8 === 0) {
+              quaterInchString = "";
+            } else if (quaterNumber8 % 2 === 1) {
+              quaterInchString = `-${quaterNumber8}/8`;
+            } else {
+              if (quaterNumber8 === 8) {
+                quaterInchString = "";
+                inchNumber += 1;
+              } else if (quaterNumber8 === 4) {
+                quaterInchString = "-1/2";
+              } else {
+                quaterInchString = `-${quaterNumber8 / 2}/4`;
+              }
             }
-          }
             let suffix = this.unit;
             //label in in
             edgeLabel.position.copy(center.clone());
-            edgeLabel.setText(`${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`)
+            edgeLabel.setText(
+              `${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`
+            );
 
             // edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
             this.drawing.add(edgeLabel);
             edgeLabel.visible = !this.skipEdges.includes(i);
-
 
             // label in ft
 
@@ -799,11 +850,12 @@ export class Measure extends THREE.Object3D {
             objectSupportforInLabel.translateOnAxis(axisPerp, -8);
 
             edgeLabel2.position.copy(objectSupportforInLabel.position.clone());
-            edgeLabel2.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
+            edgeLabel2.setText(
+              `${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`
+            );
             // edgeLabel2.setText(`${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`)
             // this.drawing.add(edgeLabel2);
             edgeLabel2.visible = !this.skipEdges.includes(i);
-
           }
         }
 
@@ -823,7 +875,7 @@ export class Measure extends THREE.Object3D {
           let edgeLabel = new TextSprite();
           edgeLabel.setBorderColor({ r: 6, g: 182, b: 212, a: 1 });
           edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 0 });
-          edgeLabel.setTextColor({ r: 50, g: 50, b: 50, a: 1 })
+          edgeLabel.setTextColor({ r: 50, g: 50, b: 50, a: 1 });
           edgeLabel.setBorderThickness(3);
           edgeLabel.scale.set(3, 3, 3);
           edgeLabel.material.depthTest = false;
@@ -835,11 +887,12 @@ export class Measure extends THREE.Object3D {
 
           edgeLabel.position.copy(center);
 
-          let offsetEdgeNumber = this.skipEdges.reduce((a, b)=>{ return b < i ? a + 1 : a},0)
+          let offsetEdgeNumber = this.skipEdges.reduce((a, b) => {
+            return b < i ? a + 1 : a;
+          }, 0);
           edgeLabel.setText(`${index + 1 - offsetEdgeNumber}`);
           this.drawing.add(edgeLabel);
           edgeLabel.visible = !this.skipEdges.includes(i);
-
         }
 
         //finding corner angles details
@@ -860,7 +913,7 @@ export class Measure extends THREE.Object3D {
           const previousVectorfromNextVector = nextVector
             .clone()
             .applyAxisAngle(new THREE.Vector3(0, 1, 0), angleDiff);
-          //this tells us if the corner is inside or outside  
+          //this tells us if the corner is inside or outside
           const alignedAngle =
             (previousVectorfromNextVector.angleTo(previousVector) * 180) /
             Math.PI;
@@ -880,10 +933,21 @@ export class Measure extends THREE.Object3D {
           //first this.skipEdges.includes(index) is to take care of last point of edge before skipped point
           //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
           cornerAngles[index].start.angle =
-            index === 0 || this.skipEdges.includes(index) || this.skipEdges.includes(index -1) ? 0 : Math.round((angleDiff * 180) / Math.PI/SNAP_ANGLE_DEGREE)*SNAP_ANGLE_DEGREE;
+            index === 0 ||
+            this.skipEdges.includes(index) ||
+            this.skipEdges.includes(index - 1)
+              ? 0
+              : Math.round((angleDiff * 180) / Math.PI / SNAP_ANGLE_DEGREE) *
+                SNAP_ANGLE_DEGREE;
 
           cornerAngles[index].start.type =
-            index === 0 || this.skipEdges.includes(index) || this.skipEdges.includes(index -1) ? "none" : alignedAngle === 0 ? "inside" : "outside";
+            index === 0 ||
+            this.skipEdges.includes(index) ||
+            this.skipEdges.includes(index - 1)
+              ? "none"
+              : alignedAngle === 0
+              ? "inside"
+              : "outside";
 
           cornerAngles[prevIndex].end = cornerAngles[index].start;
         }
@@ -925,7 +989,8 @@ export class Measure extends THREE.Object3D {
       let nextPoint = this.points[nextIndex];
       let previousPoint = this.points[previousIndex];
 
-      const isSpigotInverted = index === 0 || this.skipEdges.includes(index-1);
+      const isSpigotInverted =
+        index === 0 || this.skipEdges.includes(index - 1);
       //when we calculated inverted spigot positions?
       // if index = 0 and if this.skipEdges.includes(index -1)
 
@@ -944,25 +1009,37 @@ export class Measure extends THREE.Object3D {
 
           const snapAngle = SNAP_ANGLE_DEGREE;
 
-          const sideLengthinInches = Math.round(sideLength * 12/SNAP_DISTANCE)*SNAP_DISTANCE; //snapped to 1/8th inch
+          const sideLengthinInches =
+            Math.round((sideLength * 12) / SNAP_DISTANCE) * SNAP_DISTANCE; //snapped to 1/8th inch
 
           const cornerAnglesInfo = cornerAngles[i];
 
           const adjustedSideLength =
             sideLengthinInches +
-            11 - SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
+            11 -
+            SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ] / 2 +
-            11 - SPIGOT_DISTANCES[cornerAnglesInfo.end.type][ Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle] / 2;
-          
-          if(!this.skipEdges.includes(index)) this.sidesLengthforQuote.push([sideLengthinInches, adjustedSideLength.toFixed(1)]);
-          
+            ] /
+              2 +
+            11 -
+            SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
+              Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
+            ] /
+              2;
+
+          if (!this.skipEdges.includes(index))
+            this.sidesLengthforQuote.push([
+              sideLengthinInches,
+              adjustedSideLength.toFixed(1),
+            ]);
+
           const panelsInfo = this.calculatePanelPositions(
             adjustedSideLength,
             SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
               Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ]/2 - 10
-
+            ] /
+              2 -
+              10
           );
 
           for (let j = 0; j < panelsInfo.length; j++) {
@@ -1011,7 +1088,12 @@ export class Measure extends THREE.Object3D {
             {
               var panelLabel = new TextSprite();
               panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-              panelLabel.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02,});
+              panelLabel.setBackgroundColor({
+                r: 255,
+                g: 255,
+                b: 255,
+                a: 0.02,
+              });
               panelLabel.scale.set(4, 4, 4);
               panelLabel.material.depthTest = false;
               panelLabel.fontsize = 24;
@@ -1022,68 +1104,114 @@ export class Measure extends THREE.Object3D {
             //create spigot edges
             {
               const spigotFirstGeometry = new THREE.BoxGeometry(
-              0.05,
-              0.000001,
-              SPIGOT_LENGTH
-            );
+                0.05,
+                0.000001,
+                SPIGOT_LENGTH
+              );
               const spigotMaterial = new THREE.MeshBasicMaterial({
                 color: 0x000000,
                 transparent: true,
                 opacity: 0.6,
               });
-              const spigotMeshFirst = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
-              const spigotMeshSecond = new THREE.Mesh(spigotFirstGeometry, spigotMaterial);
+              const spigotMeshFirst = new THREE.Mesh(
+                spigotFirstGeometry,
+                spigotMaterial
+              );
+              const spigotMeshSecond = new THREE.Mesh(
+                spigotFirstGeometry,
+                spigotMaterial
+              );
 
               spigotMeshFirst.label = "spigot";
               spigotMeshSecond.label = "spigot";
 
-              spigotMeshFirst.position.set(panelPos.width/2 - 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
-              spigotMeshSecond.position.set(-panelPos.width/2 + 10/12, 0.01, -PANEL_HEIGHT / 2 + SPIGOT_LENGTH/4);
+              spigotMeshFirst.position.set(
+                panelPos.width / 2 - 10 / 12,
+                0.01,
+                -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
+              );
+              spigotMeshSecond.position.set(
+                -panelPos.width / 2 + 10 / 12,
+                0.01,
+                -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
+              );
 
               panel.add(spigotMeshFirst, spigotMeshSecond);
-          
+
               //spigot labels (positions)
               const spigotLabelFirst = new TextSprite();
               const spigotLabelSecond = new TextSprite();
 
-              if(isSpigotInverted) {
-                if(j !== panelsInfo.length -1) spigotLabelFirst.setText("21"); //if not last panel
-                else spigotLabelFirst.setText(`${SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
-                  Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
-                ] / 2}`); //if last panel //depends on corner angle
+              if (isSpigotInverted) {
+                if (j !== panelsInfo.length - 1)
+                  spigotLabelFirst.setText("21"); //if not last panel
+                else
+                  spigotLabelFirst.setText(
+                    `${
+                      SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
+                        Math.round(cornerAnglesInfo.end.angle / snapAngle) *
+                          snapAngle
+                      ] / 2
+                    }`
+                  ); //if last panel //depends on corner angle
 
                 spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
-              }else{
+              } else {
                 spigotLabelFirst.setText(`${panelPos.width * 12 - 20}`);
 
-                if(j !== 0) spigotLabelSecond.setText("21"); //if not first panel
-                else spigotLabelSecond.setText(`${SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
-                  Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-                ] / 2}`); //if first panel - depends on corner angle
+                if (j !== 0)
+                  spigotLabelSecond.setText("21"); //if not first panel
+                else
+                  spigotLabelSecond.setText(
+                    `${
+                      SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
+                        Math.round(cornerAnglesInfo.start.angle / snapAngle) *
+                          snapAngle
+                      ] / 2
+                    }`
+                  ); //if first panel - depends on corner angle
               }
 
               {
-                spigotLabelFirst.setBorderColor({ r: 255, g: 255, b: 255, a: 0 });
-                spigotLabelFirst.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02});
-                spigotLabelFirst.setTextColor({ r: 255, g: 0, b: 0, a: 1 })
+                spigotLabelFirst.setBorderColor({
+                  r: 255,
+                  g: 255,
+                  b: 255,
+                  a: 0,
+                });
+                spigotLabelFirst.setBackgroundColor({
+                  r: 255,
+                  g: 255,
+                  b: 255,
+                  a: 0.02,
+                });
+                spigotLabelFirst.setTextColor({ r: 255, g: 0, b: 0, a: 1 });
                 spigotLabelFirst.scale.set(3.5, 3.5, 3.5);
                 spigotLabelFirst.material.depthTest = false;
                 spigotLabelFirst.fontsize = 10;
                 spigotLabelFirst.translateZ(-0.5);
                 spigotMeshFirst.add(spigotLabelFirst);
 
-                spigotLabelSecond.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-                spigotLabelSecond.setBackgroundColor({r: 255,g: 255,b: 255,a: 0.02});
+                spigotLabelSecond.setBorderColor({
+                  r: 255,
+                  g: 255,
+                  b: 255,
+                  a: 0.01,
+                });
+                spigotLabelSecond.setBackgroundColor({
+                  r: 255,
+                  g: 255,
+                  b: 255,
+                  a: 0.02,
+                });
                 // spigotLabelSecond.setTextColor({ r: 50, g: 50, b: 50, a: 1 })
-                spigotLabelSecond.setTextColor({ r: 255, g: 0, b: 0, a: 1 })
+                spigotLabelSecond.setTextColor({ r: 255, g: 0, b: 0, a: 1 });
                 spigotLabelSecond.scale.set(3.5, 3.5, 3.5);
                 spigotLabelSecond.material.depthTest = false;
                 spigotLabelSecond.fontsize = 10;
                 spigotLabelSecond.translateZ(-0.5);
                 spigotMeshSecond.add(spigotLabelSecond);
-
               }
-              
             }
           }
         }
@@ -1240,7 +1368,7 @@ export class Measure extends THREE.Object3D {
     const updatedNorthAngles = [...this.northAnglesSupport];
     let index = 0;
     for (let i = 0; i < updatedSidesLength.length; i++) {
-      if(!this.skipEdges.includes(i)){
+      if (!this.skipEdges.includes(i)) {
         updatedSidesLength[i] = sidesLength[index];
         updatedNorthAngles[i] = northAngles[index];
         index++;

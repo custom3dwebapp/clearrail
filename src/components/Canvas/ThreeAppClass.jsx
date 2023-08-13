@@ -1,8 +1,10 @@
 import React, { Component } from "react";
 import * as THREE from "three";
 import { Measure } from "./DrawTool.js";
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
-
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";
+import { FontLoader } from "three/addons/loaders/FontLoader.js";
+import { TransformControls } from "three/examples/jsm/controls/TransformControls.js";
+import { DragControls } from "three/examples/jsm/controls/DragControls.js";
 
 export class ThreeAppClass {
   constructor(settings) {
@@ -18,16 +20,23 @@ export class ThreeAppClass {
     this.onSetNorthAngles = this.settings.onSetNorthAngles;
     this.onIsUnitFt = this.settings.onIsUnitFt;
     this.onSetCanChangeUnit = this.settings.onSetCanChangeUnit;
-
+    this.getTransformControlActive = this.settings.getTransformControlActive;
+    this.showPrompt = this.settings.onSetShowPrompt;
+    this.getPointsDistance = this.settings.onGetPointsDistance;
+    this.setObjectDeleteIcon = this.settings.onSetObjectDeleteIcon;
     this.scene = new THREE.Scene();
     this.shouldDraw = true;
     this.measure = null;
+    //this.addedImages = []; // Store added images
+    //this.addedTexts = [];
 
     this.addRenderer();
 
     this.addCamera();
 
     this.addLight();
+
+    //this.addImage("/background.png");
 
     this.addContent();
 
@@ -36,12 +45,35 @@ export class ThreeAppClass {
     this.start();
 
     this.setMouseEventListeners();
+
+    this.addTransformControls();
+
+    this.textsInScene = {};
+  }
+
+  updateTransformControl(state) {
+    this.getTransformControlActive = state;
+    this.setSelectedObject(null);
+  }
+
+  updateTextAnnotations(state) {
+    this.textAnnotations = state;
+    this.addText(this.textAnnotations);
+  }
+
+  updateBackgroundImage(imageBase64String) {
+    //this.textAnnotations = state;
+    this.addImage(imageBase64String);
   }
 
   addRenderer() {
     //Add Renderer
-    this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setClearColor("#f1f5f9");//"#263238");
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+    });
+
+    this.renderer.setClearColor("#f1f5f9"); //"#263238");
     this.renderer.setSize(this.size.width, this.size.height);
 
     this.renderer.setPixelRatio(window.devicePixelRatio);
@@ -58,6 +90,245 @@ export class ThreeAppClass {
     this.camera.position.y = 50;
     this.camera.lookAt(new THREE.Vector3(0, 0, -1));
     this.cameraAspect = (this.size.width / this.size.height).toFixed(4);
+  }
+
+  addImage(imageBase64String) {
+    if (!imageBase64String) return;
+    // instantiate a loader
+    var loader = new THREE.TextureLoader();
+
+    // Load an image
+    loader.load(
+      imageBase64String,
+      (texture) => {
+        // Once the texture is loaded, we can use it
+        const image = texture.image;
+        const width = image.width;
+        const height = image.height;
+
+        // Determine the aspect ratio of the image
+        const aspectRatio = width / height;
+
+        // Choose a dimension for the plane
+        // The other dimension will be determined based on the aspect ratio
+        const planeWidth = 100; // choose a suitable value
+        const planeHeight = planeWidth / aspectRatio;
+
+        // Now, create the plane geometry with the correct dimensions
+        const geometry = new THREE.PlaneGeometry(planeWidth, planeHeight);
+
+        const material = new THREE.MeshBasicMaterial({
+          map: texture,
+          side: THREE.DoubleSide,
+        });
+
+        const plane = new THREE.Mesh(geometry, material);
+        plane.position.set(0, -0.1, 0);
+        plane.rotation.x = -Math.PI / 2;
+        console.log("plane geometry", plane);
+
+        this.scene.add(plane);
+
+        this.showPrompt();
+
+        // Create a Raycaster instance
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+
+        let points = []; // Store selected points here
+        let spheres = []; // Store added spheres here
+
+        // Add an event listener for the mouse click event
+        const onClick = (event) => {
+          // Convert the mouse position to normalized device coordinates (NDC)
+          mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+          // Update the picking ray with the camera and mouse position
+          raycaster.setFromCamera(mouse, this.camera);
+
+          // Calculate objects intersecting the picking ray
+          const intersects = raycaster.intersectObjects([plane]);
+
+          if (intersects.length > 0) {
+            // The user clicked the plane, add a point here
+            points.push(intersects[0].point);
+            console.log(
+              "point from rahuls implementation",
+              intersects[0].point
+            );
+            const mousePos = this.getMousePos(event);
+            console.log("point from pragya code implementation", mousePos);
+
+            // Add a small sphere geometry at the picked location
+            let sphereGeo = new THREE.SphereGeometry(0.2, 32, 32);
+            let sphereMat = new THREE.MeshBasicMaterial({ color: 0xff0000 }); // Red color
+            let sphere = new THREE.Mesh(sphereGeo, sphereMat);
+            sphere.position.copy(intersects[0].point);
+
+            this.scene.add(sphere);
+            spheres.push(sphere);
+
+            // If we have two points, calculate the distance and log it
+            if (points.length === 2) {
+              let distance = points[0].distanceTo(points[1]);
+
+              // Clear points
+              points.length = 0;
+              this.renderer.domElement.removeEventListener(
+                "click",
+                onClick,
+                false
+              );
+
+              this.getPointsDistance({ plane: plane, distance: distance });
+
+              // plane.scale.x = actualDimension / distance;
+              // plane.scale.y = actualDimension / distance;
+              for (let sphere of spheres) {
+                this.scene.remove(sphere);
+              }
+              spheres.length = 0;
+            }
+          }
+        };
+        // Add an event listener for the mouse click event
+        this.renderer.domElement.addEventListener("click", onClick, false);
+      },
+      undefined,
+      (error) => {
+        console.error("An error occurred while loading the texture.", error);
+      }
+    );
+  }
+
+  addText(textString) {
+    const loader = new FontLoader();
+    loader.load(
+      "/font.json",
+      (font) => {
+        const color = 0x000;
+
+        const matLite = new THREE.MeshBasicMaterial({
+          color: color,
+          transparent: true,
+          opacity: 1,
+          side: THREE.DoubleSide,
+        });
+        const planeMaterial = new THREE.MeshBasicMaterial({
+          color: 0xffffff,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+        });
+
+        console.log(textString);
+
+        const shapes = font.generateShapes(textString, 2);
+
+        const geometry = new THREE.ShapeGeometry(shapes);
+
+        const text = new THREE.Mesh(geometry, matLite);
+        const planeGeometry = new THREE.PlaneGeometry(10, 10);
+        const plane = new THREE.Mesh(planeGeometry, planeMaterial);
+
+        const group = new THREE.Group();
+        group.add(text);
+        group.add(plane);
+        group.name = "TextGroup";
+        // Position and rotate the group
+        // const position = this.getMousePos()
+        group.position.set(0, 0, -5);
+        group.rotation.x = -Math.PI / 2;
+
+        this.scene.add(group);
+        console.log(group);
+      },
+      undefined,
+      (error) => {
+        console.error("An error occurred while loading the texture.", error);
+      }
+    ); //end load function
+  }
+
+  addTransformControls() {
+    this.transformControls = new TransformControls(
+      this.camera,
+      this.renderer.domElement
+    );
+    this.transformControls.showY = false;
+    //this.transformControls.mode = "rotate";
+    this.scene.add(this.transformControls);
+
+    // Listen to clicking event to enable controls
+    this.renderer.domElement.addEventListener(
+      "click",
+      this.onObjectClick,
+      true
+    );
+  }
+
+  onObjectClick = (event) => {
+    event.preventDefault();
+    if (!this.getTransformControlActive) {
+      return;
+    }
+
+    const mouse = new THREE.Vector2();
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+    const raycaster = new THREE.Raycaster();
+    raycaster.setFromCamera(mouse, this.camera);
+
+    const selectableObjects = this.scene.children.filter((child) => {
+      if (child.isMesh) return true;
+      if (
+        child.isGroup &&
+        child.children.some((grandChild) => grandChild.isMesh)
+      )
+        return true;
+      return false;
+    });
+
+    const intersects = raycaster.intersectObjects(selectableObjects);
+
+    if (intersects.length > 0) {
+      let selectedObject = intersects[0].object;
+      if (selectedObject.parent.isGroup) {
+        selectedObject = selectedObject.parent;
+      }
+      this.setSelectedObject(selectedObject);
+
+      // let controls = new DragControls(
+      //   [selectedObject],
+      //   this.camera,
+      //   this.renderer.domElement
+      // );
+      // controls.addEventListener("drag", this.render);
+
+      const removeObject = () => {
+        this.scene.remove(selectedObject);
+        this.transformControls.detach();
+        this.selectedObject = null;
+      };
+      this.setObjectDeleteIcon(removeObject);
+    } else {
+      this.transformControls.detach();
+      this.selectedObject = null;
+      this.setObjectDeleteIcon(null);
+    }
+  };
+
+  setSelectedObject(object) {
+    if (!this.getTransformControlActive) {
+      this.transformControls.detach();
+      this.selectedObject = null;
+    } else {
+      this.selectedObject = object;
+      if (this.selectedObject)
+        this.transformControls.attach(this.selectedObject);
+    }
   }
 
   addLight() {
@@ -80,16 +351,20 @@ export class ThreeAppClass {
     this.gridHelperFt.material.transparent = true;
     this.gridHelperFt.material.opacity = 0.1;
 
-    this.gridHelperIn = new THREE.GridHelper(1000, 1000*12, "#373f44", "#373f44");
+    this.gridHelperIn = new THREE.GridHelper(
+      1000,
+      1000 * 12,
+      "#373f44",
+      "#373f44"
+    );
     // this.gridHelperIn.position.y = -0.01;
     this.gridHelperIn.material.transparent = true;
     this.gridHelperIn.material.opacity = 0.1;
 
     this.scene.add(this.gridHelperFt, this.gridHelperIn);
 
-    let axesHelper = new THREE.AxesHelper( 1000 );
+    let axesHelper = new THREE.AxesHelper(1000);
     // this.scene.add( axesHelper );
-
   }
 
   renderScene = () => {
@@ -101,7 +376,7 @@ export class ThreeAppClass {
   start = () => {
     if (!this.frameId) {
       this.frameId = requestAnimationFrame(this.animate);
-      this.controls = new OrbitControls(this.camera, this.renderer.domElement)
+      this.controls = new OrbitControls(this.camera, this.renderer.domElement);
       this.controls.enableRotate = false;
       // controls.enablePan = false;
     }
@@ -109,7 +384,7 @@ export class ThreeAppClass {
 
   restartCanvas = (isUnitFt) => {
     this.gridHelperFt.visible = true;
-    
+
     this.onSetNumberOfSides(0);
     this.onSetSidesLength([]);
     this.onSetNorthAngles([]);
@@ -118,14 +393,14 @@ export class ThreeAppClass {
     // this.onIsUnitFt = isUnitFt
 
     this.shouldDraw = true;
-    this.scene.children.forEach(child => {
+    this.scene.children.forEach((child) => {
       if (child.name === "measure") {
         this.scene.remove(child);
       }
-    })
+    });
     this.measure = null;
     this.renderScene();
-  }
+  };
 
   setMouseEventListeners() {
     this.renderer.domElement.addEventListener("mousemove", (e) => {
@@ -142,12 +417,18 @@ export class ThreeAppClass {
         this.measure.removeMarker(this.measure.points.length - 1);
         this.onSetCanChangeUnit(true);
       }
+      if (e.key === "Backspace" && this.shouldDraw) {
+        this.measure.removeMarker(this.measure.points.length - 1);
+        this.onSetCanChangeUnit(true);
+      }
+
       this.renderScene();
     });
   }
   onMouseMove(e) {
     // this.controls.target.set(mousePos.x,mousePos.y,0);
     if (!this.shouldDraw) return;
+
     const mousePos = this.getMousePos(e);
 
     if (this.measure === null) {
@@ -156,21 +437,21 @@ export class ThreeAppClass {
       this.measure.init(this.scene, unit);
       // this.measure.updateInitialUnit(this.onIsUnitFt);
       this.measure.addMarker(mousePos);
-      this.measure.setPosition(this.measure.points.length - 1, mousePos)
+      this.measure.setPosition(this.measure.points.length - 1, mousePos);
       return;
     }
     this.measure.setPosition(this.measure.points.length - 1, mousePos);
-    
+
     this.renderScene();
   }
   onMouseUp(e) {
-    if (!this.shouldDraw) return;
+    if (!this.shouldDraw || this.getTransformControlActive) return;
 
     if (e.button === 0) {
       const mousePos = this.getMousePos(e);
       this.measure.addMarker(mousePos);
       this.measure.setPosition(this.measure.points.length - 1, mousePos);
-      if(this.measure.points.length > 2) {
+      if (this.measure.points.length > 2) {
         this.onSetNumberOfSides(this.measure.points.length - 2);
         this.onSetSidesLength(this.measure.sidesLength);
         this.onSetNorthAngles(this.measure.northAngles);
@@ -242,11 +523,106 @@ export class ThreeAppClass {
     }
   };
 
-  generateFinalDrawing = ( distanceFromGP) => {
+  generateFinalDrawing = (distanceFromGP) => {
     this.gridHelperFt.visible = false;
     this.measure.updateFinalDrawing(distanceFromGP);
 
     this.renderer.setPixelRatio(window.devicePixelRatio);
-  }
+  };
 
+  generateDrawingWithJson = (jsonData) => {
+    if (jsonData.points) {
+      for (let i = 0; i < jsonData.points.length; i++) {
+        const jsonPoint = jsonData.points[i];
+        const point = new THREE.Vector3(
+          jsonPoint.position.x,
+          jsonPoint.position.y,
+          jsonPoint.position.z
+        );
+        console.log(i);
+        this.measure.addMarker(point, jsonData.skipEdges.includes(i - 1));
+        this.measure.setPosition(i, point);
+      }
+
+      this.onSetNumberOfSides(this.measure.points.length - 2);
+      this.onSetSidesLength(this.measure.sidesLength);
+      this.measure.removeMarker(this.measure.points.length - 1);
+      this.onSetNorthAngles(this.measure.northAngles);
+    }
+
+    //  this.measure.addMarker(mousePos);
+    //   this.measure.setPosition(this.measure.points.length - 1, mousePos);
+
+    jsonData.objects.forEach((jsonObject) => {
+      const loader = new THREE.ObjectLoader();
+      const obj = loader.parse(jsonObject);
+      this.scene.add(obj);
+    });
+
+    this.shouldDraw = false;
+  };
+
+  downloadDrawing = (distanceFromGP) => {
+    const objects = this.scene.children.filter(
+      (obj) =>
+        obj instanceof THREE.Group ||
+        (obj instanceof THREE.Mesh &&
+          obj.geometry instanceof THREE.PlaneGeometry)
+    );
+
+    const data = {
+      points: this.measure.points,
+      skipEdges: this.measure.skipEdges,
+      unit: this.measure.unit,
+      distanceFromGP: distanceFromGP,
+      objects: objects.map((object) => object.toJSON()),
+    };
+
+    const jsonData = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonData], { type: "application/json" });
+
+    // Create download link
+    const downloadLink = document.createElement("a");
+    downloadLink.href = URL.createObjectURL(blob);
+    const name = prompt("What is the name for the file?");
+    downloadLink.download = name ? `${name}.json` : "drawing.json";
+
+    // Trigger download
+    downloadLink.click();
+
+    // Clean up
+    URL.revokeObjectURL(downloadLink.href);
+    // document.body.removeChild(downloadLink);
+  };
+
+  showNotification(message) {
+    // Create a div for the notification
+    let notification = document.createElement("div");
+
+    // Create a button for the notification
+    let button = document.createElement("button");
+    button.innerText = "OK";
+
+    // Set the text of the notification
+    notification.innerText = message;
+
+    // Add the button to the notification
+    notification.appendChild(button);
+
+    // Style the notification
+    notification.style.position = "fixed";
+    notification.style.top = "10px";
+    notification.style.right = "10px";
+    notification.style.padding = "10px";
+    notification.style.background = "#4caf50";
+    notification.style.color = "white";
+
+    // Add the notification to the page
+    document.body.appendChild(notification);
+
+    // When the button is clicked, remove the notification
+    button.addEventListener("click", () => {
+      notification.remove();
+    });
+  }
 }
