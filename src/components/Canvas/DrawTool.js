@@ -123,25 +123,25 @@ const Colors = {
     background: { r: 255, g: 255, b: 255, a: 0.02 },
     text: { r: 255, g: 0, b: 0, a: 1.0 },
   },
-  angleLabel: {
+  angleLabelFinal: {
     border: { r: 255, g: 255, b: 255, a: 0.01 },
     background: { r: 255, g: 255, b: 255, a: 0.02 },
     text: { r: 255, g: 248, b: 220, a: 1.0 },
   },
+  angleLabel: {
+    border: { r: 0, g: 0, b: 0, a: 0.1 },
+    background: { r: 0, g: 0, b: 0, a: 0.1 },
+    text: { r: 255, g: 255, b: 255, a: 1.0 },
+  },
 };
-
-/**
- * 
- * angleLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-            angleLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
-            angleLabel.setTextColor({ r: 255, g: 248, b: 220, a: 1 });
-            angleLabel.scale.set(10, 10, 10);
-            angleLabel.material.depthTest = false;
-            angleLabel.fontsize = 12;
- */
 
 const Properties = {
   angleLabel: {
+    ...Colors.angleLabel,
+    scale: 8,
+    fontsize: 16,
+  },
+  angleLabelFinal: {
     ...Colors.angleLabel,
     scale: 10,
     fontsize: 12,
@@ -308,30 +308,21 @@ export class Measure extends THREE.Object3D {
 
     //edge labels
     {
-      let edgeLabel = this.createEdgeLabel("edgeLengthLabel");
+      let edgeLabel = this.createLabel("edgeLengthLabel");
       this.edgeLabels.push(edgeLabel);
       this.add(edgeLabel);
     }
 
     // edge number label
     {
-      let edgeNumberLabel = this.createEdgeLabel("edgeNumberLabel");
+      let edgeNumberLabel = this.createLabel("edgeNumberLabel");
       this.edgeNumberLabels.push(edgeNumberLabel);
       this.add(edgeNumberLabel);
     }
 
     {
       // angle labels
-      let angleLabel = new TextSprite();
-      angleLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 0.1 });
-      angleLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 0.1 });
-      angleLabel.scale.set(8, 8, 8);
-      angleLabel.fontsize = 16;
-      angleLabel.material.depthTest = false;
-      angleLabel.material.opacity = 1;
-      angleLabel.visible = false;
-      // angleLabel.visible = true;
-      angleLabel.name = "angleLabel";
+      let angleLabel = this.createLabel("angleLabel");
       this.angleLabels.push(angleLabel);
       this.add(angleLabel);
     }
@@ -351,7 +342,7 @@ export class Measure extends THREE.Object3D {
   //   }
   // }
 
-  createEdgeLabel(labelType, visibility = false) {
+  createLabel(labelType, visibility = false) {
     const label = new TextSprite();
     label.setBorderColor(Properties[labelType].border);
     label.setBackgroundColor(Properties[labelType].background);
@@ -861,8 +852,8 @@ export class Measure extends THREE.Object3D {
           // dimension labels in ft and in
           {
             //label in ft
-            let edgeLabel = this.createEdgeLabel("edgeLengthLabelFinal");
-            let edgeLabel2 = this.createEdgeLabel("edgeLengthLabelFinal");
+            let edgeLabel = this.createLabel("edgeLengthLabelFinal");
+            let edgeLabel2 = this.createLabel("edgeLengthLabelFinal");
 
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
@@ -929,7 +920,7 @@ export class Measure extends THREE.Object3D {
           const point2 = new THREE.Vector3(0, 0, 0);
           point2.copy(object2.position);
 
-          let edgeLabel = this.createEdgeLabel("edgeNumberLabelFinal");
+          let edgeLabel = this.createLabel("edgeNumberLabelFinal");
 
           let center = new THREE.Vector3().add(point1);
           center.add(point2);
@@ -1113,7 +1104,7 @@ export class Measure extends THREE.Object3D {
             }
 
             //panel label
-            var panelLabel = this.createEdgeLabel("panelLengthLabel", true);
+            var panelLabel = this.createLabel("panelLengthLabel", true);
             panelLabel.setText(`${panelPos.width * 12}"`);
             panel.add(panelLabel);
 
@@ -1151,14 +1142,8 @@ export class Measure extends THREE.Object3D {
               panel.add(spigotMeshFirst, spigotMeshSecond);
 
               //spigot labels (positions)
-              const spigotLabelFirst = this.createEdgeLabel(
-                "spigotLabel",
-                true
-              ); //new TextSprite();
-              const spigotLabelSecond = this.createEdgeLabel(
-                "spigotLabel",
-                true
-              ); //new TextSprite();
+              const spigotLabelFirst = this.createLabel("spigotLabel", true);
+              const spigotLabelSecond = this.createLabel("spigotLabel", true);
 
               if (isSpigotInverted) {
                 if (j !== panelsInfo.length - 1)
@@ -1249,7 +1234,7 @@ export class Measure extends THREE.Object3D {
               .normalize();
 
             //angle label
-            var angleLabel = this.createEdgeLabel("angleLabel", true);
+            var angleLabel = this.createLabel("angleLabelFinal", true);
             angleLabel.setText(
               `( ${cornerAnglesInfo.type} ${cornerAnglesInfo.angle}° )`
             );
