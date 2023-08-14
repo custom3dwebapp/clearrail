@@ -390,13 +390,8 @@ export class Measure extends THREE.Object3D {
     this.drawing.visible = false;
 
     for (let i = 0; i <= lastIndex; i++) {
-      let index = i;
-      let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
-      let previousIndex = i === 0 ? lastIndex : i - 1;
-
-      let point = this.points[index];
-      let nextPoint = this.points[nextIndex];
-      let previousPoint = this.points[previousIndex];
+      let { index, point, nextPoint, previousPoint } =
+        this.findPointsAndIndices(i);
 
       let sphere = this.spheres[index];
       sphere.visible = true;
@@ -633,6 +628,18 @@ export class Measure extends THREE.Object3D {
     edge.computeLineDistances();
   }
 
+  findPointsAndIndices(i) {
+    const lastIndex = this.points.length - 1;
+    const index = i;
+    const nextIndex = i + 1 > lastIndex ? 0 : i + 1;
+    const previousIndex = i === 0 ? lastIndex : i - 1;
+
+    const point = this.points[index];
+    const nextPoint = this.points[nextIndex];
+    const previousPoint = this.points[previousIndex];
+    return { index, previousIndex, point, nextPoint, previousPoint };
+  }
+
   updateFinalDrawing(distanceFromGP) {
     if (this.points.length === 0) {
       return;
@@ -651,13 +658,8 @@ export class Measure extends THREE.Object3D {
     const arrows = [];
 
     for (let i = 0; i <= lastIndex; i++) {
-      let index = i;
-      let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
-      let previousIndex = i === 0 ? lastIndex : i - 1;
-
-      let point = this.points[index];
-      let nextPoint = this.points[nextIndex];
-      let previousPoint = this.points[previousIndex];
+      let { index, previousIndex, point, nextPoint, previousPoint } =
+        this.findPointsAndIndices(i);
 
       if (i < lastIndex) {
         const axisPerp = new THREE.Vector3();
