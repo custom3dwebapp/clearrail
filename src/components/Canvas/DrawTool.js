@@ -393,41 +393,30 @@ export class Measure extends THREE.Object3D {
       let { index, point, nextPoint, previousPoint } =
         this.findPointsAndIndices(i);
 
+      // spheres
       let sphere = this.spheres[index];
       sphere.visible = true;
-
-      // spheres
       sphere.position.copy(point.position);
-      // sphere.material.color = this.color;
 
       if (i < lastIndex) {
-        const axisPerp = new THREE.Vector3();
-        const axisAlign = new THREE.Vector3()
-          .add(nextPoint.position.clone())
-          .sub(point.position.clone())
-          .normalize();
-        const axisY = new THREE.Vector3(0, 1, 0);
-        axisPerp.crossVectors(axisY, axisAlign).normalize();
+        const { axisPerp } = this.findAxesPerpAndAlign(point, nextPoint);
 
         // edges
         {
           let edge = this.edges[index];
           this.updateEdge(point, nextPoint, edge);
-
           edge.visible = this.findVisibility(index, lastIndex);
         }
 
         //angle support line from north
         {
           let angleEdge = this.angleEdges[index];
-
           this.updateEdge(
             new THREE.Vector3(0, 0, 0),
             new THREE.Vector3(0, 0, -5),
             angleEdge
           );
           angleEdge.position.copy(point.position);
-
           angleEdge.visible = this.findVisibility(index, lastIndex);
         }
         //angle arcs
@@ -442,7 +431,6 @@ export class Measure extends THREE.Object3D {
             this.getAngleFromNorth(point, nextPoint)
           );
           angleArc.geometry = geometry;
-
           angleArc.geometry.verticesNeedUpdate = true;
           angleArc.geometry.computeBoundingSphere();
 
@@ -640,6 +628,17 @@ export class Measure extends THREE.Object3D {
     return { index, previousIndex, point, nextPoint, previousPoint };
   }
 
+  findAxesPerpAndAlign(point, nextPoint) {
+    const axisPerp = new THREE.Vector3();
+    const axisAlign = new THREE.Vector3()
+      .add(nextPoint.position.clone())
+      .sub(point.position.clone())
+      .normalize();
+    const axisY = new THREE.Vector3(0, 1, 0);
+    axisPerp.crossVectors(axisY, axisAlign).normalize();
+    return { axisPerp, axisAlign, axisY };
+  }
+
   updateFinalDrawing(distanceFromGP) {
     if (this.points.length === 0) {
       return;
@@ -662,13 +661,8 @@ export class Measure extends THREE.Object3D {
         this.findPointsAndIndices(i);
 
       if (i < lastIndex) {
-        const axisPerp = new THREE.Vector3();
-        const axisAlign = new THREE.Vector3()
-          .add(nextPoint.position.clone())
-          .sub(point.position.clone())
-          .normalize();
-        const axisY = new THREE.Vector3(0, 1, 0);
-        axisPerp.crossVectors(axisY, axisAlign).normalize();
+        const { axisPerp } = this.findAxesPerpAndAlign(point, nextPoint);
+
         const object1 = new THREE.Object3D();
         const object2 = new THREE.Object3D();
 
@@ -973,13 +967,7 @@ export class Measure extends THREE.Object3D {
       // if index = 0 and if this.skipEdges.includes(index -1)
 
       if (i < lastIndex) {
-        const axisPerp = new THREE.Vector3();
-        const axisAlign = new THREE.Vector3()
-          .add(nextPoint.position.clone())
-          .sub(point.position.clone())
-          .normalize();
-        const axisY = new THREE.Vector3(0, 1, 0);
-        axisPerp.crossVectors(axisY, axisAlign).normalize();
+        const { axisAlign } = this.findAxesPerpAndAlign(point, nextPoint);
 
         //create glass panels
         {
