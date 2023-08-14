@@ -96,12 +96,47 @@ const Colors = {
   edgeNumberLabel: {
     background: { r: 128, g: 0, b: 0, a: 1.0 },
     border: { r: 0, g: 0, b: 0, a: 0.001 },
-    text: new THREE.Color(0x000000),
+    text: { r: 255, g: 255, b: 255, a: 1.0 },
+  },
+  edgeNumberLabelFinal: {
+    background: { r: 0, g: 0, b: 0, a: 0.0 },
+    border: { r: 6, g: 182, b: 212, a: 1 },
+    text: { r: 50, g: 50, b: 50, a: 1 },
   },
   edgeLengthLabel: {
     background: { r: 0, g: 0, b: 0, a: 1.0 },
     border: { r: 0, g: 0, b: 0, a: 1.0 },
-    text: new THREE.Color(0x000000),
+    text: { r: 255, g: 255, b: 255, a: 1.0 },
+  },
+  edgeLengthLabelFinal: {
+    border: { r: 255, g: 255, b: 255, a: 0 },
+    background: { r: 255, g: 255, b: 255, a: 0.5 },
+    text: { r: 0, g: 0, b: 0, a: 1.0 },
+  },
+};
+
+const Properties = {
+  edgeNumberLabelFinal: {
+    ...Colors.edgeNumberLabelFinal,
+    scale: 3,
+    fontsize: 48,
+    borderThickness: 3,
+  },
+  edgeNumberLabel: {
+    ...Colors.edgeNumberLabel,
+    scale: 8,
+    fontsize: 16,
+  },
+  edgeLengthLabel: {
+    ...Colors.edgeLengthLabel,
+    scale: 8,
+    fontsize: 16,
+  },
+  edgeLengthLabelFinal: {
+    ...Colors.edgeLengthLabelFinal,
+    scale: 4,
+    fontsize: 30,
+    borderThickness: 1,
   },
 };
 
@@ -277,15 +312,20 @@ export class Measure extends THREE.Object3D {
   // }
 
   createEdgeLabel(labelType) {
-    const edgeLabel = new TextSprite();
-    edgeLabel.setBorderColor(Colors[labelType].border);
-    edgeLabel.setBackgroundColor(Colors[labelType].background);
-    edgeLabel.scale.set(8, 8, 8);
-    edgeLabel.material.depthTest = false;
-    edgeLabel.visible = false;
-    edgeLabel.name = labelType;
-    edgeLabel.fontsize = 16;
-    return edgeLabel;
+    const label = new TextSprite();
+    label.setBorderColor(Properties[labelType].border);
+    label.setBackgroundColor(Properties[labelType].background);
+    label.setTextColor(Properties[labelType].text);
+    const s = Properties[labelType].scale;
+    label.scale.set(s, s, s);
+    label.material.depthTest = false;
+    label.visible = false;
+    label.name = labelType;
+    label.fontsize = Properties[labelType].fontsize;
+    if (Properties[labelType].borderThickness) {
+      label.setBorderThickness(Properties[labelType].borderThickness);
+    }
+    return label;
   }
 
   updateNorthAngles() {
@@ -781,12 +821,14 @@ export class Measure extends THREE.Object3D {
           // dimension labels in ft and in
           {
             //label in ft
-            let edgeLabel = new TextSprite();
-            edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
-            edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel.scale.set(4, 4, 4);
-            edgeLabel.material.depthTest = false;
-            edgeLabel.fontsize = 30;
+            let edgeLabel = this.createEdgeLabel("edgeLengthLabelFinal");
+            // let edgeLabel = new TextSprite();
+            // edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
+            // edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
+            // edgeLabel.scale.set(4, 4, 4);
+            // edgeLabel.material.depthTest = false;
+            // edgeLabel.fontsize = 30;
+            // let edgeLabel2 = this.createEdgeLabel("edgeLengthLabelFinal");
             let edgeLabel2 = new TextSprite();
             edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.1 });
             edgeLabel2.setTextColor({ r: 255, g: 255, b: 255, a: 1 });
@@ -860,14 +902,7 @@ export class Measure extends THREE.Object3D {
           const point2 = new THREE.Vector3(0, 0, 0);
           point2.copy(object2.position);
 
-          let edgeLabel = new TextSprite();
-          edgeLabel.setBorderColor({ r: 6, g: 182, b: 212, a: 1 });
-          edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 0 });
-          edgeLabel.setTextColor({ r: 50, g: 50, b: 50, a: 1 });
-          edgeLabel.setBorderThickness(3);
-          edgeLabel.scale.set(3, 3, 3);
-          edgeLabel.material.depthTest = false;
-          edgeLabel.fontsize = 48;
+          let edgeLabel = this.createEdgeLabel("edgeNumberLabelFinal");
 
           let center = new THREE.Vector3().add(point1);
           center.add(point2);
