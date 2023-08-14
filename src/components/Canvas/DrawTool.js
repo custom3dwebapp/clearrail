@@ -419,13 +419,7 @@ export class Measure extends THREE.Object3D {
           let edge = this.edges[index];
           this.updateEdge(point, nextPoint, edge);
 
-          edge.visible = index < lastIndex;
-          if (i === lastIndex - 1) {
-            edge.visible = !window.event.shiftKey;
-          }
-          if (this.skipEdges.includes(i)) {
-            edge.visible = false;
-          }
+          edge.visible = this.findVisibility(index, lastIndex);
         }
 
         //angle support line from north
@@ -434,17 +428,12 @@ export class Measure extends THREE.Object3D {
 
           this.updateEdge(
             new THREE.Vector3(0, 0, 0),
-            new THREE.Vector3(0, 0, 5),
+            new THREE.Vector3(0, 0, -5),
             angleEdge
           );
-          angleEdge.visible = index < lastIndex;
+          angleEdge.position.copy(point.position);
 
-          if (i === lastIndex - 1) {
-            angleEdge.visible = !window.event.shiftKey;
-          }
-          if (this.skipEdges.includes(i)) {
-            angleEdge.visible = false;
-          }
+          angleEdge.visible = this.findVisibility(index, lastIndex);
         }
         //angle arcs
         {
@@ -462,13 +451,7 @@ export class Measure extends THREE.Object3D {
           angleArc.geometry.verticesNeedUpdate = true;
           angleArc.geometry.computeBoundingSphere();
 
-          angleArc.visible = index < lastIndex;
-          if (i === lastIndex - 1) {
-            angleArc.visible = !window.event.shiftKey;
-          }
-          if (this.skipEdges.includes(i)) {
-            angleArc.visible = false;
-          }
+          angleArc.visible = this.findVisibility(index, lastIndex);
         }
 
         // edge labels
@@ -603,12 +586,21 @@ export class Measure extends THREE.Object3D {
   createPointsFromCurrentAndNextPoint(point, nextPoint) {
     const points = [];
     points.push(new THREE.Vector3(0, 0, 0));
-    if (point.position && nextPoint.position) {
-      points.push(nextPoint.position.clone().sub(point.position));
-    } else {
-      points.push(nextPoint.clone().sub(point));
-    }
+    const pointPosition = point.position || point;
+    const nextPointPosition = nextPoint.position || nextPoint;
+    points.push(nextPointPosition.clone().sub(pointPosition));
     return points;
+  }
+
+  findVisibility(index, lastIndex) {
+    let visibility = index < lastIndex;
+    if (index === lastIndex - 1) {
+      visibility = !window.event.shiftKey;
+    }
+    if (this.skipEdges.includes(index)) {
+      visibility = false;
+    }
+    return visibility;
   }
 
   createEdge(
