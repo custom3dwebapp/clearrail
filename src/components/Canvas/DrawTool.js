@@ -432,16 +432,11 @@ export class Measure extends THREE.Object3D {
         {
           let angleEdge = this.angleEdges[index];
 
-          angleEdge.position.copy(point.position);
-
-          const anglePoints = [];
-          anglePoints.push(new THREE.Vector3(0, 0, 0));
-          anglePoints.push(new THREE.Vector3(0, 0, -5));
-
-          angleEdge.geometry.setFromPoints(anglePoints);
-          angleEdge.geometry.verticesNeedUpdate = true;
-          angleEdge.geometry.computeBoundingSphere();
-          angleEdge.computeLineDistances();
+          this.updateEdge(
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(0, 0, 5),
+            angleEdge
+          );
           angleEdge.visible = index < lastIndex;
 
           if (i === lastIndex - 1) {
@@ -608,7 +603,11 @@ export class Measure extends THREE.Object3D {
   createPointsFromCurrentAndNextPoint(point, nextPoint) {
     const points = [];
     points.push(new THREE.Vector3(0, 0, 0));
-    points.push(nextPoint.position.clone().sub(point.position));
+    if (point.position && nextPoint.position) {
+      points.push(nextPoint.position.clone().sub(point.position));
+    } else {
+      points.push(nextPoint.clone().sub(point));
+    }
     return points;
   }
 
@@ -618,23 +617,24 @@ export class Measure extends THREE.Object3D {
     lineColor = 0xff0000,
     lineWidth = 2
   ) {
-    const pointAtOrigin = new THREE.Vector3(0, 0, 0);
-    if (point === undefined) point = { position: pointAtOrigin.clone() };
-    if (nextPoint === undefined)
-      nextPoint = { position: pointAtOrigin.clone() };
     const lineGeometry = new THREE.BufferGeometry();
     const lineMaterial = new THREE.LineBasicMaterial({
       color: lineColor,
       linewidth: lineWidth,
     });
     const edge = new THREE.Line(lineGeometry, lineMaterial);
+
+    const pointAtOrigin = new THREE.Vector3(0, 0, 0);
+    point = point || pointAtOrigin.clone();
+    nextPoint = nextPoint || pointAtOrigin.clone();
     this.updateEdge(point, nextPoint, edge);
     return edge;
   }
 
   updateEdge(point, nextPoint, edge) {
     const points = this.createPointsFromCurrentAndNextPoint(point, nextPoint);
-    edge.position.copy(point.position);
+    const pointPosition = point.position || point;
+    edge.position.copy(pointPosition);
     edge.geometry.setFromPoints(points);
     edge.geometry.verticesNeedUpdate = true;
     edge.geometry.computeBoundingSphere();
