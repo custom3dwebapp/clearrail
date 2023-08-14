@@ -118,9 +118,39 @@ const Colors = {
     background: { r: 255, g: 255, b: 255, a: 0.02 },
     text: { r: 255, g: 255, b: 255, a: 1.0 },
   },
+  spigotLabel: {
+    border: { r: 255, g: 255, b: 255, a: 0 },
+    background: { r: 255, g: 255, b: 255, a: 0.02 },
+    text: { r: 255, g: 0, b: 0, a: 1.0 },
+  },
+  angleLabel: {
+    border: { r: 255, g: 255, b: 255, a: 0.01 },
+    background: { r: 255, g: 255, b: 255, a: 0.02 },
+    text: { r: 255, g: 248, b: 220, a: 1.0 },
+  },
 };
 
+/**
+ * 
+ * angleLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
+            angleLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
+            angleLabel.setTextColor({ r: 255, g: 248, b: 220, a: 1 });
+            angleLabel.scale.set(10, 10, 10);
+            angleLabel.material.depthTest = false;
+            angleLabel.fontsize = 12;
+ */
+
 const Properties = {
+  angleLabel: {
+    ...Colors.angleLabel,
+    scale: 10,
+    fontsize: 12,
+  },
+  spigotLabel: {
+    ...Colors.spigotLabel,
+    scale: 3.5,
+    fontsize: 30,
+  },
   panelLengthLabel: {
     ...Colors.panelLengthLabel,
     scale: 4,
@@ -321,7 +351,7 @@ export class Measure extends THREE.Object3D {
   //   }
   // }
 
-  createEdgeLabel(labelType) {
+  createEdgeLabel(labelType, visibility = false) {
     const label = new TextSprite();
     label.setBorderColor(Properties[labelType].border);
     label.setBackgroundColor(Properties[labelType].background);
@@ -329,7 +359,7 @@ export class Measure extends THREE.Object3D {
     const s = Properties[labelType].scale;
     label.scale.set(s, s, s);
     label.material.depthTest = false;
-    label.visible = false;
+    label.visible = visibility;
     label.name = labelType;
     label.fontsize = Properties[labelType].fontsize;
     if (Properties[labelType].borderThickness) {
@@ -1083,8 +1113,7 @@ export class Measure extends THREE.Object3D {
             }
 
             //panel label
-            var panelLabel = this.createEdgeLabel("panelLengthLabel");
-            panelLabel.visible = true;
+            var panelLabel = this.createEdgeLabel("panelLengthLabel", true);
             panelLabel.setText(`${panelPos.width * 12}"`);
             panel.add(panelLabel);
 
@@ -1122,8 +1151,14 @@ export class Measure extends THREE.Object3D {
               panel.add(spigotMeshFirst, spigotMeshSecond);
 
               //spigot labels (positions)
-              const spigotLabelFirst = new TextSprite();
-              const spigotLabelSecond = new TextSprite();
+              const spigotLabelFirst = this.createEdgeLabel(
+                "spigotLabel",
+                true
+              ); //new TextSprite();
+              const spigotLabelSecond = this.createEdgeLabel(
+                "spigotLabel",
+                true
+              ); //new TextSprite();
 
               if (isSpigotInverted) {
                 if (j !== panelsInfo.length - 1)
@@ -1155,46 +1190,10 @@ export class Measure extends THREE.Object3D {
                   ); //if first panel - depends on corner angle
               }
 
-              {
-                spigotLabelFirst.setBorderColor({
-                  r: 255,
-                  g: 255,
-                  b: 255,
-                  a: 0,
-                });
-                spigotLabelFirst.setBackgroundColor({
-                  r: 255,
-                  g: 255,
-                  b: 255,
-                  a: 0.02,
-                });
-                spigotLabelFirst.setTextColor({ r: 255, g: 0, b: 0, a: 1 });
-                spigotLabelFirst.scale.set(3.5, 3.5, 3.5);
-                spigotLabelFirst.material.depthTest = false;
-                spigotLabelFirst.fontsize = 10;
-                spigotLabelFirst.translateZ(-0.5);
-                spigotMeshFirst.add(spigotLabelFirst);
-
-                spigotLabelSecond.setBorderColor({
-                  r: 255,
-                  g: 255,
-                  b: 255,
-                  a: 0.01,
-                });
-                spigotLabelSecond.setBackgroundColor({
-                  r: 255,
-                  g: 255,
-                  b: 255,
-                  a: 0.02,
-                });
-                // spigotLabelSecond.setTextColor({ r: 50, g: 50, b: 50, a: 1 })
-                spigotLabelSecond.setTextColor({ r: 255, g: 0, b: 0, a: 1 });
-                spigotLabelSecond.scale.set(3.5, 3.5, 3.5);
-                spigotLabelSecond.material.depthTest = false;
-                spigotLabelSecond.fontsize = 10;
-                spigotLabelSecond.translateZ(-0.5);
-                spigotMeshSecond.add(spigotLabelSecond);
-              }
+              spigotLabelFirst.translateZ(-0.5);
+              spigotMeshFirst.add(spigotLabelFirst);
+              spigotLabelSecond.translateZ(-0.5);
+              spigotMeshSecond.add(spigotLabelSecond);
             }
           }
         }
@@ -1250,14 +1249,7 @@ export class Measure extends THREE.Object3D {
               .normalize();
 
             //angle label
-            var angleLabel = new TextSprite();
-            angleLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-            angleLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.02 });
-            angleLabel.setTextColor({ r: 255, g: 248, b: 220, a: 1 });
-            angleLabel.scale.set(10, 10, 10);
-            angleLabel.material.depthTest = false;
-            angleLabel.fontsize = 12;
-
+            var angleLabel = this.createEdgeLabel("angleLabel", true);
             angleLabel.setText(
               `( ${cornerAnglesInfo.type} ${cornerAnglesInfo.angle}° )`
             );
