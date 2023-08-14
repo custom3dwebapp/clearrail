@@ -113,9 +113,19 @@ const Colors = {
     background: { r: 255, g: 255, b: 255, a: 0.5 },
     text: { r: 0, g: 0, b: 0, a: 1.0 },
   },
+  panelLengthLabel: {
+    border: { r: 255, g: 255, b: 255, a: 0.01 },
+    background: { r: 255, g: 255, b: 255, a: 0.02 },
+    text: { r: 255, g: 255, b: 255, a: 1.0 },
+  },
 };
 
 const Properties = {
+  panelLengthLabel: {
+    ...Colors.panelLengthLabel,
+    scale: 4,
+    fontsize: 24,
+  },
   edgeNumberLabelFinal: {
     ...Colors.edgeNumberLabelFinal,
     scale: 3,
@@ -822,20 +832,7 @@ export class Measure extends THREE.Object3D {
           {
             //label in ft
             let edgeLabel = this.createEdgeLabel("edgeLengthLabelFinal");
-            // let edgeLabel = new TextSprite();
-            // edgeLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.1 });
-            // edgeLabel.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            // edgeLabel.scale.set(4, 4, 4);
-            // edgeLabel.material.depthTest = false;
-            // edgeLabel.fontsize = 30;
-            // let edgeLabel2 = this.createEdgeLabel("edgeLengthLabelFinal");
-            let edgeLabel2 = new TextSprite();
-            edgeLabel2.setBorderColor({ r: 0, g: 0, b: 0, a: 0.1 });
-            edgeLabel2.setTextColor({ r: 255, g: 255, b: 255, a: 1 });
-            edgeLabel2.setBackgroundColor({ r: 255, g: 255, b: 255, a: 0.2 });
-            edgeLabel2.scale.set(4, 4, 4);
-            edgeLabel2.material.depthTest = false;
-            edgeLabel2.fontsize = 30;
+            let edgeLabel2 = this.createEdgeLabel("edgeLengthLabelFinal");
 
             let center = new THREE.Vector3().add(point1);
             center.add(point2);
@@ -1086,21 +1083,10 @@ export class Measure extends THREE.Object3D {
             }
 
             //panel label
-            {
-              var panelLabel = new TextSprite();
-              panelLabel.setBorderColor({ r: 255, g: 255, b: 255, a: 0.01 });
-              panelLabel.setBackgroundColor({
-                r: 255,
-                g: 255,
-                b: 255,
-                a: 0.02,
-              });
-              panelLabel.scale.set(4, 4, 4);
-              panelLabel.material.depthTest = false;
-              panelLabel.fontsize = 24;
-              panelLabel.setText(`${panelPos.width * 12}"`);
-              panel.add(panelLabel);
-            }
+            var panelLabel = this.createEdgeLabel("panelLengthLabel");
+            panelLabel.visible = true;
+            panelLabel.setText(`${panelPos.width * 12}"`);
+            panel.add(panelLabel);
 
             //create spigot edges
             {
