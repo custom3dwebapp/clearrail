@@ -91,6 +91,18 @@ const Colors = {
   dimensionLine: new THREE.Color(0x0000ff),
   panelOdd: new THREE.Color(0xaddef0),
   panelEven: new THREE.Color(0xaddefe),
+  edgeLabelBackground: new THREE.Color(0x000000),
+  edgeLabelBorder: new THREE.Color(0x000000),
+  edgeNumberLabel: {
+    background: { r: 128, g: 0, b: 0, a: 1.0 },
+    border: { r: 0, g: 0, b: 0, a: 0.001 },
+    text: new THREE.Color(0x000000),
+  },
+  edgeLengthLabel: {
+    background: { r: 0, g: 0, b: 0, a: 1.0 },
+    border: { r: 0, g: 0, b: 0, a: 1.0 },
+    text: new THREE.Color(0x000000),
+  },
 };
 
 const Materials = {
@@ -124,17 +136,11 @@ const Materials = {
   }),
 };
 
-function hexToRGBA(hex) {
-  // Remove the hash symbol if present
-  hex = hex.replace("#", "");
-
-  // Parse the RGB values
-  const r = parseInt(hex.substring(0, 2), 16);
-  const g = parseInt(hex.substring(2, 4), 16);
-  const b = parseInt(hex.substring(4, 6), 16);
-  const a = 1.0; // You can adjust this value if needed
-
-  return { r: r, g: g, b: b, a: a };
+function hexToRGB(hex, alpha = 1) {
+  const r = (hex >> 16) & 255;
+  const g = (hex >> 8) & 255;
+  const b = hex & 255;
+  return { r: r, g: g, b: b, a: alpha };
 }
 
 export class Measure extends THREE.Object3D {
@@ -227,28 +233,14 @@ export class Measure extends THREE.Object3D {
 
     //edge labels
     {
-      let edgeLabel = new TextSprite();
-      edgeLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 1.0 });
-      edgeLabel.setBackgroundColor({ r: 0, g: 0, b: 0, a: 1.0 });
-      edgeLabel.scale.set(8, 8, 8);
-      edgeLabel.material.depthTest = false;
-      edgeLabel.visible = false;
-      edgeLabel.name = "edgeLabel";
-      edgeLabel.fontsize = 16;
+      let edgeLabel = this.createEdgeLabel("edgeLengthLabel");
       this.edgeLabels.push(edgeLabel);
       this.add(edgeLabel);
     }
 
     // edge number label
     {
-      let edgeNumberLabel = new TextSprite();
-      edgeNumberLabel.setBorderColor({ r: 0, g: 0, b: 0, a: 0.001 });
-      edgeNumberLabel.setBackgroundColor({ r: 128, g: 0, b: 0, a: 1.0 });
-      edgeNumberLabel.scale.set(8, 8, 8);
-      edgeNumberLabel.material.depthTest = false;
-      edgeNumberLabel.visible = false;
-      edgeNumberLabel.name = "edgeNumberLabel";
-      edgeNumberLabel.fontsize = 16;
+      let edgeNumberLabel = this.createEdgeLabel("edgeNumberLabel");
       this.edgeNumberLabels.push(edgeNumberLabel);
       this.add(edgeNumberLabel);
     }
@@ -283,6 +275,18 @@ export class Measure extends THREE.Object3D {
   //     }
   //   }
   // }
+
+  createEdgeLabel(labelType) {
+    const edgeLabel = new TextSprite();
+    edgeLabel.setBorderColor(Colors[labelType].border);
+    edgeLabel.setBackgroundColor(Colors[labelType].background);
+    edgeLabel.scale.set(8, 8, 8);
+    edgeLabel.material.depthTest = false;
+    edgeLabel.visible = false;
+    edgeLabel.name = labelType;
+    edgeLabel.fontsize = 16;
+    return edgeLabel;
+  }
 
   updateNorthAngles() {
     this.northAngles = [];
