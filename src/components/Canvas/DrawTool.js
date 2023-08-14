@@ -81,17 +81,68 @@ const CORNER_ANGLES_ADJUSTMENT = {
   },
 };
 
+const Colors = {
+  angleLine: new THREE.Color(0x06b6d4),
+  spigot: new THREE.Color(0x000000),
+  color: new THREE.Color(0xff0000),
+  edge: new THREE.Color(0x000000),
+  roughEdge: new THREE.Color(0xff0000),
+  arrow: new THREE.Color(0x0000ff),
+  dimensionLine: new THREE.Color(0x0000ff),
+  panelOdd: new THREE.Color(0xaddef0),
+  panelEven: new THREE.Color(0xaddefe),
+};
+
+const Materials = {
+  arc: new THREE.LineBasicMaterial({
+    color: Colors.angleLine,
+    linewidth: 2,
+  }),
+
+  dimensionLine: new THREE.LineDashedMaterial({
+    color: Colors.dimensionLine,
+    linewidth: 10,
+    dashSize: 0.3,
+    gapSize: 0.1,
+  }),
+
+  panelOdd: new THREE.MeshBasicMaterial({
+    color: Colors.panelOdd,
+    transparent: true,
+    opacity: 0.8,
+  }),
+
+  panelEven: new THREE.MeshBasicMaterial({
+    color: Colors.panelEven,
+    transparent: true,
+    opacity: 0.8,
+  }),
+  spigot: new THREE.MeshBasicMaterial({
+    color: Colors.spigot,
+    transparent: true,
+    opacity: 0.6,
+  }),
+};
+
+function hexToRGBA(hex) {
+  // Remove the hash symbol if present
+  hex = hex.replace("#", "");
+
+  // Parse the RGB values
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  const a = 1.0; // You can adjust this value if needed
+
+  return { r: r, g: g, b: b, a: a };
+}
+
 export class Measure extends THREE.Object3D {
-  constructior() {
-    // super();
-    // this.init(scene);
-  }
+  constructior() {}
 
   init(scene, unit = "ft") {
     this.name = "measure";
     this.sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
-    this.color = new THREE.Color(0xff0000);
-    this.angleLineColor = new THREE.Color(0x06b6d4);
 
     this.spheres = [];
     this.edges = [];
@@ -139,14 +190,9 @@ export class Measure extends THREE.Object3D {
 
     {
       // sphere
-      let sphere = new THREE.Mesh(
-        this.sphereGeometry
-        // ,
-        // this.createSphereMaterial()
-      );
-      sphere.material.color = this.color;
+      let sphere = new THREE.Mesh(this.sphereGeometry);
+      sphere.material.color = Colors.color;
       sphere.name = "sphere";
-      // sphere.visible = false;
       this.add(sphere);
       this.spheres.push(sphere);
     }
@@ -162,8 +208,7 @@ export class Measure extends THREE.Object3D {
         edge.geometry.clone(),
         edge.material.clone()
       );
-      // angleEdge.visible = true;
-      angleEdge.material.color = this.angleLineColor;
+      angleEdge.material.color = Colors.angleLine;
       angleEdge.name = "angleEdge";
       this.add(angleEdge);
       this.angleEdges.push(angleEdge);
@@ -172,12 +217,8 @@ export class Measure extends THREE.Object3D {
     {
       // angle arcs
       const arcGeometry = new THREE.CircleGeometry(0, 328, 0, 0);
-      const arcMaterial = new THREE.LineBasicMaterial({
-        color: this.angleLineColor,
-        linewidth: 2,
-      });
+      const arcMaterial = Materials.arc;
       const angleArc = new THREE.Line(arcGeometry, arcMaterial);
-      // angleArc.visible = true;
       angleArc.name = "angleArc";
       angleArc.rotation.x = Math.PI / 2;
       this.add(angleArc);
@@ -363,15 +404,6 @@ export class Measure extends THREE.Object3D {
     } else {
       return v1.angleTo(v2);
     }
-  }
-
-  createSphereMaterial() {
-    let sphereMaterial = new THREE.MeshLambertMaterial({
-      //shading: THREE.SmoothShading,
-      color: this.color,
-      depthTest: false,
-      depthWrite: false,
-    });
   }
 
   update() {
@@ -589,7 +621,7 @@ export class Measure extends THREE.Object3D {
   createEdge(
     point = undefined,
     nextPoint = undefined,
-    lineColor = 0xff0000,
+    lineColor = Colors.roughEdge,
     lineWidth = 2
   ) {
     const lineGeometry = new THREE.BufferGeometry();
@@ -625,6 +657,7 @@ export class Measure extends THREE.Object3D {
     const point = this.points[index];
     const nextPoint = this.points[nextIndex];
     const previousPoint = this.points[previousIndex];
+
     return { index, previousIndex, point, nextPoint, previousPoint };
   }
 
@@ -637,6 +670,20 @@ export class Measure extends THREE.Object3D {
     const axisY = new THREE.Vector3(0, 1, 0);
     axisPerp.crossVectors(axisY, axisAlign).normalize();
     return { axisPerp, axisAlign, axisY };
+  }
+
+  createDimLine(point1, point2, material) {
+    const geometry = new THREE.BufferGeometry().setFromPoints([point1, point2]);
+    const dimensionLine = new THREE.Line(geometry, material);
+    dimensionLine.computeLineDistances();
+    return dimensionLine;
+  }
+
+  createAllDimLines(point1, point2, point, nextPoint, material) {
+    const dimLine = this.createDimLine(point1, point2, material);
+    const dimSupportLine1 = this.createDimLine(point, point1, material);
+    const dimSupportLine2 = this.createDimLine(nextPoint, point2, material);
+    return { dimLine, dimSupportLine1, dimSupportLine2 };
   }
 
   updateFinalDrawing(distanceFromGP) {
@@ -652,9 +699,7 @@ export class Measure extends THREE.Object3D {
     this.drawing.children.forEach((child) => this.drawing.remove(child));
 
     const edges = [];
-    const dimensionLines = [];
     const cornerAngles = {};
-    const arrows = [];
 
     for (let i = 0; i <= lastIndex; i++) {
       let { index, previousIndex, point, nextPoint, previousPoint } =
@@ -668,7 +713,7 @@ export class Measure extends THREE.Object3D {
 
         //floor edge
         {
-          const edge = this.createEdge(point, nextPoint, 0x000000, 10);
+          const edge = this.createEdge(point, nextPoint, Colors.edge, 10);
           this.drawing.add(edge);
           edges.push(edge);
           // if(this.skipEdges.includes(i)) {edge.visible = false}
@@ -689,78 +734,45 @@ export class Measure extends THREE.Object3D {
           const point2 = new THREE.Vector3(0, 0, 0);
           point2.copy(object2.position);
 
-          const lineGeometry1 = new THREE.BufferGeometry().setFromPoints([
-            point1,
-            point2,
-          ]);
-          const lineGeometry2 = new THREE.BufferGeometry().setFromPoints([
-            point.position,
-            point1,
-          ]);
-          const lineGeometry3 = new THREE.BufferGeometry().setFromPoints([
-            nextPoint.position,
-            point2,
-          ]);
+          const lineMaterial = Materials.dimensionLine;
 
-          const lineMaterial = new THREE.LineDashedMaterial({
-            color: 0x0000ff,
-            linewidth: 10,
-            dashSize: 0.3,
-            gapSize: 0.1,
-          });
+          const { dimLine, dimSupportLine1, dimSupportLine2 } =
+            this.createAllDimLines(
+              point1,
+              point2,
+              point.position,
+              nextPoint.position,
+              lineMaterial
+            );
 
-          const dimensionLine = new THREE.Line(lineGeometry1, lineMaterial);
-          const dimensionSupportLine1 = new THREE.Line(
-            lineGeometry2,
-            lineMaterial
-          );
-          const dimensionSupportLine2 = new THREE.Line(
-            lineGeometry3,
-            lineMaterial
-          );
-          dimensionLine.computeLineDistances();
-          dimensionSupportLine1.computeLineDistances();
-          dimensionSupportLine2.computeLineDistances();
+          this.drawing.add(dimLine, dimSupportLine1, dimSupportLine2);
 
-          this.drawing.add(
-            dimensionLine,
-            dimensionSupportLine1,
-            dimensionSupportLine2
-          );
+          dimLine.visible = !this.skipEdges.includes(i);
+          dimSupportLine1.visible = !this.skipEdges.includes(i);
+          dimSupportLine2.visible = !this.skipEdges.includes(i);
 
-          dimensionLine.visible = !this.skipEdges.includes(i);
-          dimensionSupportLine1.visible = !this.skipEdges.includes(i);
-          dimensionSupportLine2.visible = !this.skipEdges.includes(i);
-          dimensionLines.push(
-            dimensionLine,
-            dimensionSupportLine1,
-            dimensionSupportLine2
-          );
           let distance = point1.distanceTo(point2);
           //arrows for spigot direction
           const isSpigotInverted =
             index === 0 || this.skipEdges.includes(index - 1);
-          const arrow = isSpigotInverted
-            ? new THREE.ArrowHelper(
-                point1.clone().sub(point2.clone()),
-                point2,
-                distance,
-                0x0000ff,
-                2,
-                0.5
-              )
-            : new THREE.ArrowHelper(
-                point2.clone().sub(point1.clone()),
-                point1,
-                distance,
-                0x0000ff,
-                2,
-                0.5
-              );
+
+          const arrowStartPoint = isSpigotInverted
+            ? point1.clone().sub(point2.clone())
+            : point2.clone().sub(point1.clone());
+
+          const arrowEndPoint = isSpigotInverted ? point2 : point1;
+          const arrow = new THREE.ArrowHelper(
+            arrowStartPoint,
+            arrowEndPoint,
+            distance,
+            Colors.arrow,
+            2,
+            0.5
+          );
+
           arrow.visible = !this.skipEdges.includes(i);
           // arrow.children[0].scale.set(distance, distance, distance);
-          dimensionLine.add(arrow);
-          arrows.push(arrow);
+          dimLine.add(arrow);
 
           // dimension labels in ft and in
           {
@@ -928,38 +940,26 @@ export class Measure extends THREE.Object3D {
       //make previous drawings made with update() invisible
       if (i < lastIndex) {
         //original sphere invisible
-        let sphere = this.spheres[index];
-        sphere.visible = false;
+        this.spheres[index].visible = false;
         // edges
-        let edge = this.edges[index];
-        edge.visible = false;
+        this.edges[index].visible = false;
         //angle support line from north
-        let angleEdge = this.angleEdges[index];
-        angleEdge.visible = false;
+        this.angleEdges[index].visible = false;
         //angle arcs
-        let angleArc = this.angleArcs[index];
-        angleArc.visible = false;
+        this.angleArcs[index].visible = false;
         // edge labels
-        let edgeLabel = this.edgeLabels[i];
-        edgeLabel.visible = false;
+        this.edgeLabels[i].visible = false;
         //edge number labels
-        let edgeNumberLabel = this.edgeNumberLabels[i];
-        edgeNumberLabel.visible = false;
+        this.edgeNumberLabels[i].visible = false;
         // angle labels
-        let angleLabel = this.angleLabels[i];
-        angleLabel.visible = false;
+        this.angleLabels[i].visible = false;
       }
     }
 
     // creating updated glass panels and angles arc
     for (let i = 0; i <= lastIndex; i++) {
-      let index = i;
-      let nextIndex = i + 1 > lastIndex ? 0 : i + 1;
-      let previousIndex = i === 0 ? lastIndex : i - 1;
-
-      let point = this.points[index];
-      let nextPoint = this.points[nextIndex];
-      let previousPoint = this.points[previousIndex];
+      const { index, point, nextPoint, previousPoint } =
+        this.findPointsAndIndices(i);
 
       const isSpigotInverted =
         index === 0 || this.skipEdges.includes(index - 1);
@@ -1019,13 +1019,9 @@ export class Measure extends THREE.Object3D {
                 0.000001,
                 PANEL_HEIGHT
               );
-              const panelMaterial = new THREE.MeshBasicMaterial({
-                color: index % 2 === 0 ? 0xaddef0 : 0xaddefe,
-                transparent: true,
-                opacity: 0.8,
-              });
               panel.geometry = panelGeometry;
-              panel.material = panelMaterial;
+              panel.material =
+                index % 2 === 0 ? Materials.panelEven : Materials.panelOdd;
               //align the panel in edge's direction
               panel.quaternion.setFromUnitVectors(
                 new THREE.Vector3(1, 0, 0),
@@ -1074,11 +1070,7 @@ export class Measure extends THREE.Object3D {
                 0.000001,
                 SPIGOT_LENGTH
               );
-              const spigotMaterial = new THREE.MeshBasicMaterial({
-                color: 0x000000,
-                transparent: true,
-                opacity: 0.6,
-              });
+              const spigotMaterial = Materials.spigot;
               const spigotMeshFirst = new THREE.Mesh(
                 spigotFirstGeometry,
                 spigotMaterial
@@ -1200,10 +1192,7 @@ export class Measure extends THREE.Object3D {
             100,
             this.getAngleBetweenLines(point, previousPoint, nextPoint)
           );
-          const arcMaterial = new THREE.MeshBasicMaterial({
-            color: this.angleLineColor,
-            linewidth: 2,
-          });
+          const arcMaterial = Materials.arc;
           const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
 
           angleArc.rotation.x = Math.PI / 2;
@@ -1243,6 +1232,7 @@ export class Measure extends THREE.Object3D {
             angleLabel.scale.set(10, 10, 10);
             angleLabel.material.depthTest = false;
             angleLabel.fontsize = 12;
+
             angleLabel.setText(
               `( ${cornerAnglesInfo.type} ${cornerAnglesInfo.angle}° )`
             );
