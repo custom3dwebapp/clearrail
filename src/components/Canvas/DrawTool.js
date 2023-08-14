@@ -153,20 +153,7 @@ export class Measure extends THREE.Object3D {
 
     //edge{} and angle edge
     {
-      // const points = [];
-      // points.push(new THREE.Vector3(0, 0, 0));
-      // points.push(new THREE.Vector3(0, 0, 0));
-
-      // const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
-      // const lineMaterial = new THREE.LineBasicMaterial({
-      //   color: 0xff0000,
-      //   linewidth: 2,
-      // });
-      // const edge = new THREE.Line(lineGeometry, lineMaterial);
-      const point = new THREE.Vector3(0, 0, 0);
-      const currentPoint = { position: point.clone() };
-      const nextPoint = { position: point.clone() };
-      const edge = this.createEdge(currentPoint, nextPoint);
+      const edge = this.createEdge();
       edge.name = "edge";
       this.add(edge);
       this.edges.push(edge);
@@ -176,6 +163,7 @@ export class Measure extends THREE.Object3D {
         edge.material.clone()
       );
       // angleEdge.visible = true;
+      angleEdge.material.color = this.angleLineColor;
       angleEdge.name = "angleEdge";
       this.add(angleEdge);
       this.angleEdges.push(angleEdge);
@@ -311,13 +299,7 @@ export class Measure extends THREE.Object3D {
   }
 
   removeMarker(index) {
-    // let point = this.points[index];
     this.points.splice(index, 1);
-
-    // let sphere = this.spheres[index];
-    // this.remove(sphere);
-    // this.spheres.splice(index, 1);
-
     let edgeIndex = index === 0 ? 0 : index - 1;
     this.removeObjectFromSceneAndList(this.spheres, index);
     this.removeObjectFromSceneAndList(this.edges, edgeIndex);
@@ -327,7 +309,6 @@ export class Measure extends THREE.Object3D {
     this.removeObjectFromSceneAndList(this.angleArcs, edgeIndex);
     this.removeObjectFromSceneAndList(this.angleLabels, index);
     this.removeObjectFromSceneAndList(this.angleLabels, index - 1);
-
     this.update();
     this.updateNorthAngles();
   }
@@ -450,8 +431,6 @@ export class Measure extends THREE.Object3D {
         //angle support line from north
         {
           let angleEdge = this.angleEdges[index];
-
-          angleEdge.material.color = this.angleLineColor;
 
           angleEdge.position.copy(point.position);
 
@@ -633,7 +612,16 @@ export class Measure extends THREE.Object3D {
     return points;
   }
 
-  createEdge(point, nextPoint, lineColor = 0xff0000, lineWidth = 2) {
+  createEdge(
+    point = undefined,
+    nextPoint = undefined,
+    lineColor = 0xff0000,
+    lineWidth = 2
+  ) {
+    const pointAtOrigin = new THREE.Vector3(0, 0, 0);
+    if (point === undefined) point = { position: pointAtOrigin.clone() };
+    if (nextPoint === undefined)
+      nextPoint = { position: pointAtOrigin.clone() };
     const lineGeometry = new THREE.BufferGeometry();
     const lineMaterial = new THREE.LineBasicMaterial({
       color: lineColor,
@@ -692,24 +680,7 @@ export class Measure extends THREE.Object3D {
 
         //floor edge
         {
-          // const points = [];
-          // points.push(new THREE.Vector3(0, 0, 0));
-          // points.push(nextPoint.position.clone().sub(point.position));
-
-          // const lineGeometry = new THREE.BufferGeometry().setFromPoints(points);
-
-          // lineGeometry.verticesNeedUpdate = true;
-          // lineGeometry.computeBoundingSphere();
-          // const lineMaterial = new THREE.LineBasicMaterial({
-          //   color: 0x000000,
-          //   linewidth: 10,
-          // });
-          // const edge = new THREE.Line(lineGeometry, lineMaterial);
-
-          // edge.position.copy(point.position);
-          // edge.computeLineDistances();
           const edge = this.createEdge(point, nextPoint, 0x000000, 10);
-
           this.drawing.add(edge);
           edges.push(edge);
           // if(this.skipEdges.includes(i)) {edge.visible = false}
