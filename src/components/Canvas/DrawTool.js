@@ -82,17 +82,17 @@ const CORNER_ANGLES_ADJUSTMENT = {
 };
 
 const Colors = {
-  angleLine: new THREE.Color(0x06b6d4),
-  spigot: new THREE.Color(0x000000),
-  color: new THREE.Color(0xff0000),
-  edge: new THREE.Color(0x000000),
-  roughEdge: new THREE.Color(0xff0000),
+  angleEdge: new THREE.Color(0x06b6d4),
+  angleArc: new THREE.Color(0x06b6d4),
   arrow: new THREE.Color(0x0000ff),
+  color: new THREE.Color(0xff0000),
+  sphere: new THREE.Color(0xff0000),
   dimensionLine: new THREE.Color(0x0000ff),
+  edge: new THREE.Color(0xff0000),
+  edgeFinal: new THREE.Color(0x000000),
+  spigot: new THREE.Color(0x000000),
   panelOdd: new THREE.Color(0xaddef0),
   panelEven: new THREE.Color(0xaddefe),
-  edgeLabelBackground: new THREE.Color(0x000000),
-  edgeLabelBorder: new THREE.Color(0x000000),
   edgeNumberLabel: {
     background: { r: 128, g: 0, b: 0, a: 1.0 },
     border: { r: 0, g: 0, b: 0, a: 0.001 },
@@ -181,8 +181,8 @@ const Properties = {
 };
 
 const Materials = {
-  arc: new THREE.LineBasicMaterial({
-    color: Colors.angleLine,
+  angleArc: new THREE.LineBasicMaterial({
+    color: Colors.angleArc,
     linewidth: 2,
   }),
 
@@ -258,78 +258,38 @@ export class Measure extends THREE.Object3D {
   }
 
   addMarker(point, skipEdge = false) {
-    console.log(point, "in add marker");
+    // if (point.x != null) {
+    //   point = { position: point };
+    // } else if (point instanceof Array) {
+    //   point = { position: new THREE.Vector3(...point) };
+    // }
+    // this.points.push(point);
 
+    this.addPoint(point);
+
+    if (window.event.shiftKey || skipEdge) {
+      this.skipEdges.push(this.points.length - 2);
+    }
+
+    this.addNew(this.createSphere, "sphere", this.spheres);
+    this.addNew(this.createEdge.bind(this), "edge", this.edges);
+    this.addNew(this.createEdge.bind(this), "angleEdge", this.angleEdges);
+    this.addNew(this.createArc, "angleArc", this.angleArcs);
+    this.addNew(this.createLabel, "edgeLengthLabel", this.edgeLabels);
+    this.addNew(this.createLabel, "edgeNumberLabel", this.edgeNumberLabels);
+    this.addNew(this.createLabel, "angleLabel", this.angleLabels);
+    // this.updateSidesLength();
+    // this.sidesLength = [];
+    this.updateNorthAngles();
+  }
+
+  addPoint(point) {
     if (point.x != null) {
       point = { position: point };
     } else if (point instanceof Array) {
       point = { position: new THREE.Vector3(...point) };
     }
-    if (window.event.shiftKey || skipEdge)
-      this.skipEdges.push(this.points.length - 2);
     this.points.push(point);
-
-    {
-      // sphere
-      let sphere = new THREE.Mesh(this.sphereGeometry);
-      sphere.material.color = Colors.color;
-      sphere.name = "sphere";
-      this.add(sphere);
-      this.spheres.push(sphere);
-    }
-
-    //edge{} and angle edge
-    {
-      const edge = this.createEdge();
-      edge.name = "edge";
-      this.add(edge);
-      this.edges.push(edge);
-
-      const angleEdge = new THREE.Line(
-        edge.geometry.clone(),
-        edge.material.clone()
-      );
-      angleEdge.material.color = Colors.angleLine;
-      angleEdge.name = "angleEdge";
-      this.add(angleEdge);
-      this.angleEdges.push(angleEdge);
-    }
-
-    {
-      // angle arcs
-      const arcGeometry = new THREE.CircleGeometry(0, 328, 0, 0);
-      const arcMaterial = Materials.arc;
-      const angleArc = new THREE.Line(arcGeometry, arcMaterial);
-      angleArc.name = "angleArc";
-      angleArc.rotation.x = Math.PI / 2;
-      this.add(angleArc);
-      this.angleArcs.push(angleArc);
-    }
-
-    //edge labels
-    {
-      let edgeLabel = this.createLabel("edgeLengthLabel");
-      this.edgeLabels.push(edgeLabel);
-      this.add(edgeLabel);
-    }
-
-    // edge number label
-    {
-      let edgeNumberLabel = this.createLabel("edgeNumberLabel");
-      this.edgeNumberLabels.push(edgeNumberLabel);
-      this.add(edgeNumberLabel);
-    }
-
-    {
-      // angle labels
-      let angleLabel = this.createLabel("angleLabel");
-      this.angleLabels.push(angleLabel);
-      this.add(angleLabel);
-    }
-
-    // this.updateSidesLength();
-    // this.sidesLength = [];
-    this.updateNorthAngles();
   }
 
   // updateSidesLength() {
@@ -341,6 +301,45 @@ export class Measure extends THREE.Object3D {
   //     }
   //   }
   // }
+
+  addNew(fnToCreate, objectName, theList) {
+    const object = fnToCreate(objectName);
+    this.add(object);
+    theList.push(object);
+  }
+
+  createEdge(name, point = undefined, nextPoint = undefined, lineWidth = 2) {
+    const lineGeometry = new THREE.BufferGeometry();
+    const lineMaterial = new THREE.LineBasicMaterial({
+      color: Colors[name],
+      linewidth: lineWidth,
+    });
+    const edge = new THREE.Line(lineGeometry, lineMaterial);
+    edge.name = name;
+
+    const pointAtOrigin = new THREE.Vector3(0, 0, 0);
+    point = point || pointAtOrigin.clone();
+    nextPoint = nextPoint || pointAtOrigin.clone();
+    this.updateEdge(point, nextPoint, edge);
+    return edge;
+  }
+
+  createSphere(sphereType) {
+    const sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
+    const sphere = new THREE.Mesh(sphereGeometry);
+    sphere.material.color = Colors[sphereType];
+    sphere.name = sphereType;
+    return sphere;
+  }
+
+  createArc(arcType) {
+    const arcGeometry = new THREE.CircleGeometry(0, 328, 0, 0);
+    const arcMaterial = Materials[arcType];
+    const angleArc = new THREE.Line(arcGeometry, arcMaterial);
+    angleArc.name = arcType; //"angleArc";
+    angleArc.rotation.x = Math.PI / 2;
+    return angleArc;
+  }
 
   createLabel(labelType, visibility = false) {
     const label = new TextSprite();
@@ -693,26 +692,6 @@ export class Measure extends THREE.Object3D {
     return visibility;
   }
 
-  createEdge(
-    point = undefined,
-    nextPoint = undefined,
-    lineColor = Colors.roughEdge,
-    lineWidth = 2
-  ) {
-    const lineGeometry = new THREE.BufferGeometry();
-    const lineMaterial = new THREE.LineBasicMaterial({
-      color: lineColor,
-      linewidth: lineWidth,
-    });
-    const edge = new THREE.Line(lineGeometry, lineMaterial);
-
-    const pointAtOrigin = new THREE.Vector3(0, 0, 0);
-    point = point || pointAtOrigin.clone();
-    nextPoint = nextPoint || pointAtOrigin.clone();
-    this.updateEdge(point, nextPoint, edge);
-    return edge;
-  }
-
   updateEdge(point, nextPoint, edge) {
     const points = this.createPointsFromCurrentAndNextPoint(point, nextPoint);
     const pointPosition = point.position || point;
@@ -788,7 +767,7 @@ export class Measure extends THREE.Object3D {
 
         //floor edge
         {
-          const edge = this.createEdge(point, nextPoint, Colors.edge, 10);
+          const edge = this.createEdge("edgeFinal", point, nextPoint, 10);
           this.drawing.add(edge);
           edges.push(edge);
           // if(this.skipEdges.includes(i)) {edge.visible = false}
@@ -1201,7 +1180,7 @@ export class Measure extends THREE.Object3D {
             100,
             this.getAngleBetweenLines(point, previousPoint, nextPoint)
           );
-          const arcMaterial = Materials.arc;
+          const arcMaterial = Materials.angleArc;
           const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
 
           angleArc.rotation.x = Math.PI / 2;
