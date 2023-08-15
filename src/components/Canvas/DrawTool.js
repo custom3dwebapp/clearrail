@@ -1180,7 +1180,6 @@ export class Measure extends THREE.Object3D {
       (angle / 180) * Math.PI
     );
     newAxis.applyQuaternion(quaternion);
-
     newPoint.translateOnAxis(newAxis, length);
 
     return newPoint;
