@@ -948,19 +948,16 @@ export class Measure extends THREE.Object3D {
       ? cornerAnglesInfo.end
       : cornerAnglesInfo.start;
 
-    if (isSpigotInverted) {
-      label2.setText(`${panelPos.width * 12 - 20}`);
-      if (j !== panelsInfo.length - 1) {
-        label1.setText("21"); //if not last panel
-      } else {
-        //if last panel //depends on corner angle
-        label1.setText(`${this.spigotDistance(corner) / 2}`);
-      }
-    } else {
-      label1.setText(`${panelPos.width * 12 - 20}`);
-      if (j !== 0) label2.setText("21"); //if not first panel
-      else label2.setText(`${this.spigotDistance(corner) / 2}`); //if first panel - depends on corner angle
-    }
+    const beginSpigotDistance = `${this.spigotDistance(corner) / 2}`;
+    const secondSpigotDistance = `${panelPos.width * 12 - 20}`;
+    const firstSpigotDistance = "21";
+
+    const condition = isSpigotInverted ? j !== panelsInfo.length - 1 : j !== 0;
+    const firstLabel = isSpigotInverted ? label1 : label2;
+    const secondLabel = isSpigotInverted ? label2 : label1;
+
+    secondLabel.setText(secondSpigotDistance);
+    firstLabel.setText(condition ? firstSpigotDistance : beginSpigotDistance);
   }
 
   updateSpigotPosition(spigotMesh, panelPos, spigotLocation) {
