@@ -1077,25 +1077,11 @@ export class Measure extends THREE.Object3D {
   }
 
   createCornerAngleTemplate() {
-    const cornerAngles = {};
-    const lastIndex = this.points.length - 1;
-    for (let i = 0; i <= lastIndex - 1; i++) {
-      let { index, previousIndex } = this.findPointsAndIndices(i);
-
-      // previousIndex = index - 1 for all cases excpt
-      //previousIndex = lastIndex for index = 0
-      //we want even previous index of last index-1 to be prevIndex for index = 0- becuase we dont need the last point but last point to create angle
-      let prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
-
-      if (index === 0) {
-        cornerAngles[prevIndex] = { start: {}, end: {} };
-      }
-      //we dont need cornerAngle for lastIndex-1 cause it is created in line 861 for lastIndex-1
-      if (index !== lastIndex - 1) {
-        cornerAngles[index] = { start: {}, end: {} };
-      }
-    }
-    return cornerAngles;
+    const cornerAnglesArray = Array.from(
+      { length: this.points.length - 1 },
+      () => ({ start: {}, end: {} })
+    );
+    return Object.assign({}, cornerAnglesArray);
   }
 
   findPointInBetweenByPerc(pointA, pointB, percentage) {
