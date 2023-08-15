@@ -300,14 +300,19 @@ export class Measure extends THREE.Object3D {
     theList.push(object);
   }
 
-  createEdge(name, point = undefined, nextPoint = undefined, lineWidth = 2) {
+  createEdge(
+    edgeType,
+    point = undefined,
+    nextPoint = undefined,
+    lineWidth = 2
+  ) {
     const lineGeometry = new THREE.BufferGeometry();
     const lineMaterial = new THREE.LineBasicMaterial({
-      color: Colors[name],
+      color: Colors[edgeType],
       linewidth: lineWidth,
     });
     const edge = new THREE.Line(lineGeometry, lineMaterial);
-    edge.name = name;
+    edge.name = edgeType;
 
     const pointAtOrigin = new THREE.Vector3(0, 0, 0);
     point = point || pointAtOrigin.clone();
@@ -472,6 +477,28 @@ export class Measure extends THREE.Object3D {
     }
   }
 
+  findQuaterInchString(distance, inchNumber) {
+    let quaterNumber8 = Math.round((((distance % 1) * 12) % 1) * 8);
+    let quaterInchString;
+
+    if (quaterNumber8 === 0) {
+      quaterInchString = "";
+    } else if (quaterNumber8 % 2 === 1) {
+      quaterInchString = `-${quaterNumber8}/8`;
+    } else {
+      if (quaterNumber8 === 8) {
+        quaterInchString = "";
+        inchNumber += 1;
+      } else if (quaterNumber8 === 4) {
+        quaterInchString = "-1/2";
+      } else {
+        quaterInchString = `-${quaterNumber8 / 2}/4`;
+      }
+    }
+
+    return quaterInchString;
+  }
+
   createAngleArcGeometry(point, nextPoint) {
     return new THREE.CircleGeometry(
       2,
@@ -536,42 +563,46 @@ export class Measure extends THREE.Object3D {
         {
           let edgeLabel = this.edgeLabels[i];
 
-          let center = new THREE.Vector3().add(point.position);
-          center.add(nextPoint.position);
-          center = center.multiplyScalar(0.5);
+          let center = new THREE.Vector3()
+            .addVectors(point.position, nextPoint.position)
+            .multiplyScalar(0.5);
+
           let distance = point.position.distanceTo(nextPoint.position);
 
           edgeLabel.position.copy(center);
 
           let suffix = this.unit;
           let txtLength = distance;
-          let quaterInchString;
 
-          let quaterNumber8 = Math.round((((txtLength % 1) * 12) % 1) * 8);
-          let inchNumber = Math.floor((txtLength % 1) * 12);
+          let inchNumber = Math.floor((distance % 1) * 12);
 
-          if (quaterNumber8 === 0) {
-            quaterInchString = "";
-          } else if (quaterNumber8 % 2 === 1) {
-            quaterInchString = `-${quaterNumber8}/8`;
-          } else {
-            if (quaterNumber8 === 8) {
-              quaterInchString = "";
-              inchNumber += 1;
-            } else if (quaterNumber8 === 4) {
-              quaterInchString = "-1/2";
-            } else {
-              quaterInchString = `-${quaterNumber8 / 2}/4`;
-            }
-          }
+          let quaterInchString = this.findQuaterInchString(
+            distance,
+            inchNumber
+          );
+
+          // if (quaterNumber8 === 0) {
+          //   quaterInchString = "";
+          // } else if (quaterNumber8 % 2 === 1) {
+          //   quaterInchString = `-${quaterNumber8}/8`;
+          // } else {
+          //   if (quaterNumber8 === 8) {
+          //     quaterInchString = "";
+          //     inchNumber += 1;
+          //   } else if (quaterNumber8 === 4) {
+          //     quaterInchString = "-1/2";
+          //   } else {
+          //     quaterInchString = `-${quaterNumber8 / 2}/4`;
+          //   }
+          // }
 
           if (suffix === "ft") {
             edgeLabel.setText(
-              `${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`
+              `${Math.floor(distance)}' ${inchNumber}${quaterInchString}"`
             );
           } else {
             edgeLabel.setText(
-              `${inchNumber + Math.floor(txtLength) * 12}${quaterInchString}"`
+              `${inchNumber + Math.floor(distance) * 12}${quaterInchString}"`
             );
           }
 
@@ -589,8 +620,8 @@ export class Measure extends THREE.Object3D {
           }
 
           if (i < lastIndex - 1 && !this.skipEdges.includes(i))
-            this.sidesLength.push(txtLength);
-          this.sidesLengthSupport.push(txtLength);
+            this.sidesLength.push(distance);
+          this.sidesLengthSupport.push(distance);
         }
 
         //edge number labels
@@ -730,10 +761,36 @@ export class Measure extends THREE.Object3D {
   }
 
   createAllDimLines(point1, point2, point, nextPoint, material) {
+    point = point.position || point;
+    nextPoint = nextPoint.position || nextPoint;
     const dimLine = this.createDimLine(point1, point2, material);
     const dimSupportLine1 = this.createDimLine(point, point1, material);
     const dimSupportLine2 = this.createDimLine(nextPoint, point2, material);
     return { dimLine, dimSupportLine1, dimSupportLine2 };
+  }
+
+  isSpigotInverted(index) {
+    return index === 0 || this.skipEdges.includes(index - 1);
+  }
+
+  createSpigotDirectionArrow(point1, point2, index) {
+    let distance = point1.distanceTo(point2);
+
+    const isInverted = this.isSpigotInverted(index);
+    const arrowStartPoint = isInverted
+      ? point1.clone().sub(point2.clone())
+      : point2.clone().sub(point1.clone());
+    const arrowEndPoint = isInverted ? point2 : point1;
+
+    const arrow = new THREE.ArrowHelper(
+      arrowStartPoint,
+      arrowEndPoint,
+      distance,
+      Colors.arrow,
+      2,
+      0.5
+    );
+    return arrow;
   }
 
   updateFinalDrawing(distanceFromGP) {
@@ -766,103 +823,57 @@ export class Measure extends THREE.Object3D {
           const edge = this.createEdge("edgeFinal", point, nextPoint, 10);
           this.drawing.add(edge);
           edges.push(edge);
-          // if(this.skipEdges.includes(i)) {edge.visible = false}
           edge.visible = !this.skipEdges.includes(i);
         }
 
         //dimensionLine
-        //create dimension Lines
+        //create dimension Lines //spigot arrow, edge distance label
         {
           object1.position.copy(point.position.clone());
           object1.translateOnAxis(axisPerp, distanceFromGP >= 0 ? -1.5 : 1.5);
           object2.position.copy(nextPoint.position.clone());
           object2.translateOnAxis(axisPerp, distanceFromGP >= 0 ? -1.5 : 1.5);
 
-          const point1 = new THREE.Vector3(0, 0, 0);
-          point1.copy(object1.position);
-
-          const point2 = new THREE.Vector3(0, 0, 0);
-          point2.copy(object2.position);
-
-          const lineMaterial = Materials.dimensionLine;
+          const point1 = object1.position.clone();
+          const point2 = object2.position.clone();
+          const material = Materials.dimensionLine;
 
           const { dimLine, dimSupportLine1, dimSupportLine2 } =
-            this.createAllDimLines(
-              point1,
-              point2,
-              point.position,
-              nextPoint.position,
-              lineMaterial
-            );
-
+            this.createAllDimLines(point1, point2, point, nextPoint, material);
           this.drawing.add(dimLine, dimSupportLine1, dimSupportLine2);
 
           dimLine.visible = !this.skipEdges.includes(i);
           dimSupportLine1.visible = !this.skipEdges.includes(i);
           dimSupportLine2.visible = !this.skipEdges.includes(i);
 
-          let distance = point1.distanceTo(point2);
-          //arrows for spigot direction
-          const isSpigotInverted =
-            index === 0 || this.skipEdges.includes(index - 1);
-
-          const arrowStartPoint = isSpigotInverted
-            ? point1.clone().sub(point2.clone())
-            : point2.clone().sub(point1.clone());
-
-          const arrowEndPoint = isSpigotInverted ? point2 : point1;
-          const arrow = new THREE.ArrowHelper(
-            arrowStartPoint,
-            arrowEndPoint,
-            distance,
-            Colors.arrow,
-            2,
-            0.5
-          );
-
+          const arrow = this.createSpigotDirectionArrow(point1, point2, index);
           arrow.visible = !this.skipEdges.includes(i);
-          // arrow.children[0].scale.set(distance, distance, distance);
           dimLine.add(arrow);
 
           // dimension labels in ft and in
           {
+            let distance = point1.distanceTo(point2);
             //label in ft
             let edgeLabel = this.createLabel("edgeLengthLabelFinal");
             let edgeLabel2 = this.createLabel("edgeLengthLabelFinal");
 
-            let center = new THREE.Vector3().add(point1);
-            center.add(point2);
-            center = center.multiplyScalar(0.5);
+            let center = new THREE.Vector3()
+              .addVectors(point1, point2)
+              .multiplyScalar(0.5);
 
-            //
-            let txtLength = distance;
-            let quaterInchString;
+            let inchNumber = Math.floor((distance % 1) * 12);
+            let quaterInchString = this.findQuaterInchString(
+              distance,
+              inchNumber
+            );
 
-            let quaterNumber8 = Math.round((((txtLength % 1) * 12) % 1) * 8);
-            let inchNumber = Math.floor((txtLength % 1) * 12);
-
-            if (quaterNumber8 === 0) {
-              quaterInchString = "";
-            } else if (quaterNumber8 % 2 === 1) {
-              quaterInchString = `-${quaterNumber8}/8`;
-            } else {
-              if (quaterNumber8 === 8) {
-                quaterInchString = "";
-                inchNumber += 1;
-              } else if (quaterNumber8 === 4) {
-                quaterInchString = "-1/2";
-              } else {
-                quaterInchString = `-${quaterNumber8 / 2}/4`;
-              }
-            }
-            let suffix = this.unit;
             //label in in
             edgeLabel.position.copy(center.clone());
             edgeLabel.setText(
-              `${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`
+              `${Math.floor(distance) * 12 + inchNumber}${quaterInchString}"`
             );
 
-            // edgeLabel.setText(`${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`)
+            // edgeLabel.setText(`${Math.floor(distance)}' ${inchNumber}${quaterInchString}"`)
             this.drawing.add(edgeLabel);
             edgeLabel.visible = !this.skipEdges.includes(i);
 
@@ -874,9 +885,9 @@ export class Measure extends THREE.Object3D {
 
             edgeLabel2.position.copy(objectSupportforInLabel.position.clone());
             edgeLabel2.setText(
-              `${Math.floor(txtLength)}' ${inchNumber}${quaterInchString}"`
+              `${Math.floor(distance)}' ${inchNumber}${quaterInchString}"`
             );
-            // edgeLabel2.setText(`${Math.floor(txtLength) * 12 + inchNumber}${quaterInchString}"`)
+            // edgeLabel2.setText(`${Math.floor(distance) * 12 + inchNumber}${quaterInchString}"`)
             // this.drawing.add(edgeLabel2);
             edgeLabel2.visible = !this.skipEdges.includes(i);
           }
@@ -911,7 +922,7 @@ export class Measure extends THREE.Object3D {
           edgeLabel.visible = !this.skipEdges.includes(i);
         }
 
-        //finding corner angles details
+        //finding corner angles details// not adding new in drawing
         {
           const nextVector = new THREE.Vector3().subVectors(
             nextPoint.position,
