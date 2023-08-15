@@ -40,46 +40,6 @@ const SPIGOT_DISTANCES = {
     0: 22,
   },
 };
-// const CORNER_ANGLES_ADJUSTMENT = {
-//   sideLength: {
-//     outside: {
-//       0: 0,
-//       45: -2,
-//       90: -2,
-//       135: -0.75,
-//       180: 0,
-//     },
-//     inside: {
-//       0: 0,
-//       45: 2.25,
-//       90: 2.25,
-//       135: 1.375,
-//       180: 0,
-//     },
-//     none: {
-//       0: 0,
-//     },
-//   },
-//   startPoint: {
-//     outside: {
-//       0: 1,
-//       45: 3,
-//       90: 3,
-//       135: 1.75,
-//       180: 1,
-//     },
-//     inside: {
-//       0: 1,
-//       45: -1.25,
-//       90: -1.25,
-//       135: -0.375,
-//       180: 1,
-//     },
-//     none: {
-//       0: 1,
-//     },
-//   },
-// };
 
 const Colors = {
   angleEdge: new THREE.Color(0x06b6d4),
@@ -136,6 +96,18 @@ const Colors = {
 };
 
 const Properties = {
+  edgeFinal: {
+    ...Colors.edgeFinal,
+    lineWidth: 10,
+  },
+  edge: {
+    ...Colors.edge,
+    lineWidth: 2,
+  },
+  angleEdge: {
+    ...Colors.angleEdge,
+    lineWidth: 2,
+  },
   angleLabel: {
     ...Colors.angleLabel,
     scale: 8,
@@ -211,19 +183,11 @@ const Materials = {
   }),
 };
 
-function hexToRGB(hex, alpha = 1) {
-  const r = (hex >> 16) & 255;
-  const g = (hex >> 8) & 255;
-  const b = hex & 255;
-  return { r: r, g: g, b: b, a: alpha };
-}
-
 export class Measure extends THREE.Object3D {
   constructior() {}
 
   init(scene, unit = "ft") {
     this.name = "measure";
-    this.sphereGeometry = new THREE.SphereGeometry(0.3, 10, 10);
 
     this.spheres = [];
     this.edges = [];
@@ -246,7 +210,6 @@ export class Measure extends THREE.Object3D {
     this.drawing = new THREE.Object3D();
     this.drawing.visible = false;
     this.add(this.drawing);
-
     this.unit = unit;
 
     this.scene.add(this);
@@ -300,16 +263,11 @@ export class Measure extends THREE.Object3D {
     theList.push(object);
   }
 
-  createEdge(
-    edgeType,
-    point = undefined,
-    nextPoint = undefined,
-    lineWidth = 2
-  ) {
+  createEdge(edgeType, point = undefined, nextPoint = undefined) {
     const lineGeometry = new THREE.BufferGeometry();
     const lineMaterial = new THREE.LineBasicMaterial({
       color: Colors[edgeType],
-      linewidth: lineWidth,
+      linewidth: Properties[edgeType].lineWidth,
     });
     const edge = new THREE.Line(lineGeometry, lineMaterial);
     edge.name = edgeType;
@@ -550,6 +508,53 @@ export class Measure extends THREE.Object3D {
     const edgeLabelText = this.findEdgeLabelText(distance, unit);
     edgeLabel.setText(edgeLabelText);
   }
+  updateLabelPosNText(point, nextPoint, label, unit, index = -1) {
+    //  this.updateEdgeNumberText(i, edgeNumber);
+    this.updateLabelPositionToCenter(point, nextPoint, label);
+    if (index !== -1) {
+      this.updateEdgeNumberText(index, label);
+    } else {
+      this.updateDistanceText(point, nextPoint, label, unit);
+    }
+  }
+
+  updateAngleLabelPosNText(point, nextPoint, previousPoint, angleLabel) {
+    this.updateAngleLabelPos(point, nextPoint, previousPoint, angleLabel);
+    this.updateAngleLabelText(point, nextPoint, angleLabel);
+  }
+
+  updateAngleLabelPos(point, nextPoint, previousPoint, angleLabel) {
+    point = point.position || point;
+    nextPoint = nextPoint.position || nextPoint;
+    previousPoint = previousPoint.position || previousPoint;
+
+    let dir = nextPoint.clone().sub(previousPoint);
+    dir.multiplyScalar(0.5);
+    dir = previousPoint.clone().add(dir).sub(point).normalize();
+
+    let dist = Math.min(
+      this.distance(previousPoint, point),
+      this.distance(point, nextPoint)
+    );
+    dist = dist / 9;
+
+    let labelPos = point.clone().add(dir.multiplyScalar(dist));
+    angleLabel.position.copy(labelPos);
+  }
+
+  inDegree(angle) {
+    return (angle * 180) / Math.PI;
+  }
+
+  inRadian(angle) {
+    return (angle * Math.PI) / 180;
+  }
+
+  updateAngleLabelText(point, nextPoint, angleLabel) {
+    const angle = this.findAngleFromNorth(point, nextPoint);
+    const msg = this.inDegree(angle).toFixed(1) + "°";
+    angleLabel.setText(msg);
+  }
 
   update() {
     if (this.points.length === 0) {
@@ -576,35 +581,8 @@ export class Measure extends THREE.Object3D {
       sphere.position.copy(point.position);
 
       if (i < lastIndex) {
-        const { axisPerp } = this.findAxesPerpAndAlign(point, nextPoint);
-
-        // edges
+        //update sides length for to be seen in the forms and storing in the array
         {
-          let edge = this.edges[index];
-          this.updateEdge(point, nextPoint, edge);
-          edge.visible = this.findVisibility(index, lastIndex);
-        }
-
-        //angle support line from north
-        {
-          let angleEdge = this.angleEdges[index];
-          this.updateEdge(point, new THREE.Vector3(0, 0, -5), angleEdge, false);
-          angleEdge.visible = this.findVisibility(index, lastIndex);
-        }
-        //angle arcs
-        {
-          let angleArc = this.angleArcs[index];
-          this.updateAngleArc(point, nextPoint, angleArc);
-          angleArc.visible = this.findVisibility(index, lastIndex);
-        }
-
-        // edge labels
-        {
-          let edgeLabel = this.edgeLabels[i];
-          this.updateLabelPositionToCenter(point, nextPoint, edgeLabel);
-          this.updateDistanceText(point, nextPoint, edgeLabel, this.unit);
-          edgeLabel.visible = this.findVisibility(index, lastIndex);
-
           let distance = this.distance(point, nextPoint);
           if (i < lastIndex - 1 && !this.skipEdges.includes(i)) {
             this.sidesLength.push(distance);
@@ -612,53 +590,55 @@ export class Measure extends THREE.Object3D {
           this.sidesLengthSupport.push(distance);
         }
 
+        // edges
+        {
+          let edge = this.edges[index];
+          this.updateEdge(point, nextPoint, edge);
+          this.updateVisibility(index, lastIndex, edge);
+        }
+
+        //angle support line from north
+        {
+          let angleEdge = this.angleEdges[index];
+          this.updateEdge(point, new THREE.Vector3(0, 0, -5), angleEdge, false);
+          this.updateVisibility(index, lastIndex, angleEdge);
+        }
+
+        //angle arcs
+        {
+          let angleArc = this.angleArcs[index];
+          this.updateAngleArc(point, nextPoint, angleArc);
+          this.updateVisibility(index, lastIndex, angleArc);
+        }
+
+        // edge labels
+        {
+          let edgeLabel = this.edgeLabels[i];
+          this.updateLabelPosNText(point, nextPoint, edgeLabel, this.unit);
+          this.updateVisibility(index, lastIndex, edgeLabel);
+        }
+
         //edge number labels
         {
-          let edgeNumberLabel = this.edgeNumberLabels[i];
-          this.updateLabelPositionToCenter(point, nextPoint, edgeNumberLabel);
+          let edgeNumber = this.edgeNumberLabels[i];
+          this.updateLabelPosNText(point, nextPoint, edgeNumber, "", i);
+          this.updateVisibility(index, lastIndex, edgeNumber);
 
-          edgeNumberLabel.translateOnAxis(axisPerp, 5);
-          this.updateEdgeNumberText(i, edgeNumberLabel);
-
-          edgeNumberLabel.visible = this.findVisibility(index, lastIndex);
+          const { axisPerp } = this.findAxesPerpAndAlign(point, nextPoint);
+          edgeNumber.translateOnAxis(axisPerp, 5);
         }
 
         // angle labels
         {
           let angleLabel = this.angleLabels[i];
-          let angle = this.findAngleFromNorth(point, nextPoint);
-
-          let dir = nextPoint.position.clone().sub(previousPoint.position);
-          dir.multiplyScalar(0.5);
-          dir = previousPoint.position
-            .clone()
-            .add(dir)
-            .sub(point.position)
-            .normalize();
-
-          let dist = Math.min(
-            this.distance(previousPoint, point),
-            this.distance(point, nextPoint)
+          angleLabel.visible = this.points.length >= 3;
+          this.updateAngleLabelPosNText(
+            point,
+            nextPoint,
+            previousPoint,
+            angleLabel
           );
-          dist = dist / 9;
-
-          let labelPos = point.position.clone().add(dir.multiplyScalar(dist));
-          angleLabel.position.copy(labelPos);
-
-          let msg = (angle * (180.0 / Math.PI)).toFixed(1) + "°";
-          angleLabel.setText(msg);
-
-          angleLabel.visible =
-            this.showAngles &&
-            index < lastIndex &&
-            this.points.length >= 3 &&
-            angle > 0;
-          if (i === lastIndex - 1) {
-            angleLabel.visible = !window.event.shiftKey;
-          }
-          if (this.skipEdges.includes(i)) {
-            angleLabel.visible = false;
-          }
+          this.updateVisibility(index, lastIndex, angleLabel);
         }
       }
     }
@@ -688,15 +668,15 @@ export class Measure extends THREE.Object3D {
     return points;
   }
 
-  findVisibility(index, lastIndex) {
-    let visibility = index < lastIndex;
+  updateVisibility(index, lastIndex, object) {
+    let visibility = object.visibility;
     if (index === lastIndex - 1) {
       visibility = !window.event.shiftKey;
     }
     if (this.skipEdges.includes(index)) {
       visibility = false;
     }
-    return visibility;
+    object.visible = visibility;
   }
 
   updateEdge(point, nextPoint, edge, isNextPoint = true) {
@@ -797,30 +777,53 @@ export class Measure extends THREE.Object3D {
     return { point1, point2 };
   }
 
+  addDimLinesNSpigotArrow(i, point, nextPoint, point1, point2) {
+    const material = Materials.dimensionLine;
+
+    const { dimLine, dimSupportLine1, dimSupportLine2 } =
+      this.createAllDimLines(point1, point2, point, nextPoint, material);
+
+    dimLine.visible = !this.skipEdges.includes(i);
+    dimSupportLine1.visible = !this.skipEdges.includes(i);
+    dimSupportLine2.visible = !this.skipEdges.includes(i);
+    this.drawing.add(dimLine, dimSupportLine1, dimSupportLine2);
+
+    const arrow = this.createSpigotDirectionArrow(point1, point2, i);
+    arrow.visible = !this.skipEdges.includes(i);
+    dimLine.add(arrow);
+  }
+
+  addLabelInFtFinal() {
+    // label in ft
+    // let edgeLabel2 = this.createLabel("edgeLengthLabelFinal");
+    // let objectSupportforInLabel = new THREE.Object3D();
+    // objectSupportforInLabel.position.copy(center.clone());
+    // objectSupportforInLabel.translateOnAxis(axisPerp, -8);
+    // edgeLabel2.position.copy(objectSupportforInLabel.position);
+    // let edgeLabelTextFt = this.findEdgeLabelText(distance, "in");
+    // edgeLabel2.setText(edgeLabelTextFt);
+    // edgeLabel2.visible = !this.skipEdges.includes(i);
+    // this.drawing.add(edgeLabel2);
+  }
+
   updateFinalDrawing(distanceFromGlassPanel) {
-    if (this.points.length === 0) {
-      return;
-    } else if (this.points.length === 1) {
-      return;
-    }
-    // console.log(this.points, this.skipEdges, this.unit)
+    if (this.points.length === 0 || this.points.length === 1) return;
+
     this.sidesLengthforQuote = [];
     let lastIndex = this.points.length - 1;
     this.drawing.visible = true;
     this.drawing.children.forEach((child) => this.drawing.remove(child));
 
-    const edges = [];
-    const cornerAngles = {};
+    const cornerAngles = this.createCornerAngleTemplate();
 
     for (let i = 0; i <= lastIndex - 1; i++) {
-      let { index, previousIndex, point, nextPoint, previousPoint } =
+      let { index, point, previousIndex, nextPoint, previousPoint } =
         this.findPointsAndIndices(i);
 
       //floor edge
       {
-        const edge = this.createEdge("edgeFinal", point, nextPoint, 10);
+        const edge = this.createEdge("edgeFinal", point, nextPoint);
         this.drawing.add(edge);
-        edges.push(edge);
         edge.visible = !this.skipEdges.includes(i);
       }
 
@@ -828,57 +831,28 @@ export class Measure extends THREE.Object3D {
       //create dimension Lines //spigot arrow, edge distance label
       {
         const distanceOffset = distanceFromGlassPanel >= 0 ? -1.5 : 1.5;
-
         const { point1, point2 } = this.findEndPoints(
           point,
           nextPoint,
           distanceOffset
         );
-        const material = Materials.dimensionLine;
+        this.addDimLinesNSpigotArrow(i, point, nextPoint, point1, point2);
 
-        const { dimLine, dimSupportLine1, dimSupportLine2 } =
-          this.createAllDimLines(point1, point2, point, nextPoint, material);
-        this.drawing.add(dimLine, dimSupportLine1, dimSupportLine2);
-
-        dimLine.visible = !this.skipEdges.includes(i);
-        dimSupportLine1.visible = !this.skipEdges.includes(i);
-        dimSupportLine2.visible = !this.skipEdges.includes(i);
-
-        const arrow = this.createSpigotDirectionArrow(point1, point2, index);
-        arrow.visible = !this.skipEdges.includes(i);
-        dimLine.add(arrow);
-
-        // dimension labels in ft and in
+        // dimension labels in
         {
-          let edgeLabel = this.createLabel("edgeLengthLabelFinal");
-          this.updateLabelPositionToCenter(point1, point2, edgeLabel);
-
-          //label in in
-          this.updateDistanceText(point, nextPoint, edgeLabel, "in");
+          const edgeLabel = this.createLabel("edgeLengthLabelFinal");
+          this.updateLabelPosNText(point1, point2, edgeLabel, "in");
           edgeLabel.visible = !this.skipEdges.includes(i);
           this.drawing.add(edgeLabel);
-
-          // label in ft
-          // let edgeLabel2 = this.createLabel("edgeLengthLabelFinal");
-          // let objectSupportforInLabel = new THREE.Object3D();
-          // objectSupportforInLabel.position.copy(center.clone());
-          // objectSupportforInLabel.translateOnAxis(axisPerp, -8);
-          // edgeLabel2.position.copy(objectSupportforInLabel.position);
-
-          // let edgeLabelTextFt = this.findEdgeLabelText(distance, "in");
-          // edgeLabel2.setText(edgeLabelTextFt);
-          // edgeLabel2.visible = !this.skipEdges.includes(i);
-          // this.drawing.add(edgeLabel2);
+          // this.addLabelInFtFinal();
         }
       }
 
       //create edge number labels
       {
+        const edgeLabel = this.createLabel("edgeNumberLabelFinal");
         const { point1, point2 } = this.findEndPoints(point, nextPoint, 5);
-
-        let edgeLabel = this.createLabel("edgeNumberLabelFinal");
-        this.updateLabelPositionToCenter(point1, point2, edgeLabel);
-        this.updateEdgeNumberText(i, edgeLabel);
+        this.updateLabelPosNText(point1, point2, edgeLabel, "", i);
         this.drawing.add(edgeLabel);
         edgeLabel.visible = !this.skipEdges.includes(i);
       }
@@ -900,18 +874,6 @@ export class Measure extends THREE.Object3D {
           (previousVectorfromNextVector.angleTo(previousVector) * 180) /
           Math.PI;
 
-        // previousIndex = index - 1 for all cases excpt
-        //previousIndex = lastIndex for index = 0
-        //we want even previous index of last index-1 to be prevIndex for index = 0- becuase we dont need the last point but last point to create angle
-        let prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
-
-        if (index === 0) {
-          cornerAngles[prevIndex] = { start: {}, end: {} };
-        }
-        //we dont need cornerAngle for lastIndex-1 cause it is created in line 861 for lastIndex-1
-        if (index !== lastIndex - 1) {
-          cornerAngles[index] = { start: {}, end: {} };
-        }
         //first this.skipEdges.includes(index) is to take care of last point of edge before skipped point
         //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
         cornerAngles[index].start.angle =
@@ -931,24 +893,19 @@ export class Measure extends THREE.Object3D {
             ? "inside"
             : "outside";
 
+        const prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
         cornerAngles[prevIndex].end = cornerAngles[index].start;
       }
 
       //make previous drawings made with update() invisible
-      //original sphere invisible
-      this.spheres[index].visible = false;
-      // edges
-      this.edges[index].visible = false;
-      //angle support line from north
-      this.angleEdges[index].visible = false;
-      //angle arcs
-      this.angleArcs[index].visible = false;
-      // edge labels
-      this.edgeLabels[i].visible = false;
-      //edge number labels
-      this.edgeNumberLabels[i].visible = false;
-      // angle labels
-      this.angleLabels[i].visible = false;
+
+      this.spheres[i].visible = false; //original sphere invisible
+      this.edges[i].visible = false; // edges
+      this.angleEdges[i].visible = false; //angle support line from north
+      this.angleArcs[i].visible = false; //angle arcs
+      this.edgeLabels[i].visible = false; // edge labels
+      this.edgeNumberLabels[i].visible = false; //edge number labels
+      this.angleLabels[i].visible = false; // angle labels
     }
 
     // creating updated glass panels and angles arc
@@ -1182,6 +1139,28 @@ export class Measure extends THREE.Object3D {
         // }
       }
     }
+  }
+
+  createCornerAngleTemplate() {
+    const cornerAngles = {};
+    const lastIndex = this.points.length - 1;
+    for (let i = 0; i <= lastIndex - 1; i++) {
+      let { index, previousIndex } = this.findPointsAndIndices(i);
+
+      // previousIndex = index - 1 for all cases excpt
+      //previousIndex = lastIndex for index = 0
+      //we want even previous index of last index-1 to be prevIndex for index = 0- becuase we dont need the last point but last point to create angle
+      let prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
+
+      if (index === 0) {
+        cornerAngles[prevIndex] = { start: {}, end: {} };
+      }
+      //we dont need cornerAngle for lastIndex-1 cause it is created in line 861 for lastIndex-1
+      if (index !== lastIndex - 1) {
+        cornerAngles[index] = { start: {}, end: {} };
+      }
+    }
+    return cornerAngles;
   }
 
   findPointInBetweenByPerc(pointA, pointB, percentage) {
