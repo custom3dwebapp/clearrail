@@ -258,19 +258,11 @@ export class Measure extends THREE.Object3D {
   }
 
   addMarker(point, skipEdge = false) {
-    // if (point.x != null) {
-    //   point = { position: point };
-    // } else if (point instanceof Array) {
-    //   point = { position: new THREE.Vector3(...point) };
-    // }
-    // this.points.push(point);
-
-    this.addPoint(point);
-
     if (window.event.shiftKey || skipEdge) {
       this.skipEdges.push(this.points.length - 2);
     }
 
+    this.addPoint(point);
     this.addNew(this.createSphere, "sphere", this.spheres);
     this.addNew(this.createEdge.bind(this), "edge", this.edges);
     this.addNew(this.createEdge.bind(this), "angleEdge", this.angleEdges);
@@ -381,7 +373,7 @@ export class Measure extends THREE.Object3D {
       let snapAngle = SNAP_ANGLE_RADIAN;
       let snapInch = SNAP_DISTANCE;
       let previousPoint = this.points[index - 1];
-      let angle = this.getAngleFromNorth(previousPoint, point);
+      let angle = this.findAngleFromNorth(previousPoint, point);
       let snappedAngle = Math.round(angle / snapAngle) * snapAngle;
       let axisAlongToMove = new THREE.Vector3(0, 0, -1);
       axisAlongToMove.applyAxisAngle(new THREE.Vector3(0, 1, 0), -snappedAngle);
@@ -433,7 +425,7 @@ export class Measure extends THREE.Object3D {
     theList.splice(index, 1);
   }
 
-  getAngleFromNorth(cornerPoint, point2) {
+  findAngleFromNorth(cornerPoint, point2) {
     //point, next
     //point, prev, next
     let zNeg = new THREE.Vector3(0, 0, -1);
@@ -459,7 +451,7 @@ export class Measure extends THREE.Object3D {
     }
   }
 
-  getAngleBetweenLines(cornerPoint, point1, point2) {
+  findAngleBetweenLines(cornerPoint, point1, point2) {
     //point, prev, next
 
     let v1 = new THREE.Vector3().subVectors(
@@ -478,6 +470,15 @@ export class Measure extends THREE.Object3D {
     } else {
       return v1.angleTo(v2);
     }
+  }
+
+  createAngleArcGeometry(point, nextPoint) {
+    return new THREE.CircleGeometry(
+      2,
+      328,
+      -Math.PI / 2,
+      this.findAngleFromNorth(point, nextPoint)
+    );
   }
 
   update() {
@@ -517,26 +518,14 @@ export class Measure extends THREE.Object3D {
         //angle support line from north
         {
           let angleEdge = this.angleEdges[index];
-          this.updateEdge(
-            new THREE.Vector3(0, 0, 0),
-            new THREE.Vector3(0, 0, -5),
-            angleEdge
-          );
-          angleEdge.position.copy(point.position);
+          this.updateEdge(point, new THREE.Vector3(0, 0, -5), angleEdge, false);
           angleEdge.visible = this.findVisibility(index, lastIndex);
         }
         //angle arcs
         {
           let angleArc = this.angleArcs[index];
           angleArc.position.copy(point.position);
-
-          let geometry = new THREE.CircleGeometry(
-            2,
-            328,
-            -Math.PI / 2,
-            this.getAngleFromNorth(point, nextPoint)
-          );
-          angleArc.geometry = geometry;
+          angleArc.geometry = this.createAngleArcGeometry(point, nextPoint);
           angleArc.geometry.verticesNeedUpdate = true;
           angleArc.geometry.computeBoundingSphere();
 
@@ -634,7 +623,7 @@ export class Measure extends THREE.Object3D {
         // angle labels
         {
           let angleLabel = this.angleLabels[i];
-          let angle = this.getAngleFromNorth(point, nextPoint);
+          let angle = this.findAngleFromNorth(point, nextPoint);
 
           let dir = nextPoint.position.clone().sub(previousPoint.position);
           dir.multiplyScalar(0.5);
@@ -672,12 +661,14 @@ export class Measure extends THREE.Object3D {
     }
   }
 
-  createPointsFromCurrentAndNextPoint(point, nextPoint) {
+  createPointsFromCurrentAndNextPoint(point, nextPoint, isNextPoint) {
     const points = [];
     points.push(new THREE.Vector3(0, 0, 0));
     const pointPosition = point.position || point;
     const nextPointPosition = nextPoint.position || nextPoint;
-    points.push(nextPointPosition.clone().sub(pointPosition));
+    isNextPoint
+      ? points.push(nextPointPosition.clone().sub(pointPosition))
+      : points.push(nextPointPosition);
     return points;
   }
 
@@ -692,8 +683,13 @@ export class Measure extends THREE.Object3D {
     return visibility;
   }
 
-  updateEdge(point, nextPoint, edge) {
-    const points = this.createPointsFromCurrentAndNextPoint(point, nextPoint);
+  updateEdge(point, nextPoint, edge, isNextPoint = true) {
+    const points = this.createPointsFromCurrentAndNextPoint(
+      point,
+      nextPoint,
+      isNextPoint
+    );
+
     const pointPosition = point.position || point;
     edge.position.copy(pointPosition);
     edge.geometry.setFromPoints(points);
@@ -1166,8 +1162,8 @@ export class Measure extends THREE.Object3D {
         if (index > 0) {
           const cornerAnglesInfo = cornerAngles[i].start;
 
-          const northAngleNext = this.getAngleFromNorth(point, nextPoint);
-          const northAnglePrevious = this.getAngleFromNorth(
+          const northAngleNext = this.findAngleFromNorth(point, nextPoint);
+          const northAnglePrevious = this.findAngleFromNorth(
             point,
             previousPoint
           );
@@ -1178,7 +1174,7 @@ export class Measure extends THREE.Object3D {
             0.025,
             12,
             100,
-            this.getAngleBetweenLines(point, previousPoint, nextPoint)
+            this.findAngleBetweenLines(point, previousPoint, nextPoint)
           );
           const arcMaterial = Materials.angleArc;
           const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
@@ -1226,7 +1222,7 @@ export class Measure extends THREE.Object3D {
     }
   }
 
-  getPointInBetweenByPerc(pointA, pointB, percentage) {
+  findPointInBetweenByPerc(pointA, pointB, percentage) {
     var dir = pointB.clone().sub(pointA);
     var len = dir.length();
     dir = dir.normalize().multiplyScalar(len * percentage);
@@ -1317,14 +1313,14 @@ export class Measure extends THREE.Object3D {
       const point = points[points.length - 1]; //previous point
       const length = updatedSidesLength[i];
       const angle = updatedNorthAngles[i];
-      const newPoint = this.getNewPoint(point, length, angle);
+      const newPoint = this.findNewPoint(point, length, angle);
       points.push(newPoint);
     }
     this.points = points;
     this.update();
   }
 
-  getNewPoint(point, length, angle) {
+  findNewPoint(point, length, angle) {
     const newPoint = new THREE.Object3D();
     newPoint.position.set(point.position.x, point.position.y, point.position.z);
 
@@ -1341,7 +1337,7 @@ export class Measure extends THREE.Object3D {
     return newPoint;
   }
 
-  getOffestForPanel() {
+  findOffestForPanel() {
     //when outside corner
     /*
     when it is outside corner thwn we need 2in extra gap on that corner
