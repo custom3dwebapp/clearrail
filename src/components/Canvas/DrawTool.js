@@ -806,6 +806,10 @@ export class Measure extends THREE.Object3D {
     // this.drawing.add(edgeLabel2);
   }
 
+  snapAngle(angle, snapAngle) {
+    return Math.round(angle / snapAngle) * snapAngle;
+  }
+
   updateFinalDrawing(distanceFromGlassPanel) {
     if (this.points.length === 0 || this.points.length === 1) return;
 
@@ -817,7 +821,7 @@ export class Measure extends THREE.Object3D {
     const cornerAngles = this.createCornerAngleTemplate();
 
     for (let i = 0; i <= lastIndex - 1; i++) {
-      let { index, point, previousIndex, nextPoint, previousPoint } =
+      let { index, point, previousIndex, nextPoint } =
         this.findPointsAndIndices(i);
 
       //floor edge
@@ -859,40 +863,7 @@ export class Measure extends THREE.Object3D {
 
       //finding corner angles details// not adding new in drawing
       {
-        const nextVector = this.subVectors(nextPoint, point);
-        const previousVector = this.subVectors(previousPoint, point);
-
-        //angle diff is inside or outside corner angle
-        const angleDiff = nextVector.angleTo(previousVector);
-
-        //this vector eventually helps us find if the corner is inside or outside
-        const previousVectorfromNextVector = nextVector
-          .clone()
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), angleDiff);
-        //this tells us if the corner is inside or outside
-        const alignedAngle =
-          (previousVectorfromNextVector.angleTo(previousVector) * 180) /
-          Math.PI;
-
-        //first this.skipEdges.includes(index) is to take care of last point of edge before skipped point
-        //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
-        cornerAngles[index].start.angle =
-          index === 0 ||
-          this.skipEdges.includes(index) ||
-          this.skipEdges.includes(index - 1)
-            ? 0
-            : Math.round((angleDiff * 180) / Math.PI / SNAP_ANGLE_DEGREE) *
-              SNAP_ANGLE_DEGREE;
-
-        cornerAngles[index].start.type =
-          index === 0 ||
-          this.skipEdges.includes(index) ||
-          this.skipEdges.includes(index - 1)
-            ? "none"
-            : alignedAngle === 0
-            ? "inside"
-            : "outside";
-
+        cornerAngles[index].start = this.findStartAngleNType(index);
         const prevIndex = index === 0 ? previousIndex - 1 : previousIndex;
         cornerAngles[prevIndex].end = cornerAngles[index].start;
       }
@@ -1139,6 +1110,40 @@ export class Measure extends THREE.Object3D {
         // }
       }
     }
+  }
+
+  findStartAngleNType(index) {
+    let { point, nextPoint, previousPoint } = this.findPointsAndIndices(index);
+
+    const isCornerOfSpan =
+      index === 0 ||
+      this.skipEdges.includes(index - 1) ||
+      this.skipEdges.includes(index);
+
+    const nextVector = this.subVectors(nextPoint, point);
+    const previousVector = this.subVectors(previousPoint, point);
+
+    //angle diff is inside or outside corner angle
+    const angleDiff = this.inDegree(nextVector.angleTo(previousVector));
+    //first this.skipEdges.includes(index) is to take care of last point of edge before skipped point
+    //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
+    const startAngle = isCornerOfSpan
+      ? 0
+      : this.snapAngle(angleDiff, SNAP_ANGLE_DEGREE);
+
+    const previousVectorfromNextVector = nextVector
+      .clone()
+      .applyAxisAngle(new THREE.Vector3(0, 1, 0), angleDiff);
+    //this tells us if the corner is inside or outside
+    const alignedAngle =
+      (previousVectorfromNextVector.angleTo(previousVector) * 180) / Math.PI;
+
+    const startAngleType = isCornerOfSpan
+      ? "none"
+      : alignedAngle === 0
+      ? "inside"
+      : "outside";
+    return { angle: startAngle, type: startAngleType };
   }
 
   createCornerAngleTemplate() {
