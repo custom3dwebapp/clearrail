@@ -882,24 +882,21 @@ export class Measure extends THREE.Object3D {
     // creating updated glass panels and angles arc
     for (let i = 0; i < lastIndex; i++) {
       const { index, point, nextPoint } = this.findPointsAndIndices(i);
-
-      //create glass panels
-      const sideLengthFt = this.distance(point, nextPoint); //always in ft
-
-      const sideLengthinInches = this.snapParam(
-        sideLengthFt * 12,
-        SNAP_DISTANCE_IN
-      ); //snapped to 1/8th inch
       const cornerAnglesInfo = cornerAngles[i];
 
+      //create glass panels
+      const sideLengthIn = this.distance(point, nextPoint) * 12; //always in ft
+      //snapped to 1/8th inch
+      const sideLengthinInches = this.snapParam(sideLengthIn, SNAP_DISTANCE_IN);
       const adjustedSideLength =
         sideLengthinInches + this.cornerSideLengthAdjustment(cornerAnglesInfo);
 
-      if (!this.skipEdges.includes(index))
+      if (!this.skipEdges.includes(index)) {
         this.sidesLengthforQuote.push([
           sideLengthinInches,
           adjustedSideLength.toFixed(1),
         ]);
+      }
 
       const panelsInfo = this.calculatePanelPositions(
         adjustedSideLength,
@@ -907,12 +904,11 @@ export class Measure extends THREE.Object3D {
       );
 
       for (let j = 0; j < panelsInfo.length; j++) {
-        const panelPos = panelsInfo[j];
         const panel = new THREE.Mesh();
+        panel.visible = !this.skipEdges.includes(index);
         this.drawing.add(panel);
 
-        panel.visible = !this.skipEdges.includes(index);
-
+        const panelPos = panelsInfo[j];
         //glass panel geometry and material and position
         this.updatePanelGeometryNMaterial(panel, panelPos, index);
         this.updatePanelPosition(panel, i, panelPos, distanceFromGlassPanel);
@@ -929,36 +925,41 @@ export class Measure extends THREE.Object3D {
           panel.add(spigotMeshFirst, spigotMeshLast);
 
           //spigot labels (positions)
-          const spigotLabelFirst = this.createLabel("spigotLabel", true);
-          const spigotLabelSecond = this.createLabel("spigotLabel", true);
-          const isSpigotInverted =
-            index === 0 || this.skipEdges.includes(index - 1);
+          const label1 = this.createLabel("spigotLabel", true);
+          label1.translateZ(-0.5);
+          spigotMeshFirst.add(label1);
 
-          if (isSpigotInverted) {
-            if (j !== panelsInfo.length - 1)
-              spigotLabelFirst.setText("21"); //if not last panel
-            else
-              spigotLabelFirst.setText(
-                `${this.spigotDistance(cornerAnglesInfo.end) / 2}`
-              ); //if last panel //depends on corner angle
+          const label2 = this.createLabel("spigotLabel", true);
+          label2.translateZ(-0.5);
+          spigotMeshLast.add(label2);
 
-            spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
-          } else {
-            spigotLabelFirst.setText(`${panelPos.width * 12 - 20}`);
-
-            if (j !== 0) spigotLabelSecond.setText("21"); //if not first panel
-            else
-              spigotLabelSecond.setText(
-                `${this.spigotDistance(cornerAnglesInfo.start) / 2}`
-              ); //if first panel - depends on corner angle
-          }
-
-          spigotLabelFirst.translateZ(-0.5);
-          spigotMeshFirst.add(spigotLabelFirst);
-          spigotLabelSecond.translateZ(-0.5);
-          spigotMeshLast.add(spigotLabelSecond);
+          const data = { i, j, label1, label2 };
+          this.updateSpigotLabel(data, panelsInfo, cornerAnglesInfo);
         }
       }
+    }
+  }
+
+  updateSpigotLabel(data, panelsInfo, cornerAnglesInfo) {
+    const { i, j, label1, label2 } = data;
+    const panelPos = panelsInfo[j];
+    const isSpigotInverted = i === 0 || this.skipEdges.includes(i - 1);
+    const corner = isSpigotInverted
+      ? cornerAnglesInfo.end
+      : cornerAnglesInfo.start;
+
+    if (isSpigotInverted) {
+      label2.setText(`${panelPos.width * 12 - 20}`);
+      if (j !== panelsInfo.length - 1) {
+        label1.setText("21"); //if not last panel
+      } else {
+        //if last panel //depends on corner angle
+        label1.setText(`${this.spigotDistance(corner) / 2}`);
+      }
+    } else {
+      label1.setText(`${panelPos.width * 12 - 20}`);
+      if (j !== 0) label2.setText("21"); //if not first panel
+      else label2.setText(`${this.spigotDistance(corner) / 2}`); //if first panel - depends on corner angle
     }
   }
 
