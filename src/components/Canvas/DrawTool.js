@@ -5,7 +5,7 @@ import glassCalculator from "../../utils/glassCalculator";
 
 const PANEL_HEIGHT = 42 / 12; //ft //42in or 36 in
 const SPIGOT_LENGTH = 1; //ft
-const SNAP_DISTANCE = 1 / 8; //ft
+const SNAP_DISTANCE_IN = 1 / 8; //in
 const SNAP_ANGLE_RADIAN = Math.PI / 8;
 const SNAP_ANGLE_DEGREE = 22.5;
 //if the deck if less than 6' off the ground then customers can use 36" panels"
@@ -339,7 +339,7 @@ export class Measure extends THREE.Object3D {
     if (index > 0) {
       //snap angle
       let snapAngle = SNAP_ANGLE_RADIAN;
-      let snapInch = SNAP_DISTANCE;
+      let snapInch = SNAP_DISTANCE_IN;
       let previousPoint = this.points[index - 1];
       let angle = this.findAngleFromNorth(previousPoint, point);
       let snappedAngle = Math.round(angle / snapAngle) * snapAngle;
@@ -806,8 +806,8 @@ export class Measure extends THREE.Object3D {
     // this.drawing.add(edgeLabel2);
   }
 
-  snapAngle(angle, snapAngle) {
-    return Math.round(angle / snapAngle) * snapAngle;
+  snapParam(originalNumber, snapNumber) {
+    return Math.round(originalNumber / snapNumber) * snapNumber;
   }
 
   updateFinalDrawing(distanceFromGlassPanel) {
@@ -893,27 +893,17 @@ export class Measure extends THREE.Object3D {
 
         //create glass panels
         {
-          const sideLength = this.distance(point, nextPoint); //always in ft
+          const sideLengthFt = this.distance(point, nextPoint); //always in ft
 
-          const snapAngle = SNAP_ANGLE_DEGREE;
-
-          const sideLengthinInches =
-            Math.round((sideLength * 12) / SNAP_DISTANCE) * SNAP_DISTANCE; //snapped to 1/8th inch
-
+          const sideLengthinInches = this.snapParam(
+            sideLengthFt * 12,
+            SNAP_DISTANCE_IN
+          ); //snapped to 1/8th inch
           const cornerAnglesInfo = cornerAngles[i];
 
           const adjustedSideLength =
             sideLengthinInches +
-            11 -
-            SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
-              Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ] /
-              2 +
-            11 -
-            SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
-              Math.round(cornerAnglesInfo.end.angle / snapAngle) * snapAngle
-            ] /
-              2;
+            this.cornerSideLengthAdjustment(cornerAnglesInfo);
 
           if (!this.skipEdges.includes(index))
             this.sidesLengthforQuote.push([
@@ -923,11 +913,7 @@ export class Measure extends THREE.Object3D {
 
           const panelsInfo = this.calculatePanelPositions(
             adjustedSideLength,
-            SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
-              Math.round(cornerAnglesInfo.start.angle / snapAngle) * snapAngle
-            ] /
-              2 -
-              10
+            this.spigotDistance(cornerAnglesInfo.start) / 2 - 10
           );
 
           for (let j = 0; j < panelsInfo.length; j++) {
@@ -1015,12 +1001,7 @@ export class Measure extends THREE.Object3D {
                   spigotLabelFirst.setText("21"); //if not last panel
                 else
                   spigotLabelFirst.setText(
-                    `${
-                      SPIGOT_DISTANCES[cornerAnglesInfo.end.type][
-                        Math.round(cornerAnglesInfo.end.angle / snapAngle) *
-                          snapAngle
-                      ] / 2
-                    }`
+                    `${this.spigotDistance(cornerAnglesInfo.end) / 2}`
                   ); //if last panel //depends on corner angle
 
                 spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
@@ -1031,12 +1012,7 @@ export class Measure extends THREE.Object3D {
                   spigotLabelSecond.setText("21"); //if not first panel
                 else
                   spigotLabelSecond.setText(
-                    `${
-                      SPIGOT_DISTANCES[cornerAnglesInfo.start.type][
-                        Math.round(cornerAnglesInfo.start.angle / snapAngle) *
-                          snapAngle
-                      ] / 2
-                    }`
+                    `${this.spigotDistance(cornerAnglesInfo.start) / 2}`
                   ); //if first panel - depends on corner angle
               }
 
@@ -1047,69 +1023,23 @@ export class Measure extends THREE.Object3D {
             }
           }
         }
-
-        //create angle arcs
-        // if (index > 0) {
-        //   // const cornerAnglesInfo = cornerAngles[i].start;
-
-        //   // const northAngleNext = this.findAngleFromNorth(point, nextPoint);
-        //   // const northAnglePrevious = this.findAngleFromNorth(
-        //   //   point,
-        //   //   previousPoint
-        //   // );
-        //   // const angleDiffInside = northAnglePrevious - northAngleNext;
-
-        //   // const arcGeometry = new THREE.TorusGeometry(
-        //   //   5,
-        //   //   0.025,
-        //   //   12,
-        //   //   100,
-        //   //   this.findAngleBetweenLines(point, previousPoint, nextPoint)
-        //   // );
-        //   // const arcMaterial = Materials.angleArc;
-        //   // const angleArc = new THREE.Mesh(arcGeometry, arcMaterial);
-
-        //   // angleArc.rotation.x = Math.PI / 2;
-        //   // if (cornerAnglesInfo.type === "outside") {
-        //   //   angleArc.rotation.z = northAngleNext - Math.PI / 2;
-        //   // } else {
-        //   //   angleArc.rotation.z = northAnglePrevious - Math.PI / 2;
-        //   // }
-
-        //   // angleArc.position.copy(point.position);
-
-        //   // angleArc.geometry.verticesNeedUpdate = true;
-        //   // angleArc.geometry.computeBoundingSphere();
-
-        //   // this.drawing.add(angleArc);
-
-        //   //angle label
-        //   // {
-        //   //   // let edgeNextAlignment = new THREE.Vector3()
-        //   //   //   .add(nextPoint.position.clone())
-        //   //   //   .sub(point.position.clone())
-        //   //   //   .normalize();
-        //   //   // let edgePreviousAlignment = new THREE.Vector3()
-        //   //   //   .add(previousPoint.position.clone())
-        //   //   //   .sub(point.position.clone())
-        //   //   //   .normalize();
-        //   //   // let angleCenterAlignment = new THREE.Vector3()
-        //   //   //   .add(edgeNextAlignment)
-        //   //   //   .add(edgePreviousAlignment)
-        //   //   //   .normalize();
-
-        //   //   //angle label
-        //   //   // var angleLabel = this.createLabel("angleLabelFinal", true);
-        //   //   // angleLabel.setText(
-        //   //   //   `( ${cornerAnglesInfo.type} ${cornerAnglesInfo.angle}° )`
-        //   //   // );
-        //   //   // angleLabel.position.copy(point.position.clone());
-        //   //   // angleLabel.translateOnAxis(angleCenterAlignment, -5);
-        //   //   // this.drawing.add(angleLabel);
-        //   // }
-        // }
       }
     }
+  }
+
+  spigotDistance(corner) {
+    return SPIGOT_DISTANCES[corner.type][
+      this.snapParam(corner.angle, SNAP_ANGLE_DEGREE)
+    ];
+  }
+
+  cornerSideLengthAdjustment(cornerAnglesInfo) {
+    const adjustedCornerSideLength = (cornerType) => {
+      const corner = cornerAnglesInfo[cornerType];
+      const spigotDistance = this.spigotDistance(corner);
+      return 11 - spigotDistance / 2;
+    };
+    return adjustedCornerSideLength("start") + adjustedCornerSideLength("end");
   }
 
   findStartAngleNType(index) {
@@ -1129,7 +1059,7 @@ export class Measure extends THREE.Object3D {
     //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
     const startAngle = isCornerOfSpan
       ? 0
-      : this.snapAngle(angleDiff, SNAP_ANGLE_DEGREE);
+      : this.snapParam(angleDiff, SNAP_ANGLE_DEGREE);
 
     const previousVectorfromNextVector = nextVector
       .clone()
