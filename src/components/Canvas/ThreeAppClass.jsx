@@ -125,7 +125,6 @@ export class ThreeAppClass {
         const plane = new THREE.Mesh(geometry, material);
         plane.position.set(0, -0.1, 0);
         plane.rotation.x = -Math.PI / 2;
-        console.log("plane geometry", plane);
 
         this.scene.add(plane);
 
@@ -158,8 +157,6 @@ export class ThreeAppClass {
               intersects[0].point
             );
             const mousePos = this.getMousePos(event);
-            console.log("point from pragya code implementation", mousePos);
-
             // Add a small sphere geometry at the picked location
             let sphereGeo = new THREE.SphereGeometry(0.2, 32, 32);
             let sphereMat = new THREE.MeshBasicMaterial({ color: 0xff0000 }); // Red color
@@ -222,8 +219,6 @@ export class ThreeAppClass {
           opacity: 0,
         });
 
-        console.log(textString);
-
         const shapes = font.generateShapes(textString, 2);
 
         const geometry = new THREE.ShapeGeometry(shapes);
@@ -242,7 +237,6 @@ export class ThreeAppClass {
         group.rotation.x = -Math.PI / 2;
 
         this.scene.add(group);
-        console.log(group);
       },
       undefined,
       (error) => {
@@ -539,7 +533,6 @@ export class ThreeAppClass {
           jsonPoint.position.y,
           jsonPoint.position.z
         );
-        console.log(i);
         this.measure.addMarker(point, jsonData.skipEdges.includes(i - 1));
         this.measure.setPosition(i, point);
       }

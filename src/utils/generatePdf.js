@@ -63,7 +63,6 @@ export const generatePDFRenderTargets = (scene, camera, renderer) => {
   // Render the scene into the render target
   renderer.setRenderTarget(renderTarget);
   renderer.setClearColor(0xffffff, 1); // white background
-  //console.log("scene", scene);
   scene.children.forEach((child) => {
     if (child instanceof THREE.GridHelper) {
       child.visible = false;

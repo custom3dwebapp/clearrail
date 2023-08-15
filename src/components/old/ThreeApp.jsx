@@ -118,10 +118,6 @@ class ThreeScene extends Component {
       this.shouldDraw = false;
     }
     this.renderScene();
-    console.log(this.measure);
-    this.measure.children.forEach(child => {
-      console.log(child);
-      })
   }
 
   getMousePos(e) {

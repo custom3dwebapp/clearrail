@@ -908,8 +908,8 @@ export class Measure extends THREE.Object3D {
         panel.visible = !this.skipEdges.includes(index);
         this.drawing.add(panel);
 
-        const panelPos = panelsInfo[j];
         //glass panel geometry and material and position
+        const panelPos = panelsInfo[j];
         this.updatePanelGeometryNMaterial(panel, panelPos, index);
         this.updatePanelPosition(panel, i, panelPos, distanceFromGlassPanel);
 
@@ -950,14 +950,13 @@ export class Measure extends THREE.Object3D {
 
     const beginSpigotDistance = `${this.spigotDistance(corner) / 2}`;
     const secondSpigotDistance = `${panelPos.width * 12 - 20}`;
-    const firstSpigotDistance = "21";
 
     const condition = isSpigotInverted ? j !== panelsInfo.length - 1 : j !== 0;
     const firstLabel = isSpigotInverted ? label1 : label2;
     const secondLabel = isSpigotInverted ? label2 : label1;
 
+    firstLabel.setText(condition ? "21" : beginSpigotDistance);
     secondLabel.setText(secondSpigotDistance);
-    firstLabel.setText(condition ? firstSpigotDistance : beginSpigotDistance);
   }
 
   updateSpigotPosition(spigotMesh, panelPos, spigotLocation) {
@@ -1179,7 +1178,7 @@ export class Measure extends THREE.Object3D {
     newAxis.applyQuaternion(quaternion);
     newPoint.translateOnAxis(newAxis, length);
 
-    return newPoint;
+    return { position: newPoint.position };
   }
 
   findOffestForPanel() {

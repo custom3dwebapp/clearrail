@@ -13,13 +13,11 @@ const SpigotsAndScrew = ({
   const dropSelectSpigot = (value) => {
     setSelectedSpigot(value);
     setBlackMattOption(value);
-    console.log(value);
   };
 
   const dropSelectScrew = (value) => {
     setSelectedScrew(value);
     setScrewType(value);
-    console.log(value);
   };
 
   return (

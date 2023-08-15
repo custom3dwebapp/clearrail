@@ -68,7 +68,6 @@ const ThreeScene = () => {
   useEffect(() => {
     if (!threeScene || !pointDistance || !Object.keys(objectAttributes).length)
       return;
-    //console.log(Object.keys(objectAttributes).length);
     objectAttributes.plane.scale.x = pointDistance / objectAttributes.distance;
     objectAttributes.plane.scale.y = pointDistance / objectAttributes.distance;
     setObjectAttributes({});

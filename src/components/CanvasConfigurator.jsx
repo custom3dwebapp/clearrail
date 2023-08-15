@@ -87,7 +87,6 @@ const CanvasConfigurator = () => {
   };
 
   const onClickSpigotVisibile = () => {
-    console.log("spigot clicked", spigotVisible);
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     if (!isFormEnabled) return;
@@ -128,7 +127,6 @@ const CanvasConfigurator = () => {
         const jsonData = JSON.parse(contents);
 
         // Handle the uploaded JSON data
-        // console.log(jsonData.points);
         threeScene.generateDrawingWithJson(jsonData);
       };
 

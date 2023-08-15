@@ -9,8 +9,6 @@ async function sendEmailMsg() {
     data: JSON.stringify({ a: 1, b: "Textual content" }),
   });
   const content = await rawResponse.json();
-
-  console.log(content);
 }
 
 export default sendEmailMsg;
