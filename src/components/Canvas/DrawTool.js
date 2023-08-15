@@ -889,138 +889,134 @@ export class Measure extends THREE.Object3D {
       // if index = 0 and if this.skipEdges.includes(index -1)
 
       if (i < lastIndex) {
-        const { axisAlign } = this.findAxesPerpAndAlign(point, nextPoint);
-
         //create glass panels
-        {
-          const sideLengthFt = this.distance(point, nextPoint); //always in ft
+        const sideLengthFt = this.distance(point, nextPoint); //always in ft
 
-          const sideLengthinInches = this.snapParam(
-            sideLengthFt * 12,
-            SNAP_DISTANCE_IN
-          ); //snapped to 1/8th inch
-          const cornerAnglesInfo = cornerAngles[i];
+        const sideLengthinInches = this.snapParam(
+          sideLengthFt * 12,
+          SNAP_DISTANCE_IN
+        ); //snapped to 1/8th inch
+        const cornerAnglesInfo = cornerAngles[i];
 
-          const adjustedSideLength =
-            sideLengthinInches +
-            this.cornerSideLengthAdjustment(cornerAnglesInfo);
+        const adjustedSideLength =
+          sideLengthinInches +
+          this.cornerSideLengthAdjustment(cornerAnglesInfo);
 
-          if (!this.skipEdges.includes(index))
-            this.sidesLengthforQuote.push([
-              sideLengthinInches,
-              adjustedSideLength.toFixed(1),
-            ]);
+        if (!this.skipEdges.includes(index))
+          this.sidesLengthforQuote.push([
+            sideLengthinInches,
+            adjustedSideLength.toFixed(1),
+          ]);
 
-          const panelsInfo = this.calculatePanelPositions(
-            adjustedSideLength,
-            this.spigotDistance(cornerAnglesInfo.start) / 2 - 10
-          );
+        const panelsInfo = this.calculatePanelPositions(
+          adjustedSideLength,
+          this.spigotDistance(cornerAnglesInfo.start) / 2 - 10
+        );
 
-          for (let j = 0; j < panelsInfo.length; j++) {
-            const panelPos = panelsInfo[j];
-            const panel = new THREE.Mesh();
+        for (let j = 0; j < panelsInfo.length; j++) {
+          const panelPos = panelsInfo[j];
+          const panel = new THREE.Mesh();
 
-            //glass panel geometry
-            {
-              const panelGeometry = new THREE.BoxGeometry(
-                panelPos.width,
-                0.000001,
-                PANEL_HEIGHT
-              );
-              panel.geometry = panelGeometry;
-              panel.material =
-                index % 2 === 0 ? Materials.panelEven : Materials.panelOdd;
-              //align the panel in edge's direction
-              panel.quaternion.setFromUnitVectors(
-                new THREE.Vector3(1, 0, 0),
-                axisAlign
-              );
-              //move to start point of edge
-              panel.position.copy(point.position.clone());
-              //move the panel along edge to closer position
-              panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
-              //move the panel's edge to near line's edge
-              panel.translateOnAxis(
-                new THREE.Vector3(0, 0, -1),
-                distanceFromGlassPanel !== 0
-                  ? ((PANEL_HEIGHT / 2) * distanceFromGlassPanel) /
-                      Math.abs(distanceFromGlassPanel) +
-                      distanceFromGlassPanel / 12
-                  : PANEL_HEIGHT / 2
-              );
+          //glass panel geometry
+          {
+            const panelGeometry = new THREE.BoxGeometry(
+              panelPos.width,
+              0.000001,
+              PANEL_HEIGHT
+            );
+            panel.geometry = panelGeometry;
+            panel.material =
+              index % 2 === 0 ? Materials.panelEven : Materials.panelOdd;
+            const { axisAlign } = this.findAxesPerpAndAlign(point, nextPoint);
+            //align the panel in edge's direction
+            panel.quaternion.setFromUnitVectors(
+              new THREE.Vector3(1, 0, 0),
+              axisAlign
+            );
+            //move to start point of edge
+            panel.position.copy(point.position.clone());
+            //move the panel along edge to closer position
+            panel.translateOnAxis(new THREE.Vector3(1, 0, 0), panelPos.x);
+            //move the panel's edge to near line's edge
+            panel.translateOnAxis(
+              new THREE.Vector3(0, 0, -1),
+              distanceFromGlassPanel !== 0
+                ? ((PANEL_HEIGHT / 2) * distanceFromGlassPanel) /
+                    Math.abs(distanceFromGlassPanel) +
+                    distanceFromGlassPanel / 12
+                : PANEL_HEIGHT / 2
+            );
 
-              this.drawing.add(panel);
+            this.drawing.add(panel);
 
-              panel.visible = !this.skipEdges.includes(index);
+            panel.visible = !this.skipEdges.includes(index);
+          }
+
+          //panel label
+          var panelLabel = this.createLabel("panelLengthLabel", true);
+          panelLabel.setText(`${panelPos.width * 12}"`);
+          panel.add(panelLabel);
+
+          //create spigot edges
+          {
+            const spigotFirstGeometry = new THREE.BoxGeometry(
+              0.05,
+              0.000001,
+              SPIGOT_LENGTH
+            );
+            const spigotMaterial = Materials.spigot;
+            const spigotMeshFirst = new THREE.Mesh(
+              spigotFirstGeometry,
+              spigotMaterial
+            );
+            const spigotMeshSecond = new THREE.Mesh(
+              spigotFirstGeometry,
+              spigotMaterial
+            );
+
+            spigotMeshFirst.label = "spigot";
+            spigotMeshSecond.label = "spigot";
+
+            spigotMeshFirst.position.set(
+              panelPos.width / 2 - 10 / 12,
+              0.01,
+              -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
+            );
+            spigotMeshSecond.position.set(
+              -panelPos.width / 2 + 10 / 12,
+              0.01,
+              -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
+            );
+
+            panel.add(spigotMeshFirst, spigotMeshSecond);
+
+            //spigot labels (positions)
+            const spigotLabelFirst = this.createLabel("spigotLabel", true);
+            const spigotLabelSecond = this.createLabel("spigotLabel", true);
+
+            if (isSpigotInverted) {
+              if (j !== panelsInfo.length - 1)
+                spigotLabelFirst.setText("21"); //if not last panel
+              else
+                spigotLabelFirst.setText(
+                  `${this.spigotDistance(cornerAnglesInfo.end) / 2}`
+                ); //if last panel //depends on corner angle
+
+              spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
+            } else {
+              spigotLabelFirst.setText(`${panelPos.width * 12 - 20}`);
+
+              if (j !== 0) spigotLabelSecond.setText("21"); //if not first panel
+              else
+                spigotLabelSecond.setText(
+                  `${this.spigotDistance(cornerAnglesInfo.start) / 2}`
+                ); //if first panel - depends on corner angle
             }
 
-            //panel label
-            var panelLabel = this.createLabel("panelLengthLabel", true);
-            panelLabel.setText(`${panelPos.width * 12}"`);
-            panel.add(panelLabel);
-
-            //create spigot edges
-            {
-              const spigotFirstGeometry = new THREE.BoxGeometry(
-                0.05,
-                0.000001,
-                SPIGOT_LENGTH
-              );
-              const spigotMaterial = Materials.spigot;
-              const spigotMeshFirst = new THREE.Mesh(
-                spigotFirstGeometry,
-                spigotMaterial
-              );
-              const spigotMeshSecond = new THREE.Mesh(
-                spigotFirstGeometry,
-                spigotMaterial
-              );
-
-              spigotMeshFirst.label = "spigot";
-              spigotMeshSecond.label = "spigot";
-
-              spigotMeshFirst.position.set(
-                panelPos.width / 2 - 10 / 12,
-                0.01,
-                -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
-              );
-              spigotMeshSecond.position.set(
-                -panelPos.width / 2 + 10 / 12,
-                0.01,
-                -PANEL_HEIGHT / 2 + SPIGOT_LENGTH / 4
-              );
-
-              panel.add(spigotMeshFirst, spigotMeshSecond);
-
-              //spigot labels (positions)
-              const spigotLabelFirst = this.createLabel("spigotLabel", true);
-              const spigotLabelSecond = this.createLabel("spigotLabel", true);
-
-              if (isSpigotInverted) {
-                if (j !== panelsInfo.length - 1)
-                  spigotLabelFirst.setText("21"); //if not last panel
-                else
-                  spigotLabelFirst.setText(
-                    `${this.spigotDistance(cornerAnglesInfo.end) / 2}`
-                  ); //if last panel //depends on corner angle
-
-                spigotLabelSecond.setText(`${panelPos.width * 12 - 20}`);
-              } else {
-                spigotLabelFirst.setText(`${panelPos.width * 12 - 20}`);
-
-                if (j !== 0)
-                  spigotLabelSecond.setText("21"); //if not first panel
-                else
-                  spigotLabelSecond.setText(
-                    `${this.spigotDistance(cornerAnglesInfo.start) / 2}`
-                  ); //if first panel - depends on corner angle
-              }
-
-              spigotLabelFirst.translateZ(-0.5);
-              spigotMeshFirst.add(spigotLabelFirst);
-              spigotLabelSecond.translateZ(-0.5);
-              spigotMeshSecond.add(spigotLabelSecond);
-            }
+            spigotLabelFirst.translateZ(-0.5);
+            spigotMeshFirst.add(spigotLabelFirst);
+            spigotLabelSecond.translateZ(-0.5);
+            spigotMeshSecond.add(spigotLabelSecond);
           }
         }
       }
