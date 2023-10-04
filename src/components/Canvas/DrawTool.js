@@ -472,6 +472,9 @@ export class Measure extends THREE.Object3D {
   }
 
   findEdgeLabelText(distance, unit) {
+    const distInEightInch = Math.round(distance * 12 * 8);
+    const totalInches = Math.floor(distInEightInch / 8);
+
     let inchNumber = Math.floor((distance % 1) * 12);
     let quaterInchString = this.findQuaterInchString(distance, inchNumber); //1/4 or 1/8
     let edgeLabelText;
@@ -481,9 +484,7 @@ export class Measure extends THREE.Object3D {
         distance
       )}' ${inchNumber}${quaterInchString}"`;
     } else {
-      edgeLabelText = `${
-        inchNumber + Math.floor(distance) * 12
-      }${quaterInchString}"`;
+      edgeLabelText = `${totalInches}${quaterInchString}"`;
     }
     return edgeLabelText;
   }
