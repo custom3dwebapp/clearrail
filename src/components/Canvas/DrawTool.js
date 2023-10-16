@@ -1038,16 +1038,19 @@ export class Measure extends THREE.Object3D {
     const previousVector = this.subVectors(previousPoint, point);
 
     //angle diff is inside or outside corner angle
-    const angleDiff = this.inDegree(nextVector.angleTo(previousVector));
+    const angleDiffInDegree = this.inDegree(nextVector.angleTo(previousVector));
     //first this.skipEdges.includes(index) is to take care of last point of edge before skipped point
     //second this.skipEdges.includes(index -1) is to take care of first point of edge after skipped point
     const startAngle = isCornerOfSpan
       ? 0
-      : this.snapParam(angleDiff, SNAP_ANGLE_DEGREE);
+      : this.snapParam(angleDiffInDegree, SNAP_ANGLE_DEGREE);
 
     const previousVectorfromNextVector = nextVector
       .clone()
-      .applyAxisAngle(new THREE.Vector3(0, 1, 0), angleDiff);
+      .applyAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        (angleDiffInDegree * Math.PI) / 180
+      );
     //this tells us if the corner is inside or outside
     const alignedAngle =
       (previousVectorfromNextVector.angleTo(previousVector) * 180) / Math.PI;
