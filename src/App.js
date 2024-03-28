@@ -10,7 +10,7 @@ function App() {
   const [password, setPassword] = useState("");
   const [authenticated, setAuthenticated] = useState(false);
 
-  const correctPassword = "employeeCR^^2023##";
+  const correctPassword = "clearrail@98899";
 
   const containerStyle = {
     display: "flex",
