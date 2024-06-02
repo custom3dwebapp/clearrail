@@ -95,11 +95,11 @@ function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
         return (
           <div key={i} className="mt-8">
             <label className="font-bold text-xl">
-              Side {i + 1} length in inches (between 14-1200):
+              Side {i + 1} length in inches (between 10-1200):
               <input
                 type="number"
                 max="1200"
-                min="14"
+                min="10"
                 className="w-full mt-2 text-base font-medium py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
                 value={lengthOfSidesArray[i] || ""}
                 onChange={(e) =>
