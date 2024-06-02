@@ -28,8 +28,35 @@ function App() {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    const handleSession = async () => {
+      const session = supabase.auth.session();
 
-    if (!authenticated) {
+      if (session) {
+        const { expires_at } = session;
+        const currentTime = Math.floor(Date.now() / 1000);
+
+        // Calculate remaining time
+        const remainingTime = expires_at - currentTime - 3100;
+
+        if (remainingTime <= 0) {
+          // Session has already expired
+          await supabase.auth.signOut();
+          alert('Session expired. Please log in again.');
+        } else {
+          // Set a timeout to log out when session expires
+          setTimeout(async () => {
+            await supabase.auth.signOut();
+            alert('Session expired. Please log in again.');
+          }, remainingTime * 1000);
+        }
+      }
+    };
+
+    handleSession();
+  }, []);
+
+  if (!authenticated) {
     return <LoginScreen />;
   }
 
