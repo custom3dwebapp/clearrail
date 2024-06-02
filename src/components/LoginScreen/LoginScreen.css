@@ -16,7 +16,7 @@
 
 .left-side h1 {
   font-size: 2.5rem;
-  margin-bottom: 1rem;
+  margin-bottom: 3rem;
 }
 
 .left-side p {
@@ -37,11 +37,9 @@
 }
 
 .login-container {
-    width: 55%;
+    width: 60%;
     height: 50%;
-    /* display: flex; */
     background-color: white;
-    /* box-shadow: #0F0E17; */
     background: #ffffff;
     display: flex;
     flex-direction: column;
@@ -55,12 +53,6 @@
   margin-bottom: 1rem;
   font-size: 1.6rem;
   font-weight: 600;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
 .input-header {
@@ -80,6 +72,11 @@
   border-radius: 5px;
 }
 
+.password-icon {
+  margin-left: 10px;
+  cursor: pointer;
+}
+
 .button {
   padding: 10px 20px;
   font-size: 16px;
@@ -91,18 +88,4 @@
   margin-top: 10px;
   width: 100%;
   max-width: 300px;
-}
-
-.additional-options {
-  margin-top: 10px;
-  text-align: center;
-}
-
-.forgot-link, .signup-link {
-  color: #2563EB;
-  text-decoration: none;
-}
-
-.forgot-link:hover, .signup-link:hover {
-  text-decoration: underline;
 }

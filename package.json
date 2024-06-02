@@ -4,6 +4,8 @@
   "private": true,
   "dependencies": {
     "@emailjs/browser": "^3.7.0",
+    "@fortawesome/free-solid-svg-icons": "^6.5.2",
+    "@fortawesome/react-fontawesome": "^0.2.2",
     "@getcodestory/codestory": "^0.0.6",
     "@sendgrid/mail": "^7.7.0",
     "@supabase/supabase-js": "^1.35.7",

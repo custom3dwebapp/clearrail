@@ -1,16 +1,21 @@
 import { useState } from "react";
 import { supabase } from "../../lib/supaBaseClient";
 import { useNavigate } from "react-router-dom";
+
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faEye, faEyeSlash } from '@fortawesome/free-solid-svg-icons';
+
 import "./LoginScreen.css";
 
 export const LoginScreen = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate();
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    const { user, error } = await supabase.auth.signIn({ email, password });
+    const { error } = await supabase.auth.signIn({ email, password });
     if (error) {
       alert("Error logging in: " + error.message);
     } else {
@@ -39,23 +44,27 @@ export const LoginScreen = () => {
             onChange={(e) => setEmail(e.target.value)}
             className="input"
           />
-          <div className="input-header">Password</div>
+          <div className="input-header">Password
+          <FontAwesomeIcon
+            icon={showPassword ? faEye : faEyeSlash}
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowPassword(!showPassword)
+              }}
+            className="password-icon"
+          />
+          </div>
           <input
-            type="password"
+            type={showPassword ? "text" : "password"}
             placeholder="Enter your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="input"
           />
+          
           <button type="submit" className="button">
             Login
           </button>
-          <div className="additional-options">
-            <div className="forgot-link">Forgot?</div>
-            {/* <p>
-              Don't have an account? <a href="/signup" className="signup-link">Sign up</a>
-            </p> */}
-          </div>
         </form>
         </div>
       </div>
