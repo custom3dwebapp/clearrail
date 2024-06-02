@@ -10,7 +10,7 @@ export const LoginScreen = () => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    const { error } = await supabase.auth.signIn({ email, password });
+    const { user, error } = await supabase.auth.signIn({ email, password });
     if (error) {
       alert("Error logging in: " + error.message);
     } else {
@@ -18,55 +18,47 @@ export const LoginScreen = () => {
     }
   };
 
-  const containerStyle = {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "100vh",
-    backgroundColor: "#2563EB",
-    color: "white",
-  };
-
-  const inputStyle = {
-    padding: "10px",
-    margin: "10px",
-    fontSize: "16px",
-    color: "#2563EB",
-  };
-
-  const buttonStyle = {
-    padding: "10px 20px",
-    fontSize: "16px",
-    backgroundColor: "white",
-    color: "#2563EB",
-    border: "none",
-    borderRadius: "5px",
-    cursor: "pointer",
-  };
-
   return (
-    <div style={containerStyle}>
-      <h1>Login to your account</h1>
-      <form onSubmit={handleLogin}>
-        <input
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          style={inputStyle}
-        />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          style={inputStyle}
-        />
-        <button type="submit" style={buttonStyle}>
-          Login
-        </button>
-      </form>
+    <div className="login-page">
+      <div className="left-side">
+        <h1>LOGIN PAGE</h1>
+        <div className="logo-container">
+          <img src="/assets/clearrailLogo.png" alt="login" />
+        </div>
+      </div>
+      <div className="right-side">
+        <div className="login-container">
+          
+        <h2>Login to your account</h2>
+        <form onSubmit={handleLogin}>
+          <div className="input-header">Email</div>
+          <input
+            type="email"
+            placeholder="Your email address"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="input"
+          />
+          <div className="input-header">Password</div>
+          <input
+            type="password"
+            placeholder="Enter your password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="input"
+          />
+          <button type="submit" className="button">
+            Login
+          </button>
+          <div className="additional-options">
+            <div className="forgot-link">Forgot?</div>
+            {/* <p>
+              Don't have an account? <a href="/signup" className="signup-link">Sign up</a>
+            </p> */}
+          </div>
+        </form>
+        </div>
+      </div>
     </div>
   );
 };
