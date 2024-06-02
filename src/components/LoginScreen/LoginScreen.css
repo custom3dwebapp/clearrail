@@ -1,0 +1,80 @@
+.login-container {
+  display: flex;
+  height: 100vh;
+  background: linear-gradient(90deg, #0F0E17 50%, #FFFFFF 50%);
+}
+
+.left-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: white;
+  padding: 20px;
+}
+
+.left-side h1 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+}
+
+.left-side p {
+  font-size: 1.2rem;
+}
+
+.right-side {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.right-side h2 {
+  margin-bottom: 1rem;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.input {
+  padding: 10px;
+  margin: 10px;
+  font-size: 16px;
+  width: 100%;
+  max-width: 300px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+}
+
+.button {
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: #2563EB;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  margin-top: 10px;
+  width: 100%;
+  max-width: 300px;
+}
+
+.additional-options {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.forgot-link, .signup-link {
+  color: #2563EB;
+  text-decoration: none;
+}
+
+.forgot-link:hover, .signup-link:hover {
+  text-decoration: underline;
+}
