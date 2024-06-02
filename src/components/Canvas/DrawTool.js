@@ -121,7 +121,7 @@ const Properties = {
   spigotLabel: {
     ...Colors.spigotLabel,
     scale: 3.5,
-    fontsize: 30,
+    fontsize: 28,
   },
   panelLengthLabel: {
     ...Colors.panelLengthLabel,
