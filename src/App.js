@@ -37,7 +37,7 @@ function App() {
         const currentTime = Math.floor(Date.now() / 1000);
 
         // Calculate remaining time
-        const remainingTime = expires_at - currentTime - 3100;
+        const remainingTime = expires_at - currentTime;
 
         if (remainingTime <= 0) {
           // Session has already expired
