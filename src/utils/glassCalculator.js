@@ -20,7 +20,7 @@ function findGlassLengths(input, noOfPanels) {
 
 function glassCalculator(sideLength) {
   let smallerPanels = 0;
-  let panelLength = 14;
+  let panelLength = 10;
   let largerPanels = 0;
   let noOfPanels = 1;
 

@@ -5,7 +5,7 @@ import QuoteBackend from "./QuoteBackend";
 function EmailPage() {
   const [emailList, setEmailList] = useState([]);
   const [quoteOptions, setQuoteOptions] = useState({
-    lengthOfSidesArray: [14],
+    lengthOfSidesArray: [10],
     blackMattOption: false,
     screwType: false,
     email: "",
