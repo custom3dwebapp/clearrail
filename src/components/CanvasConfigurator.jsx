@@ -303,7 +303,7 @@ const CanvasConfigurator = () => {
                   className="bg-white py-2 px-3 w-10 rounded-md shadow-md mr-2"
                   onClick={onClickUnitChange}
                 >
-                  ft
+                  {isUnitFt ? "ft" : "in"}
                 </button>
                 <button
                   className="bg-white px-2 py-3 rounded-md shadow-md"

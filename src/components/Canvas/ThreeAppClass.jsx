@@ -451,8 +451,10 @@ export class ThreeAppClass {
         this.onSetNorthAngles(this.measure.northAngles);
       }
     } else {
+      console.log("right click")
       this.measure.removeMarker(this.measure.points.length - 1);
       this.shouldDraw = false;
+      this.onSetCanChangeUnit(true);
     }
     this.renderScene();
   }
