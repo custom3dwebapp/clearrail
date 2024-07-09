@@ -25,6 +25,7 @@ import { BiMove } from "react-icons/bi";
 import { AiFillSave } from "react-icons/ai";
 import glass from "../img/glass.png";
 import { MdOutlineKeyboardBackspace } from "react-icons/md";
+import GlassPanelHeight from "./ConfiguratorSections/GlassPanelHeight.jsx";
 
 const CanvasConfigurator = () => {
   const [show, setShow] = useState(true);
@@ -53,6 +54,7 @@ const CanvasConfigurator = () => {
     setTransformControlActive,
     setTextAnnotations,
     setImageAsBase64String,
+    isglassHeight42,
   } = appViewContainer();
 
   const onClickUnitChange = (e) => {
@@ -351,6 +353,9 @@ const CanvasConfigurator = () => {
                     <DistaceOfGlass />
                   </div>
                   <div className="">
+                    <GlassPanelHeight />
+                  </div>
+                  <div className="">
                     <SpigotsAndScrew
                       blackMattOption={blackMattOption}
                       setBlackMattOption={setBlackMattOption}
@@ -373,6 +378,7 @@ const CanvasConfigurator = () => {
                     lengthOfSidesArray={threeScene.measure.sidesLengthforQuote}
                     blackMattOption={blackMattOption}
                     screwType={screwType}
+                    isglassHeight42={isglassHeight42}
                     email=""
                   />
                   <div className="pt-4">

@@ -15,6 +15,7 @@ const AppViewState = () => {
   const [transformControlActive, setTransformControlActive] = useState(false);
   const [textAnnotations, setTextAnnotations] = useState();
   const [imageAsBase64String, setImageAsBase64String] = useState("");
+  const [isglassHeight42, setIsGlassHeight42] = useState(true);
 
   return {
     threeScene,
@@ -43,6 +44,8 @@ const AppViewState = () => {
     setTextAnnotations,
     imageAsBase64String,
     setImageAsBase64String,
+    isglassHeight42,
+    setIsGlassHeight42,
   };
 };
 

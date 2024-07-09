@@ -13,9 +13,11 @@ import {
   MdOutlineKeyboardBackspace,
 } from "react-icons/md";
 
-function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
+function Quote({ lengthOfSidesArray, blackMattOption, screwType, email, isglassHeight42 }) {
   const [pricing, setPricing] = useState();
-  const [glassPanelCost, setGlassPanelCost] = useState((42 * 21.5) / 144);
+  const [glassPanelCost, setGlassPanelCost] = useState(
+    isglassHeight42 ? (42 * 21.5) / 144 : (42*0.92 * 21.5) / 144 //reduced by 8% for 36" glass panel
+    );
   const [spigotsCost, setSpigotsCost] = useState(
     blackMattOption ? 178.25 : 158.25
   );
@@ -83,7 +85,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     setPricing(clearrailpricing);
     if (clearrailpricing) {
       setGlassPanelCost(
-        clearrailpricing.filter((item) => item.id === 2)[0].cost
+        clearrailpricing.filter((item) => item.id === 2)[0].cost *
+        (isglassHeight42 ? 1 : 0.92)
       );
 
       if (blackMattOption) {
