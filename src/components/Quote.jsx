@@ -67,7 +67,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     if (emailError) {
       console.log(emailError.text);
     }
-    // //end send email
+
   }
 
   async function fetchData() {
