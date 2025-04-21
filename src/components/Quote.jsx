@@ -17,7 +17,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   const [fastnerCost, setFastnerCost] = useState(screwType ? 3.95 : 1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
-  async function sendData() {
+  async function sendData(mailGlassPanelCost, mailSpigotsCost, mailFastnerCost) {
     //save data in database
 
     const { data, error } = await supabase.from("customerInformation").insert([
@@ -49,9 +49,9 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
                 blackMattOption={blackMattOption}
                 screwType={screwType}
                 email={email}
-                glassPanelCost={glassPanelCost}
-                spigotsCost={spigotsCost}
-                fastnerCost={fastnerCost}
+                glassPanelCost={mailGlassPanelCost}
+                spigotsCost={mailSpigotsCost}
+                fastnerCost={mailFastnerCost}
               />
             </body>
           </html>
@@ -75,38 +75,45 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
       .from("clearrailpricing")
       .select("*");
     setPricing(clearrailpricing);
+    let pricingData = {};
     if (clearrailpricing) {
       setGlassPanelCost(
         clearrailpricing.filter((item) => item.id === 2)[0].cost
       );
+      pricingData.glassPanelCost = clearrailpricing.filter((item) => item.id === 2)[0].cost
 
       if (blackMattOption) {
         setSpigotsCost(
           clearrailpricing.filter((item) => item.id === 4)[0].cost
         );
+        pricingData.spigotsCost = clearrailpricing.filter((item) => item.id === 4)[0].cost
       } else {
         setSpigotsCost(
           clearrailpricing.filter((item) => item.id === 1)[0].cost
         );
+        pricingData.spigotsCost = clearrailpricing.filter((item) => item.id === 1)[0].cost
       }
       if (screwType) {
         setFastnerCost(
           clearrailpricing.filter((item) => item.id === 5)[0].cost
         );
+        pricingData.fastnerCost = clearrailpricing.filter((item) => item.id === 5)[0].cost
       } else {
         setFastnerCost(
           clearrailpricing.filter((item) => item.id === 3)[0].cost
         );
+        pricingData.fastnerCost = clearrailpricing.filter((item) => item.id === 3)[0].cost
       }
     }
+    return pricingData;
   }
   useEffect(() => {
-    fetchData().then(() => {
+    fetchData().then((pricingData) => {
       if (!quotationSent && email !== "a@a.com") {
-        sendData();
+        sendData(pricingData.glassPanelCost, pricingData.spigotsCost, pricingData.fastnerCost);
       }
     });
-  }, [blackMattOption, screwType]);
+  }, [blackMattOption, screwType, email]);
 
   function glassPanelsStringFormatter(
     panelLength,
