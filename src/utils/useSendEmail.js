@@ -20,7 +20,7 @@ export async function sendData(email, lengthOfSidesArray, blackMattOption) {
   }
 
   const { emailData, emailError } = await emailjs.send(
-    "service_pyy295z",
+    "service_yn0vbaa",
     "template_1shhtro",
     {
       from_email: email,

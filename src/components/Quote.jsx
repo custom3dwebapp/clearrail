@@ -37,7 +37,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     }
 
     const { emailData, emailError } = await emailjs.send(
-      "service_pyy295z",
+      "service_yn0vbaa",
       "template_1shhtro",
       {
         from_email: email,
