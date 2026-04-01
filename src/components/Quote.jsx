@@ -20,7 +20,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
   async function sendData(mailGlassPanelCost, mailSpigotsCost, mailFastnerCost) {
     //save data in database
 
-    const { data, error } = await supabase.from("customerInformation").insert([
+    const { error } = await supabase.from("customerInformation").insert([
       {
         email: email,
         sizes: lengthOfSidesArray,
@@ -28,9 +28,7 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
       },
     ]);
 
-    if (data) {
-      setQuotationSent(true);
-    }
+    setQuotationSent(true);
 
     if (error) {
       console.log(error);
