@@ -1,20 +1,36 @@
-import React, { useState, useEffect } from "react";
-import { supabase } from "../lib/supaBaseClient";
+"use client";
+
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabaseClient";
 import EmailPage from "./EmailPage";
 import { Pencil, Plus, X, Save } from "lucide-react";
+
+interface EditFormData {
+  id: string | number;
+  itemName: string;
+  perGlassPanel: number;
+  cost: number;
+}
+
+interface EditBlockProps {
+  editForm: EditFormData;
+  setEditForm: (value: EditFormData) => void;
+  setEditFormPopup: React.Dispatch<React.SetStateAction<boolean>>;
+  setRefreshToken: React.Dispatch<React.SetStateAction<boolean>>;
+}
 
 function EditBlock({
   editForm,
   setEditForm,
   setEditFormPopup,
   setRefreshToken,
-}) {
-  function changeItems(key, value) {
+}: EditBlockProps) {
+  function changeItems(key: string, value: string | number) {
     setEditForm({ ...editForm, [key]: value });
   }
 
   async function SaveItems() {
-    const { data, error } = await supabase
+    const { data } = await supabase
       .from("clearrailpricing")
       .insert([{ ...editForm }], { upsert: true });
     if (data) {
@@ -87,11 +103,18 @@ function EditBlock({
   );
 }
 
-function Configure() {
-  const [pricing, setPricing] = useState();
+interface PricingItem {
+  id: number;
+  itemName: string;
+  cost: number;
+  perGlassPanel: number;
+}
+
+export default function Configure() {
+  const [pricing, setPricing] = useState<PricingItem[] | null>(null);
   const [editFormPopup, setEditFormPopup] = useState(false);
   const [refreshToken, setRefreshToken] = useState(true);
-  const [editForm, setEditForm] = useState({
+  const [editForm, setEditForm] = useState<EditFormData>({
     id: "",
     itemName: "",
     perGlassPanel: 0,
@@ -100,16 +123,21 @@ function Configure() {
 
   useEffect(() => {
     async function fetchData() {
-      let { data: clearrailpricing, error } = await supabase
+      const { data: clearrailpricing } = await supabase
         .from("clearrailpricing")
         .select("*")
         .order("itemName", { ascending: true });
-      setPricing(clearrailpricing);
+      setPricing(clearrailpricing as PricingItem[] | null);
     }
     fetchData();
   }, [refreshToken]);
 
-  function setEditFormItems(id, item, perGlassPanel, cost) {
+  function setEditFormItems(
+    id: number,
+    item: string,
+    perGlassPanel: number,
+    cost: number
+  ) {
     setEditFormPopup((state) => !state);
     setEditForm({
       id: id,
@@ -121,7 +149,6 @@ function Configure() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
-      {/* Pricing Setup */}
       <div className="mb-10">
         <h1 className="text-2xl font-bold text-gray-900 mb-6">
           Clearrail Calculator Setup
@@ -153,7 +180,9 @@ function Configure() {
                     className="bg-white hover:bg-gray-50 transition-colors"
                   >
                     <td className="py-3 px-4 text-gray-900">{itemName}</td>
-                    <td className="py-3 px-4 text-gray-600">{perGlassPanel}</td>
+                    <td className="py-3 px-4 text-gray-600">
+                      {perGlassPanel}
+                    </td>
                     <td className="py-3 px-4 text-gray-600">{cost}</td>
                     <td className="py-3 px-4">
                       <button
@@ -192,10 +221,7 @@ function Configure() {
         />
       )}
 
-      {/* Customer Quotes */}
       <EmailPage />
     </div>
   );
 }
-
-export default Configure;
