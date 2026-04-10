@@ -196,7 +196,7 @@ function EmailPage() {
   const hasFilters = emailFilter || startDate || endDate;
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto">
+    <div>
       {/* Quote Expand Overlay */}
       {expandQuote && (
         <div className="fixed inset-0 z-50 bg-white overflow-auto">
