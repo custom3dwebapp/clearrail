@@ -88,6 +88,18 @@ function EmailPage() {
   });
   const [resizing, setResizing] = useState(null);
 
+  // Lock body scroll when dialog is open
+  useEffect(() => {
+    if (expandQuote) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [expandQuote]);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     const from = page * pageSize;
@@ -197,35 +209,71 @@ function EmailPage() {
 
   return (
     <div>
-      {/* Quote Expand Overlay */}
+      {/* Quote Dialog */}
       {expandQuote && (
-        <div className="fixed inset-0 z-50 bg-white overflow-auto">
-          <div className="max-w-4xl mx-auto p-6">
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-10 pb-10 overflow-y-auto">
+          {/* Transparent backdrop */}
+          <div
+            className="fixed inset-0 bg-black bg-opacity-40"
+            onClick={() => setExpandQuote(false)}
+          />
+          {/* Dialog */}
+          <div className="relative z-10 w-full max-w-3xl max-h-[85vh] bg-white rounded-xl shadow-2xl overflow-auto mx-4">
+            {/* Close button */}
             <button
-              className="w-full py-2 mb-4 text-lg font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
+              className="absolute top-3 right-3 p-1.5 rounded-md hover:bg-gray-100 transition-colors"
               onClick={() => setExpandQuote(false)}
             >
-              Close Quotation
+              <X className="w-5 h-5 text-gray-500" />
             </button>
-            <QuoteBackend
-              lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
-              blackMattOption={quoteOptions.blackMattOption}
-              screwType={quoteOptions.screwType}
-              email={quoteOptions.email}
-            />
-            <button
-              className="w-full py-2 mt-6 text-lg font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors"
-              onClick={() => setExpandQuote(false)}
-            >
-              Close Quotation
-            </button>
+            <div className="p-6">
+              {/* Title */}
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">Quote</h2>
+
+              {/* Details */}
+              <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-2">Details</h3>
+              <div className="mb-6 grid grid-cols-2 gap-3 text-sm">
+                <div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</span>
+                  <div className="text-gray-900 mt-0.5">{quoteOptions.email}</div>
+                </div>
+                <div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sides</span>
+                  <div className="text-gray-900 mt-0.5">
+                    {quoteOptions.lengthOfSidesArray.map((size, i) => (
+                      <span key={i} className="inline-flex mr-1 px-1.5 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded border border-gray-200">
+                        {size}"
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Spigot Finish</span>
+                  <div className="mt-0.5">
+                    <span className={`inline-flex px-2 py-0.5 text-xs font-medium rounded ${quoteOptions.blackMattOption ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-600"}`}>
+                      {quoteOptions.blackMattOption ? "Black Matt" : "Satin"}
+                    </span>
+                  </div>
+                </div>
+                <div className="px-3 py-2 bg-gray-50 rounded-md border border-gray-200">
+                  <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Screw Type</span>
+                  <div className="text-gray-900 mt-0.5">{quoteOptions.screwType ? "Concrete" : "Wood"}</div>
+                </div>
+              </div>
+
+              <QuoteBackend
+                lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
+                blackMattOption={quoteOptions.blackMattOption}
+                screwType={quoteOptions.screwType}
+                email={quoteOptions.email}
+              />
+            </div>
           </div>
         </div>
       )}
 
       {/* Header */}
-      {!expandQuote && (
-        <div>
+      <div>
           <div className="flex items-center justify-between mb-6">
             <h1 className="text-2xl font-bold text-gray-900">
               Customer Quote Requests
@@ -542,7 +590,6 @@ function EmailPage() {
             </div>
           </div>
         </div>
-      )}
     </div>
   );
 }
