@@ -1,15 +1,28 @@
-import React, { useEffect, useState } from "react";
-import { supabase } from "../lib/supaBaseClient";
-import GlassPanelDesign from "./GlassPanelDesign";
-import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
+"use client";
 
-function QuoteBackend({
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+
+interface QuoteBackendProps {
+  lengthOfSidesArray: number[];
+  blackMattOption: boolean;
+  screwType: boolean;
+  email: string;
+}
+
+interface PricingItem {
+  id: number;
+  itemName: string;
+  cost: number;
+  perGlassPanel: number;
+}
+
+export default function QuoteBackend({
   lengthOfSidesArray,
   blackMattOption,
   screwType,
-  email,
-}) {
-  const [pricing, setPricing] = useState();
+}: QuoteBackendProps) {
   const [glassPanelCost, setGlassPanelCost] = useState(18.5);
   const [spigotsCost, setSpigotsCost] = useState(
     blackMattOption ? 178.25 : 158.25
@@ -18,46 +31,36 @@ function QuoteBackend({
 
   useEffect(() => {
     async function fetchData() {
-      let { data: clearrailpricing, error } = await supabase
+      const { data: clearrailpricing } = await supabase
         .from("clearrailpricing")
         .select("*");
-      setPricing(clearrailpricing);
       if (clearrailpricing) {
-        setGlassPanelCost(
-          clearrailpricing.filter((item) => item.id === 2)[0].cost
-        );
+        const pricing = clearrailpricing as PricingItem[];
+        setGlassPanelCost(pricing.filter((item) => item.id === 2)[0].cost);
 
         if (blackMattOption) {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 4)[0].cost
-          );
+          setSpigotsCost(pricing.filter((item) => item.id === 4)[0].cost);
         } else {
-          setSpigotsCost(
-            clearrailpricing.filter((item) => item.id === 1)[0].cost
-          );
+          setSpigotsCost(pricing.filter((item) => item.id === 1)[0].cost);
         }
 
         if (screwType) {
-          setFastnerCost(
-            clearrailpricing.filter((item) => item.id === 5)[0].cost
-          );
+          setFastnerCost(pricing.filter((item) => item.id === 5)[0].cost);
         } else {
-          setFastnerCost(
-            clearrailpricing.filter((item) => item.id === 3)[0].cost
-          );
+          setFastnerCost(pricing.filter((item) => item.id === 3)[0].cost);
         }
       }
     }
 
     fetchData();
-  }, []);
+  }, [blackMattOption, screwType]);
 
   function glassPanelsStringFormatter(
-    panelLength,
-    smallerPanels,
-    largerPanels,
-    noOfPanels
-  ) {
+    panelLength: number,
+    smallerPanels: number,
+    largerPanels: number,
+    noOfPanels: number
+  ): string {
     return `${panelLength}" x ${smallerPanels}${
       largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
     } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}`;
@@ -70,7 +73,6 @@ function QuoteBackend({
 
   return (
     <div>
-      {/* Per-side breakdown */}
       {lengthOfSidesArray.map((length, number) => {
         totalPanelCost = length * glassPanelCost + totalPanelCost;
         totalSpigotCost =
@@ -87,11 +89,10 @@ function QuoteBackend({
         return (
           <div key={number} className="mb-6">
             <div className="bg-blue-600 text-white text-center font-semibold py-2 px-4 rounded-t-lg text-sm">
-              Side {number + 1} — {length} inches
+              Side {number + 1} &mdash; {length} inches
             </div>
 
             <div className="border border-t-0 border-gray-200 rounded-b-lg overflow-hidden">
-              {/* Panel sizes */}
               <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
                 <div className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
                   Panel sizes
@@ -101,11 +102,12 @@ function QuoteBackend({
                 </div>
               </div>
 
-              {/* Pricing rows */}
               <table className="w-full text-sm">
                 <tbody className="divide-y divide-gray-100">
                   <tr className="hover:bg-gray-50">
-                    <td className="py-2.5 px-4 text-gray-600">Glass panel cost</td>
+                    <td className="py-2.5 px-4 text-gray-600">
+                      Glass panel cost
+                    </td>
                     <td className="py-2.5 px-4 text-right text-gray-900 font-medium">
                       $ {(length * glassPanelCost).toFixed(2)}
                     </td>
@@ -123,7 +125,8 @@ function QuoteBackend({
                       Fasteners cost ({spigotCalculator(length) * 4} pcs)
                     </td>
                     <td className="py-2.5 px-4 text-right text-gray-900 font-medium">
-                      $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                      ${" "}
+                      {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
                     </td>
                   </tr>
                   <tr className="bg-gray-50">
@@ -141,7 +144,6 @@ function QuoteBackend({
         );
       })}
 
-      {/* Grand Total */}
       <div className="mt-8">
         <div className="bg-gray-900 text-white text-center font-semibold py-2 px-4 rounded-t-lg text-sm">
           Grand Total
@@ -233,5 +235,3 @@ function QuoteBackend({
     </div>
   );
 }
-
-export default QuoteBackend;

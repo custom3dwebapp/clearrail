@@ -1,9 +1,18 @@
-function FinishOptions({
+"use client";
+
+interface FinishOptionsProps {
+  blackMattOption: boolean;
+  setBlackMattOption: (value: boolean) => void;
+  screwType: boolean;
+  setScrewType: (value: boolean) => void;
+}
+
+export default function FinishOptions({
   blackMattOption,
   setBlackMattOption,
   screwType,
   setScrewType,
-}) {
+}: FinishOptionsProps) {
   return (
     <div>
       <h1 className="text-xl font-bold py-4 text-center">
@@ -17,9 +26,7 @@ function FinishOptions({
               className="w-4 h-4"
               value="Black Matt"
               checked={blackMattOption}
-              onChange={() => {
-                setBlackMattOption(true);
-              }}
+              onChange={() => setBlackMattOption(true)}
             />
             <label className="text-base"> Matt Black Spigots</label>
           </div>
@@ -29,11 +36,8 @@ function FinishOptions({
               className="w-4 h-4"
               value="Black Matt"
               checked={!blackMattOption}
-              onChange={() => {
-                setBlackMattOption(false);
-              }}
+              onChange={() => setBlackMattOption(false)}
             />
-
             <label className="text-base"> Satin Spigots</label>
           </div>
         </div>
@@ -45,9 +49,7 @@ function FinishOptions({
               className="w-4 h-4"
               value="Black Matt"
               checked={screwType}
-              onChange={() => {
-                setScrewType(true);
-              }}
+              onChange={() => setScrewType(true)}
             />
             <label className="text-base"> Caliburn Concrete Screws</label>
           </div>
@@ -57,9 +59,7 @@ function FinishOptions({
               className="w-4 h-4"
               value="Black Matt"
               checked={!screwType}
-              onChange={() => {
-                setScrewType(false);
-              }}
+              onChange={() => setScrewType(false)}
             />
             <label className="text-base"> GRK Wood Structural Screws</label>
           </div>
@@ -68,5 +68,3 @@ function FinishOptions({
     </div>
   );
 }
-
-export default FinishOptions;

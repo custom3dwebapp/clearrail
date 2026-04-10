@@ -1,27 +1,32 @@
-import React, { useEffect, useState, useCallback } from "react";
+import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
 
-import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
+interface QuoteEmailTemplateProps {
+  lengthOfSidesArray: number[];
+  blackMattOption: boolean;
+  screwType: boolean;
+  email: string;
+  glassPanelCost: number;
+  spigotsCost: number;
+  fastnerCost: number;
+}
 
-function QuoteEmailTemplate({
+export default function QuoteEmailTemplate({
   lengthOfSidesArray,
   blackMattOption,
   screwType,
-  email,
   glassPanelCost,
   spigotsCost,
   fastnerCost,
-}) {
-  const [pricing, setPricing] = useState();
-
+}: QuoteEmailTemplateProps) {
   function glassPanelsStringFormatter(
-    panelLength,
-    smallerPanels,
-    largerPanels,
-    noOfPanels
-  ) {
+    panelLength: number,
+    smallerPanels: number,
+    largerPanels: number,
+    noOfPanels: number
+  ): string {
     return `  ${panelLength}" x ${smallerPanels} ${
       largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+    } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}  `;
   }
 
   let totalPanelCost = 0;
@@ -69,13 +74,11 @@ function QuoteEmailTemplate({
             >
               Side {number + 1} ( {length} inches )
             </h2>
-            {/* <div className="">Photos</div> */}
             <h3
               style={{ marginTop: "16px", fontWeight: "700", fontSize: "16px" }}
             >
               Panel sizes
             </h3>
-
             <h3
               style={{
                 paddingLeft: "10px",
@@ -137,7 +140,8 @@ function QuoteEmailTemplate({
                     Fasteners cost ( {spigotCalculator(length) * 4} pcs ) -{" "}
                   </td>
                   <td>
-                    $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                    ${" "}
+                    {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
                   </td>
                 </tr>
                 <tr
@@ -200,7 +204,6 @@ function QuoteEmailTemplate({
             </td>
             <td> $ {totalPanelCost.toFixed(2)}</td>
           </tr>
-
           <tr
             style={{
               paddingLeft: "10px",
@@ -221,7 +224,6 @@ function QuoteEmailTemplate({
             </td>
             <td> $ {totalSpigotCost.toFixed(2)} </td>
           </tr>
-
           <tr
             style={{
               paddingLeft: "10px",
@@ -268,7 +270,6 @@ function QuoteEmailTemplate({
               {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
             </td>
           </tr>
-
           <tr
             style={{
               paddingLeft: "10px",
@@ -289,7 +290,6 @@ function QuoteEmailTemplate({
               ).toFixed(2)}{" "}
             </td>
           </tr>
-
           <tr
             style={{
               paddingLeft: "10px",
@@ -317,5 +317,3 @@ function QuoteEmailTemplate({
     </div>
   );
 }
-
-export default QuoteEmailTemplate;

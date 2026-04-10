@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from "react";
-import Quote from "./Quote";
+"use client";
+
+import { useState, useEffect } from "react";
+import QuoteBackend from "./QuoteBackend";
 import SideDescription from "./SideDescription";
-import FinishOptions from "./FinishOptions/FinishOptions";
+import FinishOptions from "./FinishOptions";
+
 const noOfSides = [
   { label: "One Side", value: 1 },
   { label: "Two Sides", value: 2 },
@@ -21,27 +24,23 @@ const noOfSides = [
   { label: "Sixteen Sides", value: 16 },
 ];
 
-// First portion of the form select the number of sides
+interface SelectSidesProps {
+  setNoOfSidesCheck: (value: number) => void;
+  noOfSideCheck: number;
+}
 
-function SelectSides({
-  setNoOfSidesCheck,
-  noOfSideCheck,
-  email,
-  setEmail,
-  emailValidMessage,
-}) {
-  const [sidePrompt, setSidePrompt] = useState(false);
-
+function SelectSides({ setNoOfSidesCheck, noOfSideCheck }: SelectSidesProps) {
   return (
     <div>
-      {/* <div> */}
       <div className="justify-between">
         <div className="my-2 flex justify-center">
           <div className="w-5/6">
             <SideDescription />
           </div>
         </div>
-        <section className="font-bold text-base mt-4">Number of Sides:</section>
+        <section className="font-bold text-base mt-4">
+          Number of Sides:
+        </section>
         <div className="lg:grid grid-cols-4 mt-4">
           {noOfSides.map(({ label, value }) => (
             <div key={label} className="py-1">
@@ -60,26 +59,26 @@ function SelectSides({
           ))}
         </div>
       </div>
-      <div className=" py-2 px-2 justify-center rounded-none p-2 mt-8">
-        <input
-          className="w-full text-xl py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
-          type="email"
-          placeholder="Please enter your email address"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        ></input>
-        <div className="tex-xs text-red-500 px-2 italic">
-          {emailValidMessage}
-        </div>
-      </div>
     </div>
   );
 }
 
-//second portion add sizes to the side
+interface SidesFormProps {
+  side: number;
+  lengthOfSidesArray: (number | undefined)[];
+  setlengthOfSidesArray: (value: (number | undefined)[]) => void;
+}
 
-function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
-  function settingArray(oldArray, index, newIndexValue) {
+function SidesForm({
+  side,
+  lengthOfSidesArray,
+  setlengthOfSidesArray,
+}: SidesFormProps) {
+  function settingArray(
+    oldArray: (number | undefined)[],
+    index: number,
+    newIndexValue: string
+  ) {
     const newArray = [...oldArray];
     newArray[index] = Number(newIndexValue);
     setlengthOfSidesArray(newArray);
@@ -90,73 +89,54 @@ function SidesForm({ side, lengthOfSidesArray, setlengthOfSidesArray }) {
       <div className="mt-8 text-xl">
         Please enter the full length of each sides in inches.
       </div>
-      {Array.apply(1, Array(side)).map((x, i) => {
-        // setlengthOfSidesArray((ar) => [...ar, { i: 14 }]);
-        return (
-          <div key={i} className="mt-8">
-            <label className="font-bold text-xl">
-              Side {i + 1} length in inches (between 10-1200):
-              <input
-                type="number"
-                max="1200"
-                min="10"
-                className="w-full mt-2 text-base font-medium py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
-                value={lengthOfSidesArray[i] || ""}
-                onChange={(e) =>
-                  settingArray(lengthOfSidesArray, i, e.target.value)
-                }
-              />
-            </label>
-          </div>
-        );
-      })}
-
-      {/* <Quote lengthOfSidesArray={lengthOfSidesArray} /> */}
+      {Array.from({ length: side }).map((_, i) => (
+        <div key={i} className="mt-8">
+          <label className="font-bold text-xl">
+            Side {i + 1} length in inches (between 10-1200):
+            <input
+              type="number"
+              max="1200"
+              min="10"
+              className="w-full mt-2 text-base font-medium py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
+              value={lengthOfSidesArray[i] || ""}
+              onChange={(e) =>
+                settingArray(lengthOfSidesArray, i, e.target.value)
+              }
+            />
+          </label>
+        </div>
+      ))}
     </div>
   );
 }
 
-//form execution
-
-function Form() {
+export default function CustomQuote() {
   const [noOfSideCheck, setNoOfSidesCheck] = useState(1);
   const [formState, setformState] = useState(1);
-  const [lengthOfSidesArray, setlengthOfSidesArray] = useState([]);
-  const [email, setEmail] = useState("");
-  const [emailValidMessage, setEmailValidMessage] = useState("");
+  const [lengthOfSidesArray, setlengthOfSidesArray] = useState<
+    (number | undefined)[]
+  >([]);
+  const [email] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
   const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
 
   useEffect(() => {
-    const arraySize = [];
+    const arraySize: (number | undefined)[] = [];
     for (let j = 0; j < noOfSideCheck; j++) {
       arraySize[j] = undefined;
     }
     setlengthOfSidesArray(arraySize);
-    return setlengthOfSidesArray;
   }, [noOfSideCheck]);
 
   async function nextButton() {
-    if (formState === 1) {
-      let emailValidation = String(email)
-        .toLowerCase()
-        .match(
-          /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
-        );
-
-      if (emailValidation === null) {
-        setEmailValidMessage("Please enter a correct email address");
-        return;
-      } else {
-        setEmailValidMessage("");
-      }
-    }
     if (formState === 2) {
       if (lengthOfSidesArray.includes(undefined)) {
-        setIncompleteFormPromt("Please fill in correct length for all sides !");
+        setIncompleteFormPromt(
+          "Please fill in correct length for all sides !"
+        );
         return;
-      } else if (!lengthOfSidesArray.every((e) => e >= 14)) {
+      } else if (!lengthOfSidesArray.every((e) => (e ?? 0) >= 14)) {
         setIncompleteFormPromt(
           "Please make sure all sides are greater or equal to 14 inches in value"
         );
@@ -172,7 +152,7 @@ function Form() {
     <div className="md:px-32 md:pt-16 px-4">
       <div className="shadow-lg p-8 bg-gray-50">
         <h1 className="text-4xl pt-8 font-bold">
-          "CLEARRAIL" GLASS RAILING CALCULATOR
+          &quot;CLEARRAIL&quot; GLASS RAILING CALCULATOR
         </h1>
         <h2 className="text-base pt-8">
           PLEASE NOTE: THIS CALCULATOR IS TO BE USED FOR ESTIMATING/BUDGETING
@@ -184,9 +164,6 @@ function Form() {
           <SelectSides
             setNoOfSidesCheck={setNoOfSidesCheck}
             noOfSideCheck={noOfSideCheck}
-            email={email}
-            setEmail={setEmail}
-            emailValidMessage={emailValidMessage}
           />
         )}
         {formState === 2 && (
@@ -205,12 +182,23 @@ function Form() {
           />
         )}
         {formState === 4 && (
-          <Quote
-            lengthOfSidesArray={lengthOfSidesArray}
-            blackMattOption={blackMattOption}
-            screwType={screwType}
-            email={email}
-          />
+          <div>
+            <div className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold">
+              <a
+                href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Prices Quote from Clearrail team`}
+              >
+                Send Email
+              </a>
+            </div>
+            <QuoteBackend
+              lengthOfSidesArray={lengthOfSidesArray.filter(
+                (v): v is number => v !== undefined
+              )}
+              blackMattOption={blackMattOption}
+              screwType={screwType}
+              email={email}
+            />
+          </div>
         )}
         {formState === 2 && (
           <div className="text-red-500 text-sm italic">
@@ -241,5 +229,3 @@ function Form() {
     </div>
   );
 }
-
-export default Form;

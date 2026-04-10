@@ -1,25 +1,51 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { supabase } from "../lib/supaBaseClient";
-import GlassPanelDesign from "./GlassPanelDesign";
-import glassCalculator, { spigotCalculator } from "../utils/glassCalculator";
-import emailjs from "@emailjs/browser";
-import QuoteEmailTemplate from "./QuoteEmailTemplate";
-import QuoteBackend from "./QuoteBackend";
-import ReactDOMServer from "react-dom/server";
+"use client";
 
-function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
-  const [pricing, setPricing] = useState();
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabaseClient";
+import GlassPanelDesign from "./GlassPanelDesign";
+import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import QuoteEmailTemplate from "./QuoteEmailTemplate";
+import ReactDOMServer from "react-dom/server";
+import { sendQuoteEmail } from "@/lib/sendEmail";
+
+interface QuoteProps {
+  lengthOfSidesArray: number[];
+  blackMattOption: boolean;
+  screwType: boolean;
+  email: string;
+}
+
+interface PricingItem {
+  id: number;
+  itemName: string;
+  cost: number;
+  perGlassPanel: number;
+}
+
+interface PricingData {
+  glassPanelCost?: number;
+  spigotsCost?: number;
+  fastnerCost?: number;
+}
+
+export default function Quote({
+  lengthOfSidesArray,
+  blackMattOption,
+  screwType,
+  email,
+}: QuoteProps) {
   const [glassPanelCost, setGlassPanelCost] = useState((42 * 21.5) / 144);
   const [spigotsCost, setSpigotsCost] = useState(
     blackMattOption ? 178.25 : 158.25
   );
-
   const [fastnerCost, setFastnerCost] = useState(screwType ? 3.95 : 1.95);
   const [quotationSent, setQuotationSent] = useState(false);
 
-  async function sendData(mailGlassPanelCost, mailSpigotsCost, mailFastnerCost) {
-    //save data in database
-
+  async function sendData(
+    mailGlassPanelCost: number,
+    mailSpigotsCost: number,
+    mailFastnerCost: number
+  ) {
     const { error } = await supabase.from("customerInformation").insert([
       {
         email: email,
@@ -34,94 +60,100 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
       console.log(error);
     }
 
-    const { emailData, emailError } = await emailjs.send(
-      "service_yn0vbaa",
-      "template_1shhtro",
-      {
-        from_email: email,
-        message: ` ${ReactDOMServer.renderToStaticMarkup(
-          <html>
-            <body>
-              <QuoteEmailTemplate
-                lengthOfSidesArray={lengthOfSidesArray}
-                blackMattOption={blackMattOption}
-                screwType={screwType}
-                email={email}
-                glassPanelCost={mailGlassPanelCost}
-                spigotsCost={mailSpigotsCost}
-                fastnerCost={mailFastnerCost}
-              />
-            </body>
-          </html>
-        )}`,
-      },
-      process.env.REACT_APP_EMAILJS_PUBLIC_KEY
+    const emailHtml = ReactDOMServer.renderToStaticMarkup(
+      <html>
+        <body>
+          <QuoteEmailTemplate
+            lengthOfSidesArray={lengthOfSidesArray}
+            blackMattOption={blackMattOption}
+            screwType={screwType}
+            email={email}
+            glassPanelCost={mailGlassPanelCost}
+            spigotsCost={mailSpigotsCost}
+            fastnerCost={mailFastnerCost}
+          />
+        </body>
+      </html>
     );
 
-    if (emailData) {
-      console.log(emailData.text);
-    }
+    const result = await sendQuoteEmail({
+      to: email,
+      html: emailHtml,
+    });
 
-    if (emailError) {
-      console.log(emailError.text);
+    if (result.success) {
+      console.log("Quote email sent successfully via Resend");
+    } else {
+      console.error("Failed to send quote email:", result.error);
     }
-//additional comment
   }
 
-  async function fetchData() {
-    let { data: clearrailpricing, error } = await supabase
+  async function fetchData(): Promise<PricingData> {
+    const { data: clearrailpricing } = await supabase
       .from("clearrailpricing")
       .select("*");
-    setPricing(clearrailpricing);
-    let pricingData = {};
+    const pricingData: PricingData = {};
     if (clearrailpricing) {
-      setGlassPanelCost(
-        clearrailpricing.filter((item) => item.id === 2)[0].cost
-      );
-      pricingData.glassPanelCost = clearrailpricing.filter((item) => item.id === 2)[0].cost
+      const pricing = clearrailpricing as PricingItem[];
+      setGlassPanelCost(pricing.filter((item) => item.id === 2)[0].cost);
+      pricingData.glassPanelCost = pricing.filter(
+        (item) => item.id === 2
+      )[0].cost;
 
       if (blackMattOption) {
-        setSpigotsCost(
-          clearrailpricing.filter((item) => item.id === 4)[0].cost
-        );
-        pricingData.spigotsCost = clearrailpricing.filter((item) => item.id === 4)[0].cost
+        setSpigotsCost(pricing.filter((item) => item.id === 4)[0].cost);
+        pricingData.spigotsCost = pricing.filter(
+          (item) => item.id === 4
+        )[0].cost;
       } else {
-        setSpigotsCost(
-          clearrailpricing.filter((item) => item.id === 1)[0].cost
-        );
-        pricingData.spigotsCost = clearrailpricing.filter((item) => item.id === 1)[0].cost
+        setSpigotsCost(pricing.filter((item) => item.id === 1)[0].cost);
+        pricingData.spigotsCost = pricing.filter(
+          (item) => item.id === 1
+        )[0].cost;
       }
       if (screwType) {
-        setFastnerCost(
-          clearrailpricing.filter((item) => item.id === 5)[0].cost
-        );
-        pricingData.fastnerCost = clearrailpricing.filter((item) => item.id === 5)[0].cost
+        setFastnerCost(pricing.filter((item) => item.id === 5)[0].cost);
+        pricingData.fastnerCost = pricing.filter(
+          (item) => item.id === 5
+        )[0].cost;
       } else {
-        setFastnerCost(
-          clearrailpricing.filter((item) => item.id === 3)[0].cost
-        );
-        pricingData.fastnerCost = clearrailpricing.filter((item) => item.id === 3)[0].cost
+        setFastnerCost(pricing.filter((item) => item.id === 3)[0].cost);
+        pricingData.fastnerCost = pricing.filter(
+          (item) => item.id === 3
+        )[0].cost;
       }
     }
     return pricingData;
   }
+
   useEffect(() => {
     fetchData().then((pricingData) => {
-      if (!quotationSent && email !== "a@a.com") {
-        sendData(pricingData.glassPanelCost, pricingData.spigotsCost, pricingData.fastnerCost);
+      if (
+        !quotationSent &&
+        email !== "a@a.com" &&
+        pricingData.glassPanelCost &&
+        pricingData.spigotsCost &&
+        pricingData.fastnerCost
+      ) {
+        sendData(
+          pricingData.glassPanelCost,
+          pricingData.spigotsCost,
+          pricingData.fastnerCost
+        );
       }
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blackMattOption, screwType, email]);
 
   function glassPanelsStringFormatter(
-    panelLength,
-    smallerPanels,
-    largerPanels,
-    noOfPanels
-  ) {
+    panelLength: number,
+    smallerPanels: number,
+    largerPanels: number,
+    noOfPanels: number
+  ): string {
     return `  ${panelLength}" x ${smallerPanels} ${
       largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? `Panel` : `Panels`}  `;
+    } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}  `;
   }
 
   let totalPanelCost = 0;
@@ -145,10 +177,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
             <div className="bg-cyan-500 mt-4 text-2xl text-center font-bold p-2 text-white">
               Side {number + 1} ( {length} inches )
             </div>
-            {/* <div className="">Photos</div> */}
             <div className="font-bold text-xl mt-4">Panel sizes</div>
             <div>
-              {/* Glass calculator provides panellength, smallpanel number, larger panel number, noOfpanels */}
               <GlassPanelDesign panelDetails={glassCalculator(length)} />
             </div>
             <div className="bg-gray-200 text-lg px-2">
@@ -161,12 +191,17 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
               <div>Spigots cost ( {spigotCalculator(length)} pcs )</div>
-              <div>$ {(spigotCalculator(length) * spigotsCost).toFixed(2)}</div>
+              <div>
+                $ {(spigotCalculator(length) * spigotsCost).toFixed(2)}
+              </div>
             </div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
-              <div>Fasteners cost ( {spigotCalculator(length) * 4} pcs )</div>
               <div>
-                $ {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
+                Fasteners cost ( {spigotCalculator(length) * 4} pcs )
+              </div>
+              <div>
+                ${" "}
+                {(spigotCalculator(length) * 4 * fastnerCost).toFixed(2)}
               </div>
             </div>
             <div className="bg-gray-200 text-lg font-bold px-2 flex justify-between">
@@ -223,7 +258,8 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
         <div className="bg-gray-200 text-lg px-2 flex justify-between">
           <div>Total </div>
           <div>
-            $ {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
+            ${" "}
+            {(totalPanelCost + totalSpigotCost + totalFastnerCost).toFixed(2)}{" "}
           </div>
         </div>
 
@@ -254,5 +290,3 @@ function Quote({ lengthOfSidesArray, blackMattOption, screwType, email }) {
     </div>
   );
 }
-
-export default Quote;
