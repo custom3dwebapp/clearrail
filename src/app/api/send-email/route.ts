@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     const body: SendEmailBody = await request.json();
 
     const { data, error } = await resend.emails.send({
-      from: "Clearrail Quote <quote@clearail.ca>",
+      from: "Clearrail Quote <quote@clearrail.ca>",
       to: body.to,
       cc: "info@clearrail.ca",
       subject: body.subject,
