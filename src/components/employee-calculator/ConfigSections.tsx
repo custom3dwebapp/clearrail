@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { useSceneStore } from "./SceneContext";
 import { Ruler, Compass, AlignHorizontalSpaceAround, RectangleHorizontal, Wrench, Plug } from "lucide-react";
 
@@ -237,49 +238,81 @@ export function ConnectorType({
   setConnectorType: (v: Record<string, number>) => void;
   blackMattOption: string;
 }) {
-  const finishType = blackMattOption === "true" ? "black" : "satin";
+  const [finishType, setFinishType] = useState(
+    blackMattOption === "true" ? "black" : "satin"
+  );
+  const [selectedConnectors, setSelectedConnectors] = useState<Record<string, number>>({});
+
   const currentOptions = connectorOptions[finishType as keyof typeof connectorOptions];
+
+  // Update finishType when blackMattOption changes
+  useEffect(() => {
+    setFinishType(blackMattOption === "true" ? "black" : "satin");
+  }, [blackMattOption]);
+
+  // Update parent state whenever selections or finishType change
+  useEffect(() => {
+    const connectorData: Record<string, number> = {};
+    Object.entries(selectedConnectors).forEach(([type, quantity]: [string, number]) => {
+      if (quantity > 0) {
+        connectorData[`${finishType}${type}`] = quantity;
+      }
+    });
+    setConnectorType(connectorData);
+  }, [selectedConnectors, finishType, setConnectorType]);
 
   const handleQuantityChange = (connectorId: string, value: string) => {
     const newValue = parseInt(value) || 0;
     if (newValue >= 0) {
-      const updated = { ...connectorType, [connectorId]: newValue };
-      const result: Record<string, number> = {};
-      Object.entries(updated).forEach(([type, qty]) => {
-        if (qty > 0) {
-          result[`${finishType}${type}`] = qty;
-        }
-      });
-      setConnectorType(result);
+      setSelectedConnectors((prev) => ({
+        ...prev,
+        [connectorId]: newValue,
+      }));
     }
-  };
-
-  const getQuantity = (id: string): number => {
-    return connectorType[`${finishType}${id}`] || connectorType[id] || 0;
   };
 
   return (
     <div className="py-4 flex flex-col gap-4 border-t border-[#DBDBDB]">
-      <label className="text-md my-2 flex flex-row font-bold items-center">
-        <Plug className="w-4 h-4 mr-2" />
-        Connector Types (if applicable)
-      </label>
-      <div className="space-y-4 mt-2">
-        {currentOptions.map((option) => (
-          <div key={option.id} className="flex items-center justify-between">
-            <label className="text-sm font-medium">
-              {option.label} (${option.price})
-            </label>
-            <input
-              type="number"
-              min="0"
-              value={getQuantity(option.id)}
-              onChange={(e) => handleQuantityChange(option.id, e.target.value)}
-              className="w-24 px-2 py-1 text-sm bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Qty"
-            />
-          </div>
-        ))}
+      <div>
+        <label className="text-md my-2 flex flex-row font-bold items-center">
+          <Plug className="w-4 h-4 mr-2" />
+          Connector Types (if applicable)
+        </label>
+
+        <div className="mb-4">
+          <select
+            className={`block w-full px-4 py-2 text-sm bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+              finishType ? "text-blue-500" : "text-gray-700"
+            }`}
+            onChange={(e) => setFinishType(e.target.value)}
+            value={finishType}
+          >
+            <option value="satin">Satin Finish</option>
+            <option value="black">Matt Black Finish</option>
+          </select>
+        </div>
+
+        <div className="space-y-4 mt-4">
+          {currentOptions.map((option) => (
+            <div key={option.id} className="flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <label className="text-sm font-medium">
+                  {option.label} (${option.price})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  value={selectedConnectors[option.id] || 0}
+                  onChange={(e) =>
+                    handleQuantityChange(option.id, e.target.value)
+                  }
+                  className="w-24 px-2 py-1 text-sm bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="Qty"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
