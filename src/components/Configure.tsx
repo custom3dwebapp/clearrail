@@ -152,7 +152,7 @@ export default function Configure() {
     <div className="p-6 max-w-[1400px] mx-auto">
       <div className="flex justify-end gap-3 mb-6">
         <Link
-          href="/dashboard/custom"
+          href="/dashboard/customer-calculator"
           className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
         >
           Calculator 1
