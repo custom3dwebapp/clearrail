@@ -340,9 +340,9 @@ export default function EmailPage() {
         </div>
       )}
 
-      <div>
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-900">
+      <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+          <h1 className="text-xl font-bold text-gray-900">
             Customer Quote Requests
           </h1>
           <div className="flex items-center gap-3">
@@ -370,7 +370,7 @@ export default function EmailPage() {
         </div>
 
         {showFilters && (
-          <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -436,12 +436,11 @@ export default function EmailPage() {
           </div>
         )}
 
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <div className="overflow-x-auto">
-            <table
-              className="w-full text-sm text-left"
-              style={{ tableLayout: "fixed" }}
-            >
+        <div className="overflow-x-auto border-t border-gray-200">
+          <table
+            className="w-full text-sm text-left"
+            style={{ tableLayout: "fixed" }}
+          >
               <thead>
                 <tr className="bg-gray-50 border-b border-gray-200">
                   {columns.map((col) => (
@@ -588,10 +587,9 @@ export default function EmailPage() {
                 )}
               </tbody>
             </table>
-          </div>
         </div>
 
-        <div className="flex items-center justify-between mt-4">
+        <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between">
           <div className="flex items-center gap-2 text-sm text-gray-600">
             <span>Rows per page:</span>
             <select

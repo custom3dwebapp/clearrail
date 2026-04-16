@@ -149,59 +149,57 @@ export default function Configure() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
-      <div className="mb-10">
-        <h1 className="text-2xl font-bold text-gray-900 mb-6">
-          Clearrail Calculator Setup
-        </h1>
-
-        <div className="border border-gray-200 rounded-lg overflow-hidden">
-          <table className="w-full text-sm text-left">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200">
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  Item
-                </th>
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  Nos. per Glass Panel
-                </th>
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  Cost ($)
-                </th>
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  Edit
-                </th>
-              </tr>
-            </thead>
-            {pricing && (
-              <tbody className="divide-y divide-gray-100">
-                {pricing.map(({ id, itemName, cost, perGlassPanel }) => (
-                  <tr
-                    key={id}
-                    className="bg-white hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="py-3 px-4 text-gray-900">{itemName}</td>
-                    <td className="py-3 px-4 text-gray-600">
-                      {perGlassPanel}
-                    </td>
-                    <td className="py-3 px-4 text-gray-600">{cost}</td>
-                    <td className="py-3 px-4">
-                      <button
-                        className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
-                        onClick={() =>
-                          setEditFormItems(id, itemName, perGlassPanel, cost)
-                        }
-                      >
-                        <Pencil className="w-4 h-4 text-gray-500" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            )}
-          </table>
+      <div className="mb-10 border border-gray-200 rounded-lg overflow-hidden bg-white">
+        <div className="px-6 py-4 border-b border-gray-200">
+          <h1 className="text-xl font-bold text-gray-900">
+            Clearrail Calculator Setup
+          </h1>
         </div>
 
-        <div className="flex justify-center mt-4">
+        <table className="w-full text-sm text-left">
+          <thead>
+            <tr className="bg-gray-50 border-b border-gray-200">
+              <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Item
+              </th>
+              <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Nos. per Glass Panel
+              </th>
+              <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Cost ($)
+              </th>
+              <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                Edit
+              </th>
+            </tr>
+          </thead>
+          {pricing && (
+            <tbody className="divide-y divide-gray-100">
+              {pricing.map(({ id, itemName, cost, perGlassPanel }) => (
+                <tr
+                  key={id}
+                  className="bg-white hover:bg-gray-50 transition-colors"
+                >
+                  <td className="py-3 px-4 text-gray-900">{itemName}</td>
+                  <td className="py-3 px-4 text-gray-600">{perGlassPanel}</td>
+                  <td className="py-3 px-4 text-gray-600">{cost}</td>
+                  <td className="py-3 px-4">
+                    <button
+                      className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
+                      onClick={() =>
+                        setEditFormItems(id, itemName, perGlassPanel, cost)
+                      }
+                    >
+                      <Pencil className="w-4 h-4 text-gray-500" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          )}
+        </table>
+
+        <div className="px-6 py-4 border-t border-gray-200 flex justify-center">
           <button
             className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
             onClick={() => setEditFormPopup((state) => !state)}
