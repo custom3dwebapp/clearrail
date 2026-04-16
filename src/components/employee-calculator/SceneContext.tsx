@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { create } from "zustand";
 import type { ThreeAppClass } from "./ThreeAppClass";
+import type { ReactNode } from "react";
 
-interface SceneContextType {
+interface SceneState {
   threeScene: ThreeAppClass | null;
   setThreeScene: (v: ThreeAppClass | null) => void;
   numberOfSides: number;
@@ -34,50 +35,41 @@ interface SceneContextType {
   setShouldDraw: (v: boolean) => void;
 }
 
-const SceneContext = createContext<SceneContextType | null>(null);
+export const useSceneStore = create<SceneState>((set) => ({
+  threeScene: null,
+  setThreeScene: (v) => set({ threeScene: v }),
+  numberOfSides: 0,
+  setNumberOfSides: (n) => set({ numberOfSides: n }),
+  sidesLength: [],
+  setSidesLength: (s) => set({ sidesLength: s }),
+  northAngles: [],
+  setNorthAngles: (a) => set({ northAngles: a }),
+  isUnitFt: true,
+  setIsUnitFt: (v) => set({ isUnitFt: v }),
+  canChangeUnit: false,
+  setCanChangeUnit: (v) => set({ canChangeUnit: v }),
+  distanceFromGP: -2.25,
+  setDistanceFromGP: (v) => set({ distanceFromGP: v }),
+  isFormEnabled: true,
+  setIsFormEnabled: (v) => set({ isFormEnabled: v }),
+  spigotVisible: true,
+  setSpigotVisible: (v) => set({ spigotVisible: v }),
+  transformControlActive: false,
+  setTransformControlActive: (v) => set({ transformControlActive: v }),
+  textAnnotations: "",
+  setTextAnnotations: (v) => set({ textAnnotations: v }),
+  imageAsBase64String: null,
+  setImageAsBase64String: (v) => set({ imageAsBase64String: v }),
+  isglassHeight42: true,
+  setIsGlassHeight42: (v) => set({ isglassHeight42: v }),
+  shouldDraw: true,
+  setShouldDraw: (v) => set({ shouldDraw: v }),
+}));
 
-export function useSceneContext() {
-  const ctx = useContext(SceneContext);
-  if (!ctx) throw new Error("useSceneContext must be used within SceneProvider");
-  return ctx;
-}
-
+// Keep backward compat — just renders children, no provider needed with zustand
 export function SceneProvider({ children }: { children: ReactNode }) {
-  const [threeScene, setThreeScene] = useState<ThreeAppClass | null>(null);
-  const [numberOfSides, setNumberOfSides] = useState(0);
-  const [sidesLength, setSidesLength] = useState<number[]>([]);
-  const [northAngles, setNorthAngles] = useState<number[]>([]);
-  const [isUnitFt, setIsUnitFt] = useState(true);
-  const [canChangeUnit, setCanChangeUnit] = useState(false);
-  const [distanceFromGP, setDistanceFromGP] = useState(-2.25);
-  const [isFormEnabled, setIsFormEnabled] = useState(true);
-  const [spigotVisible, setSpigotVisible] = useState(true);
-  const [transformControlActive, setTransformControlActive] = useState(false);
-  const [textAnnotations, setTextAnnotations] = useState("");
-  const [imageAsBase64String, setImageAsBase64String] = useState<string | null>(null);
-  const [isglassHeight42, setIsGlassHeight42] = useState(true);
-  const [shouldDraw, setShouldDraw] = useState(true);
-
-  return (
-    <SceneContext.Provider
-      value={{
-        threeScene, setThreeScene,
-        numberOfSides, setNumberOfSides,
-        sidesLength, setSidesLength,
-        northAngles, setNorthAngles,
-        isUnitFt, setIsUnitFt,
-        canChangeUnit, setCanChangeUnit,
-        distanceFromGP, setDistanceFromGP,
-        isFormEnabled, setIsFormEnabled,
-        spigotVisible, setSpigotVisible,
-        transformControlActive, setTransformControlActive,
-        textAnnotations, setTextAnnotations,
-        imageAsBase64String, setImageAsBase64String,
-        isglassHeight42, setIsGlassHeight42,
-        shouldDraw, setShouldDraw,
-      }}
-    >
-      {children}
-    </SceneContext.Provider>
-  );
+  return <>{children}</>;
 }
+
+// Alias for components that used the old hook name
+export const useSceneContext = () => useSceneStore();

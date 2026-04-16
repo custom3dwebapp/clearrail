@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import { ThreeAppClass } from "./ThreeAppClass";
-import { useSceneContext } from "./SceneContext";
+import { useSceneStore } from "./SceneContext";
 import { Trash2 } from "lucide-react";
 import ImageAddNotification from "./ImageAddNotification";
 import PointDistancePopup from "./PointDistancePopup";
@@ -78,7 +78,7 @@ const ThreeScene = () => {
     textAnnotations,
     setImageAsBase64String,
     imageAsBase64String,
-  } = useSceneContext();
+  } = useSceneStore();
 
   useEffect(() => {
     if (!threeScene) return;

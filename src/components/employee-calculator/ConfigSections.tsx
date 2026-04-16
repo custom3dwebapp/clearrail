@@ -1,6 +1,6 @@
 "use client";
 
-import { useSceneContext } from "./SceneContext";
+import { useSceneStore } from "./SceneContext";
 import { Ruler, Compass, AlignHorizontalSpaceAround, RectangleHorizontal, Wrench, Plug } from "lucide-react";
 
 const SIDE_STEP = 1 / 8;
@@ -11,7 +11,7 @@ export function SidesLength({
 }: {
   incompleteSidesPrompt: string;
 }) {
-  const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles, isFormEnabled } = useSceneContext();
+  const { sidesLength, setSidesLength, threeScene, isUnitFt, northAngles, isFormEnabled } = useSceneStore();
 
   const handleChange = (value: string, index: number) => {
     if (!isFormEnabled) return;
@@ -54,7 +54,7 @@ export function SidesLength({
 
 // ---- Angles ----
 export function Angles() {
-  const { northAngles, setNorthAngles, threeScene, sidesLength, isFormEnabled } = useSceneContext();
+  const { northAngles, setNorthAngles, threeScene, sidesLength, isFormEnabled } = useSceneStore();
 
   const handleChange = (value: string, index: number) => {
     if (!isFormEnabled) return;
@@ -97,7 +97,7 @@ const SelectedCss = "bg-blue-600 py-2 px-2 text-sm rounded-lg cursor-pointer fle
 const NotSelectedCss = "border border-solid border-gray-300 py-2 px-2 text-sm rounded-lg cursor-pointer flex flex-col justify-center items-center";
 
 export function DistanceOfGlass() {
-  const { distanceFromGP, setDistanceFromGP, isFormEnabled } = useSceneContext();
+  const { distanceFromGP, setDistanceFromGP, isFormEnabled } = useSceneStore();
 
   const handleClick = (value: number) => {
     if (!isFormEnabled) return;
@@ -135,7 +135,7 @@ const SelectedCssW = "bg-blue-600 py-2 px-2 text-sm rounded-lg cursor-pointer fl
 const NotSelectedCssW = "border border-solid border-gray-300 py-2 px-2 text-sm rounded-lg cursor-pointer flex flex-col justify-center items-center w-20";
 
 export function GlassPanelHeight() {
-  const { isFormEnabled, isglassHeight42, setIsGlassHeight42 } = useSceneContext();
+  const { isFormEnabled, isglassHeight42, setIsGlassHeight42 } = useSceneStore();
 
   const handleClick = (value: boolean) => {
     if (!isFormEnabled) return;

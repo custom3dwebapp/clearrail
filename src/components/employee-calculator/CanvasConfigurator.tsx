@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
-import { SceneProvider, useSceneContext } from "./SceneContext";
+import { useSceneStore } from "./SceneContext";
 import {
   SidesLength,
   Angles,
@@ -12,204 +12,404 @@ import {
   ConnectorType,
 } from "./ConfigSections";
 import Quote from "./Quote";
-import { RotateCcw, RulerIcon } from "lucide-react";
+import TextAnnotationPopup from "./TextAnnotationPopup";
+import {
+  FileText,
+  ImagePlus,
+  Pencil,
+  Move,
+  Type,
+  Eraser,
+  FileCheck,
+  Save,
+  ArrowLeft,
+  GlassWater,
+} from "lucide-react";
 
-// Dynamic import ThreeScene to avoid SSR issues with Three.js
 const ThreeScene = dynamic(() => import("./ThreeScene"), {
   ssr: false,
   loading: () => (
-    <div style={{ width: "100%", height: "100%", background: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        background: "#f1f5f9",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       <p style={{ color: "#666" }}>Loading 3D Canvas...</p>
     </div>
   ),
 });
 
-function ConfiguratorInner() {
-  const [show, setShow] = useState(true); // true = design, false = quote
+export default function CanvasConfigurator() {
+  const [show, setShow] = useState(true);
   const [email, setEmail] = useState("");
+  const [emailValidMessage, setEmailValidMessage] = useState("");
   const [incompleteFormPrompt, setIncompleteFormPrompt] = useState("");
   const [incompleteSidesPrompt, setIncompleteSidesPrompt] = useState("");
-  const [blackMattOption, setBlackMattOption] = useState("");
-  const [screwType, setScrewType] = useState("");
-  const [connectorType, setConnectorType] = useState<Record<string, number>>({});
+  const [blackMattOption, setBlackMattOption] = useState(false);
+  const [screwType, setScrewType] = useState(false);
+  const [showPopup, setShowPopup] = useState(false);
+  const [connectorType, setConnectorType] = useState<any>("");
+  const [connectorQuantity, setConnectorQuantity] = useState(0);
 
   const {
-    threeScene,
     numberOfSides,
     sidesLength,
+    threeScene,
     isUnitFt,
     setIsUnitFt,
     canChangeUnit,
-    isglassHeight42,
-    distanceFromGP,
-    setIsFormEnabled,
-    setNumberOfSides,
-    setSidesLength,
-    setNorthAngles,
     setCanChangeUnit,
-    setShouldDraw,
-  } = useSceneContext();
+    distanceFromGP,
+    isFormEnabled,
+    setIsFormEnabled,
+    transformControlActive,
+    setTransformControlActive,
+    setTextAnnotations,
+    setImageAsBase64String,
+    isglassHeight42,
+  } = useSceneStore();
 
-  const handleRestart = useCallback(() => {
-    if (threeScene) {
-      threeScene.restartCanvas(isUnitFt);
-    }
-    setShow(true);
-    setIncompleteFormPrompt("");
-    setIncompleteSidesPrompt("");
-  }, [threeScene, isUnitFt]);
-
-  const handleToggleUnit = useCallback(() => {
+  const onClickUnitChange = () => {
     if (!canChangeUnit) return;
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
+    if (!isFormEnabled) return;
+    threeScene.measure.updateUnit(!isUnitFt);
     setIsUnitFt(!isUnitFt);
-    if (threeScene && threeScene.measure) {
-      threeScene.measure.updateUnit(!isUnitFt);
-    }
-  }, [canChangeUnit, isUnitFt, setIsUnitFt, threeScene]);
+  };
 
-  const onClickGenerateDrawing = useCallback(() => {
-    if (numberOfSides === 0) {
-      setIncompleteFormPrompt("Please draw sides on the canvas first.");
-      return;
-    }
-    if (sidesLength.some((s) => s === 0)) {
-      setIncompleteSidesPrompt("All sides must have a length greater than 0.");
-      return;
-    }
-    if (!blackMattOption) {
-      setIncompleteFormPrompt("Please select a spigot type.");
-      return;
-    }
-    if (!screwType) {
-      setIncompleteFormPrompt("Please select a screw type.");
-      return;
-    }
+  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setImageAsBase64String(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
 
-    setIncompleteFormPrompt("");
-    setIncompleteSidesPrompt("");
+  const onClickRestart = () => {
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
+    setCanChangeUnit(false);
+    setIsUnitFt(true);
+    setIsFormEnabled(true);
+    threeScene.restartCanvas(isUnitFt);
+  };
+
+  const onClickGenerateDrawing = () => {
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
     setIsFormEnabled(false);
+    threeScene.generateFinalDrawing(distanceFromGP);
+  };
 
-    if (threeScene) {
-      threeScene.generateFinalDrawing(distanceFromGP);
+  const onClickDownloadDrawing = () => {
+    if (threeScene === null) return;
+    if (threeScene.measure === null) return;
+    setIsFormEnabled(false);
+    threeScene.generateFinalDrawing(distanceFromGP);
+    threeScene.downloadDrawing(distanceFromGP);
+  };
+
+  const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!threeScene?.shouldDraw) return;
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      const contents = e.target?.result as string;
+      const jsonData = JSON.parse(contents);
+      threeScene.generateDrawingWithJson(jsonData);
+    };
+    reader.readAsText(file);
+  };
+
+  const getHighlightIconClass = (base: string, active: boolean) =>
+    active ? `${base} text-blue-700` : base;
+
+  const nextButton = () => {
+    if (isFormEnabled) {
+      onClickGenerateDrawing();
     }
-    setShow(false);
-  }, [numberOfSides, sidesLength, blackMattOption, screwType, setIsFormEnabled, threeScene, distanceFromGP]);
 
-  // Get sidesLengthForQuote from the measure object
-  const sidesLengthForQuote = threeScene?.measure?.sidesLengthforQuote ?? [];
+    const sidesLengthInInches = threeScene?.measure?.sidesLengthforQuote;
+
+    if (show) {
+      if (numberOfSides <= 0 || !numberOfSides) {
+        setIncompleteSidesPrompt(
+          "Please make sure number of all sides greater than 0"
+        );
+        return;
+      } else if (sidesLength.includes(undefined as any)) {
+        setIncompleteSidesPrompt(
+          "Please fill in correct length for all sides !"
+        );
+        return;
+      } else if (sidesLengthInInches && !sidesLengthInInches.every((e: any) => e[0] >= 10)) {
+        setIncompleteSidesPrompt(
+          "Please make sure all sides are greater or equal to 10 inches in value"
+        );
+        return;
+      } else {
+        setIncompleteSidesPrompt("");
+        setIncompleteFormPrompt("");
+        setShow(!show);
+      }
+    } else {
+      const emailValidation = String(email)
+        .toLowerCase()
+        .match(
+          /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+        );
+
+      if (emailValidation === null) {
+        setEmailValidMessage("Please enter a correct email address");
+        return;
+      } else {
+        setEmailValidMessage("");
+      }
+    }
+  };
 
   return (
-    <div className="flex overflow-hidden" style={{ height: "calc(100vh - 52px)" }}>
-      {/* Left: Canvas */}
-      <div className="relative" style={{ width: "75%", height: "100%" }}>
-        {/* Toolbar */}
-        <div className="absolute top-4 left-4 z-10 flex gap-2">
-          <button
-            onClick={handleRestart}
-            className="bg-white p-2 rounded-md shadow-md hover:bg-gray-50 transition-colors"
-            title="Restart"
-          >
-            <RotateCcw className="w-5 h-5" />
-          </button>
-          <button
-            onClick={handleToggleUnit}
-            className={`px-3 py-2 rounded-md shadow-md text-sm font-medium transition-colors ${
-              canChangeUnit
-                ? "bg-white hover:bg-gray-50 cursor-pointer"
-                : "bg-gray-200 text-gray-400 cursor-not-allowed"
-            }`}
-            title="Toggle units"
-            disabled={!canChangeUnit}
-          >
-            <span className="flex items-center gap-1">
-              <RulerIcon className="w-4 h-4" />
-              {isUnitFt ? "ft" : "in"}
-            </span>
-          </button>
-        </div>
-
-        <ThreeScene />
-      </div>
-
-      {/* Right: Config panel */}
-      <div className="overflow-y-auto bg-white border-l border-gray-200 p-4" style={{ width: "25%", height: "100%" }}>
-        {show ? (
-          <>
-            <h2 className="text-lg font-bold mb-4">Configuration</h2>
-
-            {numberOfSides > 0 && (
-              <>
-                <SidesLength incompleteSidesPrompt={incompleteSidesPrompt} />
-                <Angles />
-              </>
-            )}
-
-            <DistanceOfGlass />
-            <GlassPanelHeight />
-            <SpigotsAndScrew
-              blackMattOption={blackMattOption}
-              setBlackMattOption={setBlackMattOption}
-              screwType={screwType}
-              setScrewType={setScrewType}
+    <div className="px-1 py-1 h-screen">
+      <div className="relative h-full flex justify-between">
+        <div className="flex flex-row absolute w-[98.5vw] h-[99vh]">
+          {/* Canvas part */}
+          {showPopup && (
+            <TextAnnotationPopup
+              setShowPopup={setShowPopup}
+              setTextAnnotations={setTextAnnotations}
             />
-            <ConnectorType
-              connectorType={connectorType}
-              setConnectorType={setConnectorType}
-              blackMattOption={blackMattOption}
-            />
+          )}
 
-            {incompleteFormPrompt && (
-              <div className="text-red-500 text-sm italic mt-2">{incompleteFormPrompt}</div>
-            )}
+          <div className="w-fit bg-slate-200 grow border-2 overflow-hidden">
+            <ThreeScene />
 
-            <div className="mt-6">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="customer@example.com"
-              />
+            {/* Buttons */}
+            <div className="absolute top-0 left-0 flex gap-2 m-4 z-10 w-3/4 justify-between">
+              <div className="flex flex-col">
+                <div className="flex flex-row mb-2">
+                  <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
+                    CLEARRAIL
+                  </div>
+                  <button
+                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    onClick={() => {
+                      /* PDF generation - placeholder */
+                    }}
+                  >
+                    <FileText className="w-4 h-4" />
+                  </button>
+                  <div className="bg-white p-3 rounded-md shadow-md mr-2">
+                    <input
+                      type="file"
+                      id="file-upload"
+                      accept="image/*"
+                      onChange={handleImageUpload}
+                      style={{ display: "none" }}
+                    />
+                    <label
+                      htmlFor="file-upload"
+                      className="bg-white flex rounded-md shadow-md cursor-pointer"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                    </label>
+                  </div>
+                  <button
+                    className={getHighlightIconClass(
+                      "bg-white p-3 rounded-md shadow-md mr-2",
+                      !transformControlActive
+                    )}
+                    onClick={() => setTransformControlActive(false)}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    className={getHighlightIconClass(
+                      "bg-white p-3 rounded-md shadow-md mr-2",
+                      transformControlActive
+                    )}
+                    onClick={() => setTransformControlActive(true)}
+                  >
+                    <Move className="w-4 h-4" />
+                  </button>
+                  <button
+                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    onClick={() => setShowPopup(true)}
+                  >
+                    <Type className="w-4 h-4" />
+                  </button>
+                  <button
+                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    onClick={onClickRestart}
+                  >
+                    <Eraser className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="bg-white rounded-md shadow-md p-3 text-xs flex-row w-28">
+                  <div className="mb-1 hover:bg-gray-200 rounded-md">
+                    <input
+                      type="file"
+                      id="settings-upload"
+                      accept=".json"
+                      onChange={onClickUploadDrawing}
+                      style={{ display: "none" }}
+                    />
+                    <label
+                      htmlFor="settings-upload"
+                      className="bg-white flex rounded-md cursor-pointer hover:bg-gray-200"
+                    >
+                      <FileCheck className="w-4 h-4 text-neutral-400 mr-1" />
+                      Open File
+                    </label>
+                  </div>
+                  <div className="mb-1 hover:bg-gray-200 rounded-md">
+                    <button
+                      className="flex items-center"
+                      onClick={onClickDownloadDrawing}
+                    >
+                      <Save className="w-4 h-4 text-neutral-400 mr-1" />
+                      Save File
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div className="flex h-10">
+                <button
+                  className="bg-white py-2 px-3 w-10 rounded-md shadow-md mr-2"
+                  onClick={onClickUnitChange}
+                >
+                  {isUnitFt ? "ft" : "in"}
+                </button>
+                <button
+                  className="bg-white px-2 py-3 rounded-md shadow-md"
+                  onClick={onClickGenerateDrawing}
+                >
+                  <GlassWater className="w-6 h-6" />
+                </button>
+              </div>
             </div>
-
-            <button
-              onClick={onClickGenerateDrawing}
-              className="w-full mt-4 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              Generate Quote
-            </button>
-          </>
-        ) : (
-          <div id="quote_id_0">
-            <button
-              onClick={() => {
-                setShow(true);
-                setIsFormEnabled(true);
-              }}
-              className="mb-4 text-sm text-blue-600 hover:underline"
-            >
-              ← Back to Design
-            </button>
-            <Quote
-              lengthOfSidesArray={sidesLengthForQuote}
-              blackMattOption={blackMattOption}
-              screwType={screwType}
-              email={email}
-              isglassHeight42={isglassHeight42}
-              connectorType={connectorType}
-            />
           </div>
-        )}
+
+          {/* Configuration part */}
+          <div
+            className="bg-white w-1/4 grow min-w-[300px] border-[#373f44] px-4 h-[99vh] overflow-y-scroll shadow-lg"
+            id="quote_id_0"
+          >
+            <div className="mt-4">
+              {show ? (
+                <div className="flex flex-col space-y-4 mb-2">
+                  <div className="flex justify-between">
+                    <div className="flex gap-6"></div>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  onClick={() => setShow(!show)}
+                  className="h-8 text-xl rounded-lg cursor-pointer py-1 text-black hover:text-blue-600"
+                >
+                  <ArrowLeft className="w-6 h-6" />
+                </div>
+              )}
+              {show ? (
+                <>
+                  <div>
+                    <SidesLength
+                      incompleteSidesPrompt={incompleteSidesPrompt}
+                    />
+                  </div>
+                  <div>
+                    <Angles />
+                  </div>
+                  <div>
+                    <DistanceOfGlass />
+                  </div>
+                  <div>
+                    <GlassPanelHeight />
+                  </div>
+                  <div>
+                    <SpigotsAndScrew
+                      blackMattOption={String(blackMattOption)}
+                      setBlackMattOption={(v: string) =>
+                        setBlackMattOption(v === "true")
+                      }
+                      screwType={String(screwType)}
+                      setScrewType={(v: string) => setScrewType(v === "true")}
+                    />
+                  </div>
+                  <div>
+                    <ConnectorType
+                      connectorType={connectorType}
+                      setConnectorType={setConnectorType}
+                      blackMattOption={String(blackMattOption)}
+                    />
+                  </div>
+                  {incompleteSidesPrompt && (
+                    <div className="text-red-500 text-sm italic px-2">
+                      {incompleteSidesPrompt}
+                    </div>
+                  )}
+                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
+                    <button
+                      onClick={nextButton}
+                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2"
+                    >
+                      Generate Quote
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="pt-2">
+                  <Quote
+                    lengthOfSidesArray={
+                      threeScene?.measure?.sidesLengthforQuote ?? []
+                    }
+                    blackMattOption={String(blackMattOption)}
+                    screwType={String(screwType)}
+                    isglassHeight42={isglassHeight42}
+                    email=""
+                    connectorType={connectorType}
+                  />
+                  <div className="pt-4">
+                    <label className="text-xl font-bold">
+                      Type your email
+                    </label>
+                    {emailValidMessage && (
+                      <div className="text-xs text-red-500 px-2 italic">
+                        {emailValidMessage}
+                      </div>
+                    )}
+                    <div className="mt-2">
+                      <input
+                        className="shadow appearance-none border rounded w-full h-10 py-1 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+                        type="text"
+                        placeholder="Email..."
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
+                    <button
+                      onClick={() => console.log("submit")}
+                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2"
+                    >
+                      Submit
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-  );
-}
-
-export default function CanvasConfigurator() {
-  return (
-    <SceneProvider>
-      <ConfiguratorInner />
-    </SceneProvider>
   );
 }
