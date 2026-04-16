@@ -157,11 +157,12 @@ export default function Configure() {
         >
           Calculator 1
         </Link>
-        <button
+        <Link
+          href="/dashboard/employee-calculator"
           className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
         >
           Calculator 2
-        </button>
+        </Link>
       </div>
 
       <div className="mb-10 border border-gray-200 rounded-lg overflow-hidden bg-white">
