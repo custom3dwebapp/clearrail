@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 import EmailPage from "./EmailPage";
 import { Pencil, Plus, X, Save } from "lucide-react";
@@ -149,6 +150,20 @@ export default function Configure() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
+      <div className="flex justify-end gap-3 mb-6">
+        <Link
+          href="/dashboard/custom"
+          className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors"
+        >
+          Calculator 1
+        </Link>
+        <button
+          className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+        >
+          Calculator 2
+        </button>
+      </div>
+
       <div className="mb-10 border border-gray-200 rounded-lg overflow-hidden bg-white">
         <div className="px-6 py-4 border-b border-gray-200">
           <h1 className="text-xl font-bold text-gray-900">
