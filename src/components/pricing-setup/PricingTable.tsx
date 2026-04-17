@@ -35,19 +35,19 @@ export default function PricingTable({
         </button>
       </div>
 
-      <table className="w-full text-sm text-left">
+      <table className="w-full text-sm text-left table-fixed">
         <thead>
           <tr className="bg-gray-50 border-b border-gray-200">
             <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
               Item
             </th>
-            <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-              Nos. per Glass Panel
+            <th className="py-3 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-20 text-right">
+              Nos.
             </th>
-            <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+            <th className="py-3 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-24 text-right">
               Cost ($)
             </th>
-            <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-24">
+            <th className="py-3 px-2 text-xs font-semibold text-gray-600 uppercase tracking-wider w-20">
               Actions
             </th>
           </tr>
@@ -68,10 +68,12 @@ export default function PricingTable({
           ) : (
             items.map((item) => (
               <tr key={item.id} className="bg-white hover:bg-gray-50 transition-colors">
-                <td className="py-3 px-4 text-gray-900">{item.itemName}</td>
-                <td className="py-3 px-4 text-gray-600">{item.perGlassPanel}</td>
-                <td className="py-3 px-4 text-gray-600">{item.cost}</td>
-                <td className="py-3 px-4">
+                <td className="py-3 px-4 text-gray-900 truncate" title={item.itemName}>
+                  {item.itemName}
+                </td>
+                <td className="py-3 px-2 text-gray-600 text-right">{item.perGlassPanel}</td>
+                <td className="py-3 px-2 text-gray-600 text-right">{item.cost}</td>
+                <td className="py-3 px-2">
                   <div className="flex items-center gap-1">
                     <button
                       className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"

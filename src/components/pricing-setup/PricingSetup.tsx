@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import PricingTable from "./PricingTable";
 import PricingEditModal from "./PricingEditModal";
 import ConnectorPricing from "./ConnectorPricing";
-import { TAG_LABELS, TAG_ORDER } from "./types";
+import { TAG_LABELS } from "./types";
 import type { PricingItem, PricingFormData } from "./types";
 
 function emptyForm(tag: string): PricingFormData {
@@ -76,18 +76,36 @@ export default function PricingSetup() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
-      {TAG_ORDER.map((tag) => (
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <PricingTable
-          key={tag}
-          title={TAG_LABELS[tag]}
-          tag={tag}
-          items={itemsByTag(tag)}
+          title={TAG_LABELS.spigot}
+          tag="spigot"
+          items={itemsByTag("spigot")}
           loading={loading}
           onEdit={openEdit}
           onAdd={openAdd}
           onDelete={deleteItem}
         />
-      ))}
+        <PricingTable
+          title={TAG_LABELS.screw}
+          tag="screw"
+          items={itemsByTag("screw")}
+          loading={loading}
+          onEdit={openEdit}
+          onAdd={openAdd}
+          onDelete={deleteItem}
+        />
+      </div>
+
+      <PricingTable
+        title={TAG_LABELS.panel}
+        tag="panel"
+        items={itemsByTag("panel")}
+        loading={loading}
+        onEdit={openEdit}
+        onAdd={openAdd}
+        onDelete={deleteItem}
+      />
 
       <ConnectorPricing />
 
