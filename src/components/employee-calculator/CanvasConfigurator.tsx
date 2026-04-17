@@ -13,6 +13,7 @@ import {
 } from "./ConfigSections";
 import Quote from "./Quote";
 import TextAnnotationPopup from "./TextAnnotationPopup";
+import DashboardHeader from "@/components/dashboard-client/DashboardHeader";
 import {
   FileText,
   ImagePlus,
@@ -178,19 +179,19 @@ export default function CanvasConfigurator() {
   };
 
   return (
-    <div className="px-1 py-1 h-screen">
-      <div className="relative h-full flex justify-between">
-        <div className="flex flex-row absolute w-[98.5vw] h-[99vh]">
-          {/* Canvas part */}
-          {showPopup && (
-            <TextAnnotationPopup
-              setShowPopup={setShowPopup}
-              setTextAnnotations={setTextAnnotations}
-            />
-          )}
+    <div className="flex flex-col h-screen">
+      <DashboardHeader />
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        {/* Canvas part */}
+        {showPopup && (
+          <TextAnnotationPopup
+            setShowPopup={setShowPopup}
+            setTextAnnotations={setTextAnnotations}
+          />
+        )}
 
-          <div className="w-fit bg-slate-200 grow border-2 overflow-hidden">
-            <ThreeScene />
+        <div className="relative flex-1 bg-slate-200 border-2 overflow-hidden">
+          <ThreeScene />
 
             {/* Buttons */}
             <div className="absolute top-0 left-0 flex gap-2 m-4 z-10 w-3/4 justify-between">
@@ -298,11 +299,11 @@ export default function CanvasConfigurator() {
             </div>
           </div>
 
-          {/* Configuration part */}
-          <div
-            className="bg-white w-1/4 grow min-w-[300px] border-[#373f44] px-4 h-[99vh] overflow-y-scroll shadow-lg"
-            id="quote_id_0"
-          >
+        {/* Configuration part */}
+        <div
+          className="bg-white w-1/4 min-w-[300px] border-l border-[#373f44] px-4 overflow-y-auto shadow-lg"
+          id="quote_id_0"
+        >
             <div className="mt-4">
               {show ? (
                 <div className="flex flex-col space-y-4 mb-2">
@@ -410,6 +411,5 @@ export default function CanvasConfigurator() {
           </div>
         </div>
       </div>
-    </div>
-  );
+    );
 }

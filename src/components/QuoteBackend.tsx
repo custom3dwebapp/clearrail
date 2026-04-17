@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import { PRICING, TAX_RATE, PRICING_ROW_IDS } from "@/lib/constants";
 
 interface QuoteBackendProps {
   lengthOfSidesArray: number[];
@@ -23,11 +24,15 @@ export default function QuoteBackend({
   blackMattOption,
   screwType,
 }: QuoteBackendProps) {
-  const [glassPanelCost, setGlassPanelCost] = useState(18.5);
-  const [spigotsCost, setSpigotsCost] = useState(
-    blackMattOption ? 178.25 : 158.25
+  const [glassPanelCost, setGlassPanelCost] = useState<number>(
+    PRICING.glassPanelCostPerSqIn
   );
-  const [fastnerCost, setFastnerCost] = useState(screwType ? 1.95 : 3.95);
+  const [spigotsCost, setSpigotsCost] = useState<number>(
+    blackMattOption ? PRICING.spigotMatt : PRICING.spigotSatin
+  );
+  const [fastnerCost, setFastnerCost] = useState<number>(
+    screwType ? PRICING.fastenerConcrete : PRICING.fastenerWood
+  );
 
   useEffect(() => {
     async function fetchData() {
@@ -36,18 +41,28 @@ export default function QuoteBackend({
         .select("*");
       if (clearrailpricing) {
         const pricing = clearrailpricing as PricingItem[];
-        setGlassPanelCost(pricing.filter((item) => item.id === 2)[0].cost);
+        setGlassPanelCost(
+          pricing.filter((item) => item.id === PRICING_ROW_IDS.glassPanel)[0].cost
+        );
 
         if (blackMattOption) {
-          setSpigotsCost(pricing.filter((item) => item.id === 4)[0].cost);
+          setSpigotsCost(
+            pricing.filter((item) => item.id === PRICING_ROW_IDS.spigotMatt)[0].cost
+          );
         } else {
-          setSpigotsCost(pricing.filter((item) => item.id === 1)[0].cost);
+          setSpigotsCost(
+            pricing.filter((item) => item.id === PRICING_ROW_IDS.spigotSatin)[0].cost
+          );
         }
 
         if (screwType) {
-          setFastnerCost(pricing.filter((item) => item.id === 5)[0].cost);
+          setFastnerCost(
+            pricing.filter((item) => item.id === PRICING_ROW_IDS.fastenerConcrete)[0].cost
+          );
         } else {
-          setFastnerCost(pricing.filter((item) => item.id === 3)[0].cost);
+          setFastnerCost(
+            pricing.filter((item) => item.id === PRICING_ROW_IDS.fastenerWood)[0].cost
+          );
         }
       }
     }
@@ -208,7 +223,7 @@ export default function QuoteBackend({
                     ${" "}
                     {(
                       (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-                      0.13
+                      TAX_RATE
                     ).toFixed(2)}
                   </td>
                 </tr>
@@ -223,7 +238,7 @@ export default function QuoteBackend({
                       totalSpigotCost +
                       totalFastnerCost +
                       (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-                        0.13
+                        TAX_RATE
                     ).toFixed(2)}
                   </td>
                 </tr>

@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import glassCalculator from "@/utils/glassCalculator";
 import { Wrench, Receipt, Plug } from "lucide-react";
+import {
+  PRICING,
+  TAX_RATE,
+  PRICING_ROW_IDS,
+  CONNECTOR_PRICE_FLAT,
+} from "@/lib/constants";
 
 interface QuoteProps {
   lengthOfSidesArray: number[][];
@@ -25,11 +31,17 @@ export default function Quote({
   const isBlackMatt = blackMattOption === "true";
   const isConcrete = screwType === "true";
 
-  const [glassPanelCost, setGlassPanelCost] = useState(
-    isglassHeight42 ? (42 * 21.5) / 144 : (42 * 0.92 * 21.5) / 144
+  const heightFactor = isglassHeight42 ? 1 : PRICING.glass36InchMultiplier;
+
+  const [glassPanelCost, setGlassPanelCost] = useState<number>(
+    (42 * PRICING.glassPanelCostPerSqIn * heightFactor) / 144
   );
-  const [spigotsCost, setSpigotsCost] = useState(isBlackMatt ? 178.25 : 158.25);
-  const [fastnerCost, setFastnerCost] = useState(isConcrete ? 3.95 : 1.95);
+  const [spigotsCost, setSpigotsCost] = useState<number>(
+    isBlackMatt ? PRICING.spigotMatt : PRICING.spigotSatin
+  );
+  const [fastnerCost, setFastnerCost] = useState<number>(
+    isConcrete ? PRICING.fastenerConcrete : PRICING.fastenerWood
+  );
 
   useEffect(() => {
     async function fetchData() {
@@ -38,29 +50,43 @@ export default function Quote({
         .select("*");
       if (clearrailpricing) {
         setGlassPanelCost(
-          clearrailpricing.filter((item: any) => item.id === 2)[0].cost *
-            (isglassHeight42 ? 1 : 0.92)
+          clearrailpricing.filter(
+            (item: any) => item.id === PRICING_ROW_IDS.glassPanel
+          )[0].cost * heightFactor
         );
         if (isBlackMatt) {
-          setSpigotsCost(clearrailpricing.filter((item: any) => item.id === 4)[0].cost);
+          setSpigotsCost(
+            clearrailpricing.filter(
+              (item: any) => item.id === PRICING_ROW_IDS.spigotMatt
+            )[0].cost
+          );
         } else {
-          setSpigotsCost(clearrailpricing.filter((item: any) => item.id === 1)[0].cost);
+          setSpigotsCost(
+            clearrailpricing.filter(
+              (item: any) => item.id === PRICING_ROW_IDS.spigotSatin
+            )[0].cost
+          );
         }
         if (isConcrete) {
-          setFastnerCost(clearrailpricing.filter((item: any) => item.id === 5)[0].cost);
+          setFastnerCost(
+            clearrailpricing.filter(
+              (item: any) => item.id === PRICING_ROW_IDS.fastenerConcrete
+            )[0].cost
+          );
         } else {
-          setFastnerCost(clearrailpricing.filter((item: any) => item.id === 3)[0].cost);
+          setFastnerCost(
+            clearrailpricing.filter(
+              (item: any) => item.id === PRICING_ROW_IDS.fastenerWood
+            )[0].cost
+          );
         }
       }
     }
     fetchData();
-  }, [isBlackMatt, isConcrete, isglassHeight42]);
+  }, [isBlackMatt, isConcrete, heightFactor]);
 
   const calculateConnectorCost = () => {
-    const connectorPrices: Record<string, number> = {
-      satin180: 32.35, satin90: 39.75, satinswivel: 42.1, satingpw: 38.7,
-      black180: 41.4, black90: 42.35, blackswivel: 44.3, blackgpw: 41.4,
-    };
+    const connectorPrices = CONNECTOR_PRICE_FLAT;
     let total = 0;
     let totalQuantity = 0;
     if (connectorType && typeof connectorType === "object") {
@@ -169,7 +195,7 @@ export default function Quote({
             ${" "}
             {(
               totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal +
-              (totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * 0.13
+              (totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * TAX_RATE
             ).toFixed(2)}
           </div>
         </div>
@@ -238,7 +264,7 @@ export default function Quote({
           <div className="mt-2 flex flex-row whitespace-pre">
             HST ( 13% )
             <p className="font-bold">
-              $ {((totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * 0.13).toFixed(2)}
+              $ {((totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * TAX_RATE).toFixed(2)}
             </p>
           </div>
           <div className="mt-2 flex flex-row whitespace-pre">
@@ -246,7 +272,7 @@ export default function Quote({
             <p className="font-bold text-blue-600">
               $ {(
                 totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal +
-                (totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * 0.13
+                (totalPanelCost + totalSpigotCost + totalFastnerCost + connectorCostTotal) * TAX_RATE
               ).toFixed(2)}
             </p>
           </div>

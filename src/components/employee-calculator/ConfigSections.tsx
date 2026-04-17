@@ -214,19 +214,24 @@ export function SpigotsAndScrew({
 }
 
 // ---- Connector Type ----
-const connectorOptions = {
-  satin: [
-    { id: "180", label: "180°", price: 32.35 },
-    { id: "90", label: "90°", price: 39.75 },
-    { id: "swivel", label: "SWIVEL", price: 42.1 },
-    { id: "gpw", label: "G/P/W", price: 38.7 },
-  ],
-  black: [
-    { id: "180", label: "180°", price: 36.0 },
-    { id: "90", label: "90°", price: 42.35 },
-    { id: "swivel", label: "SWIVEL", price: 44.3 },
-    { id: "gpw", label: "G/P/W", price: 41.4 },
-  ],
+import {
+  CONNECTOR_PRICES,
+  CONNECTOR_LABELS,
+  CONNECTOR_IDS,
+  type ConnectorFinish,
+} from "@/lib/constants";
+
+const connectorOptions: Record<ConnectorFinish, { id: string; label: string; price: number }[]> = {
+  satin: CONNECTOR_IDS.map((id) => ({
+    id,
+    label: CONNECTOR_LABELS[id],
+    price: CONNECTOR_PRICES.satin[id],
+  })),
+  black: CONNECTOR_IDS.map((id) => ({
+    id,
+    label: CONNECTOR_LABELS[id],
+    price: CONNECTOR_PRICES.black[id],
+  })),
 };
 
 export function ConnectorType({

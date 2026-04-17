@@ -1,63 +1,22 @@
 import * as THREE from "three";
 import { TextSprite } from "./TextSprite";
 import glassCalculator from "@/utils/glassCalculator";
-//import { Vector2 } from "three";
+import {
+  GEOMETRY,
+  SNAP,
+  SPIGOT_DISTANCES,
+  SPIGOT_DISTANCES_ON_EDGE,
+} from "@/lib/constants";
 
-const PANEL_HEIGHT: number = 42 / 12; //ft //42in or 36 in
-const SPIGOT_LENGTH: number = 1; //ft
-const SNAP_DISTANCE_IN: number = 1 / 8; //in
-const SNAP_ANGLE_RADIAN: number = Math.PI / 8;
-const SNAP_ANGLE_DEGREE: number = 22.5;
+const PANEL_HEIGHT: number = GEOMETRY.panelHeightFt;
+const SPIGOT_LENGTH: number = GEOMETRY.spigotLengthFt;
+const SNAP_DISTANCE_IN: number = SNAP.distanceIn;
+const SNAP_ANGLE_RADIAN: number = SNAP.angleRadian;
+const SNAP_ANGLE_DEGREE: number = SNAP.angleDegree;
 //if the deck if less than 6' off the ground then customers can use 36" panels"
 
 //a startpoint is found as = (spigotdistance / 2) - 10
 //side length is found as = 11 - (spigotdistance / 2)
-
-const SPIGOT_DISTANCES: any = {
-  outside: {
-    0: 22,
-    22.5: 26,
-    45: 26,
-    67.5: 26,
-    90: 26,
-    112.5: 24.75,
-    135: 23.5,
-    157.5: 22.25,
-    180: 22,
-  },
-  inside: {
-    0: 22,
-    22.5: 17.25,
-    45: 17.25,
-    67.5: 17.25,
-    90: 17.25,
-    112.5: 18.75,
-    135: 19.25,
-    157.5: 20.125,
-    180: 22,
-  },
-  none: {
-    0: 22,
-  },
-};
-
-const SPIGOT_DISTANCES_ON_EDGE_VALUES: any = {
-  0: 10.5*2,
-  22.5: 10.75*2,
-  45: 10.625*2,
-  67.5: 10.625*2,
-  90: 11*2,
-  112.5: 10.625*2,
-  135: 10.625*2,
-  157.5: 10.75*2,
-  180: 10.5*2,
-};
-
-const SPIGOT_DISTANCES_ON_EDGE: any = {
-  outside: SPIGOT_DISTANCES_ON_EDGE_VALUES,
-  inside: SPIGOT_DISTANCES_ON_EDGE_VALUES,
-  none: SPIGOT_DISTANCES_ON_EDGE_VALUES,
-};
 
 const findSpigotDistance = (distanceFromGlassPanel: number): any => {
   if (distanceFromGlassPanel === 0) {

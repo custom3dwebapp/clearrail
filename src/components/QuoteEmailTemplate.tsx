@@ -1,4 +1,5 @@
 import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import { TAX_RATE } from "@/lib/constants";
 
 interface QuoteEmailTemplateProps {
   lengthOfSidesArray: number[];
@@ -286,7 +287,7 @@ export default function QuoteEmailTemplate({
               ${" "}
               {(
                 (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-                0.13
+                TAX_RATE
               ).toFixed(2)}{" "}
             </td>
           </tr>
@@ -308,7 +309,7 @@ export default function QuoteEmailTemplate({
                 totalPanelCost +
                 totalSpigotCost +
                 totalFastnerCost +
-                (totalPanelCost + totalSpigotCost + totalFastnerCost) * 0.13
+                (totalPanelCost + totalSpigotCost + totalFastnerCost) * TAX_RATE
               ).toFixed(2)}{" "}
             </td>
           </tr>
