@@ -5,20 +5,25 @@ import EmailPage from "../EmailPage";
 import CalculatorActions from "./CalculatorActions";
 import PricingTable from "./PricingTable";
 import PricingEditModal from "./PricingEditModal";
+import ConnectorPricing from "./ConnectorPricing";
+import { TAG_LABELS, TAG_ORDER } from "./types";
 import type { PricingItem, PricingFormData } from "./types";
 
-const EMPTY_FORM: PricingFormData = {
-  id: "",
-  itemName: "",
-  perGlassPanel: 0,
-  cost: 0,
-};
+function emptyForm(tag: string): PricingFormData {
+  return {
+    id: "",
+    itemName: "",
+    perGlassPanel: 0,
+    cost: 0,
+    tag,
+  };
+}
 
 export default function PricingSetup() {
-  const [pricing, setPricing] = useState<PricingItem[] | null>(null);
+  const [pricing, setPricing] = useState<PricingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editForm, setEditForm] = useState<PricingFormData>(EMPTY_FORM);
+  const [editForm, setEditForm] = useState<PricingFormData>(emptyForm("spigot"));
 
   const fetchPricing = useCallback(async () => {
     setLoading(true);
@@ -26,7 +31,7 @@ export default function PricingSetup() {
       const res = await fetch("/api/pricing", { cache: "no-store" });
       const payload = await res.json();
       if (res.ok) {
-        setPricing(payload.data as PricingItem[]);
+        setPricing((payload.data as PricingItem[]) ?? []);
       } else {
         console.error("Failed to load pricing:", payload.error);
       }
@@ -47,25 +52,48 @@ export default function PricingSetup() {
       itemName: item.itemName,
       perGlassPanel: item.perGlassPanel,
       cost: item.cost,
+      tag: item.tag ?? "",
     });
     setModalOpen(true);
   };
 
-  const openAdd = () => {
-    setEditForm(EMPTY_FORM);
+  const openAdd = (tag: string) => {
+    setEditForm(emptyForm(tag));
     setModalOpen(true);
   };
+
+  const deleteItem = async (item: PricingItem) => {
+    if (!window.confirm(`Delete "${item.itemName}"?`)) return;
+    const res = await fetch(`/api/pricing?id=${item.id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const payload = await res.json().catch(() => ({}));
+      alert(payload.error || "Failed to delete");
+      return;
+    }
+    fetchPricing();
+  };
+
+  const itemsByTag = (tag: string) =>
+    pricing.filter((item) => item.tag === tag);
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
       <CalculatorActions />
 
-      <PricingTable
-        pricing={pricing}
-        loading={loading}
-        onEdit={openEdit}
-        onAdd={openAdd}
-      />
+      {TAG_ORDER.map((tag) => (
+        <PricingTable
+          key={tag}
+          title={TAG_LABELS[tag]}
+          tag={tag}
+          items={itemsByTag(tag)}
+          loading={loading}
+          onEdit={openEdit}
+          onAdd={openAdd}
+          onDelete={deleteItem}
+        />
+      ))}
+
+      <ConnectorPricing />
 
       {modalOpen && (
         <PricingEditModal

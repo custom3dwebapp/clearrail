@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { X, Save } from "lucide-react";
 import type { PricingFormData } from "./types";
+import { TAG_LABELS } from "./types";
 
 interface PricingEditModalProps {
   initialData: PricingFormData;
@@ -45,13 +46,16 @@ export default function PricingEditModal({
     }
   }
 
+  const sectionLabel = TAG_LABELS[formData.tag] ?? formData.tag ?? "Item";
+  const isEdit = Boolean(initialData.id);
+
   return (
     <div className="fixed inset-0 z-50 flex">
       <div className="flex-1 bg-black bg-opacity-30" onClick={onClose} />
       <div className="w-full max-w-md bg-white shadow-xl p-6 overflow-auto">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-bold text-gray-900">
-            {initialData.id ? "Edit Item" : "Add New Item"}
+            {isEdit ? `Edit ${sectionLabel} Item` : `Add ${sectionLabel} Item`}
           </h2>
           <button
             className="p-1.5 rounded-md hover:bg-gray-100 transition-colors"
@@ -80,9 +84,7 @@ export default function PricingEditModal({
             <input
               type="number"
               value={formData.perGlassPanel || 0}
-              onChange={(e) =>
-                updateField("perGlassPanel", Number(e.target.value))
-              }
+              onChange={(e) => updateField("perGlassPanel", Number(e.target.value))}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
             />
           </div>
