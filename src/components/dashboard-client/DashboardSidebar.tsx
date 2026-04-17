@@ -19,7 +19,7 @@ export default function DashboardSidebar({
   onTabChange,
 }: DashboardSidebarProps) {
   return (
-    <aside className="w-56 shrink-0 border-r border-gray-200 bg-white">
+    <aside className="w-56 shrink-0 border-r border-gray-200 bg-white sticky top-[64px] self-start h-[calc(100vh-64px)] overflow-y-auto">
       <nav className="p-3 flex flex-col gap-1">
         {TABS.map((tab) => {
           const Icon = tab.icon;
