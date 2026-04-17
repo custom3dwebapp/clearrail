@@ -1,4 +1,4 @@
-import DashboardClient from "@/components/DashboardClient";
+import DashboardClient from "@/components/dashboard-client/DashboardClient";
 
 export const dynamic = "force-dynamic";
 

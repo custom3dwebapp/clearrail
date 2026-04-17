@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
-import EmailPage from "./EmailPage";
+import EmailPage from "../EmailPage";
 import { Pencil, Plus, X, Save } from "lucide-react";
 
 interface EditFormData {

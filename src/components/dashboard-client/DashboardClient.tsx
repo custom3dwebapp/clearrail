@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Configure from "@/components/Configure";
+import Configure from "@/components/dashboard-client/Configure";
 import Auth from "@/components/Auth";
 import { supabase } from "@/lib/supabaseClient";
 import type { User } from "@supabase/supabase-js";
