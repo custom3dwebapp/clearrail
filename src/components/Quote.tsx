@@ -3,11 +3,15 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
-import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import glassCalculator, {
+  spigotCalculator,
+  formatPanelSizes,
+} from "@/utils/glassCalculator";
 import QuoteEmailTemplate from "./QuoteEmailTemplate";
 import ReactDOMServer from "react-dom/server";
 import { sendQuoteEmail } from "@/lib/sendEmail";
-import { PRICING, TAX_RATE, PRICING_ROW_IDS } from "@/lib/constants";
+import { TAX_RATE } from "@/lib/constants";
+import { fetchPricing, initialPricing } from "@/lib/usePricing";
 
 interface QuoteProps {
   lengthOfSidesArray: number[];
@@ -16,33 +20,15 @@ interface QuoteProps {
   email: string;
 }
 
-interface PricingItem {
-  id: number;
-  itemName: string;
-  cost: number;
-  perGlassPanel: number;
-}
-
-interface PricingData {
-  glassPanelCost?: number;
-  spigotsCost?: number;
-  fastnerCost?: number;
-}
-
 export default function Quote({
   lengthOfSidesArray,
   blackMattOption,
   screwType,
   email,
 }: QuoteProps) {
-  const [glassPanelCost, setGlassPanelCost] = useState<number>(
-    (42 * PRICING.glassPanelCostPerSqIn) / 144
-  );
-  const [spigotsCost, setSpigotsCost] = useState<number>(
-    blackMattOption ? PRICING.spigotMatt : PRICING.spigotSatin
-  );
-  const [fastnerCost, setFastnerCost] = useState<number>(
-    screwType ? PRICING.fastenerConcrete : PRICING.fastenerWood
+  const [{ glassPanelCost, spigotsCost, fastnerCost }, setPricing] = useState(
+    () =>
+      initialPricing({ blackMatt: blackMattOption, concreteScrew: screwType })
   );
   const [quotationSent, setQuotationSent] = useState(false);
 
@@ -93,73 +79,23 @@ export default function Quote({
     }
   }
 
-  async function fetchData(): Promise<PricingData> {
-    const { data: clearrailpricing } = await supabase
-      .from("clearrailpricing")
-      .select("*");
-    const pricingData: PricingData = {};
-    if (clearrailpricing) {
-      const pricing = clearrailpricing as PricingItem[];
-      setGlassPanelCost(pricing.filter((item) => item.id === PRICING_ROW_IDS.glassPanel)[0].cost);
-      pricingData.glassPanelCost = pricing.filter(
-        (item) => item.id === PRICING_ROW_IDS.glassPanel
-      )[0].cost;
-
-      if (blackMattOption) {
-        setSpigotsCost(pricing.filter((item) => item.id === PRICING_ROW_IDS.spigotMatt)[0].cost);
-        pricingData.spigotsCost = pricing.filter(
-          (item) => item.id === PRICING_ROW_IDS.spigotMatt
-        )[0].cost;
-      } else {
-        setSpigotsCost(pricing.filter((item) => item.id === PRICING_ROW_IDS.spigotSatin)[0].cost);
-        pricingData.spigotsCost = pricing.filter(
-          (item) => item.id === PRICING_ROW_IDS.spigotSatin
-        )[0].cost;
-      }
-      if (screwType) {
-        setFastnerCost(pricing.filter((item) => item.id === PRICING_ROW_IDS.fastenerConcrete)[0].cost);
-        pricingData.fastnerCost = pricing.filter(
-          (item) => item.id === PRICING_ROW_IDS.fastenerConcrete
-        )[0].cost;
-      } else {
-        setFastnerCost(pricing.filter((item) => item.id === PRICING_ROW_IDS.fastenerWood)[0].cost);
-        pricingData.fastnerCost = pricing.filter(
-          (item) => item.id === PRICING_ROW_IDS.fastenerWood
-        )[0].cost;
-      }
-    }
-    return pricingData;
-  }
-
   useEffect(() => {
-    fetchData().then((pricingData) => {
-      if (
-        !quotationSent &&
-        email !== "a@a.com" &&
-        pricingData.glassPanelCost &&
-        pricingData.spigotsCost &&
-        pricingData.fastnerCost
-      ) {
+    fetchPricing({
+      blackMatt: blackMattOption,
+      concreteScrew: screwType,
+    }).then((pricing) => {
+      if (!pricing) return;
+      setPricing(pricing);
+      if (!quotationSent && email !== "a@a.com") {
         sendData(
-          pricingData.glassPanelCost,
-          pricingData.spigotsCost,
-          pricingData.fastnerCost
+          pricing.glassPanelCost,
+          pricing.spigotsCost,
+          pricing.fastnerCost
         );
       }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blackMattOption, screwType, email]);
-
-  function glassPanelsStringFormatter(
-    panelLength: number,
-    smallerPanels: number,
-    largerPanels: number,
-    noOfPanels: number
-  ): string {
-    return `  ${panelLength}" x ${smallerPanels} ${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}  `;
-  }
 
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
@@ -187,7 +123,17 @@ export default function Quote({
               <GlassPanelDesign panelDetails={glassCalculator(length)} />
             </div>
             <div className="bg-gray-200 text-lg px-2">
-              {glassPanelsStringFormatter(...glassCalculator(length))}
+              {(() => {
+                const [panelLength, smallerPanels, largerPanels, noOfPanels] =
+                  glassCalculator(length);
+                return `  ${formatPanelSizes(
+                  panelLength,
+                  smallerPanels,
+                  largerPanels
+                )} = Total ${noOfPanels} ${
+                  noOfPanels === 1 ? "Panel" : "Panels"
+                }  `;
+              })()}
             </div>
             <div className="font-bold text-xl mt-4">Pricing</div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">

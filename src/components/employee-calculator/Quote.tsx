@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import glassCalculator from "@/utils/glassCalculator";
+import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
 import { Wrench, Receipt, Plug } from "lucide-react";
 import {
   PRICING,
   TAX_RATE,
-  PRICING_ROW_IDS,
   CONNECTOR_PRICE_FLAT,
 } from "@/lib/constants";
+import { usePricing } from "@/lib/usePricing";
 
 interface QuoteProps {
   lengthOfSidesArray: number[][];
@@ -24,7 +22,6 @@ export default function Quote({
   lengthOfSidesArray,
   blackMattOption,
   screwType,
-  email,
   isglassHeight42,
   connectorType,
 }: QuoteProps) {
@@ -33,57 +30,11 @@ export default function Quote({
 
   const heightFactor = isglassHeight42 ? 1 : PRICING.glass36InchMultiplier;
 
-  const [glassPanelCost, setGlassPanelCost] = useState<number>(
-    (42 * PRICING.glassPanelCostPerSqIn * heightFactor) / 144
-  );
-  const [spigotsCost, setSpigotsCost] = useState<number>(
-    isBlackMatt ? PRICING.spigotMatt : PRICING.spigotSatin
-  );
-  const [fastnerCost, setFastnerCost] = useState<number>(
-    isConcrete ? PRICING.fastenerConcrete : PRICING.fastenerWood
-  );
-
-  useEffect(() => {
-    async function fetchData() {
-      const { data: clearrailpricing } = await supabase
-        .from("clearrailpricing")
-        .select("*");
-      if (clearrailpricing) {
-        setGlassPanelCost(
-          clearrailpricing.filter(
-            (item: any) => item.id === PRICING_ROW_IDS.glassPanel
-          )[0].cost * heightFactor
-        );
-        if (isBlackMatt) {
-          setSpigotsCost(
-            clearrailpricing.filter(
-              (item: any) => item.id === PRICING_ROW_IDS.spigotMatt
-            )[0].cost
-          );
-        } else {
-          setSpigotsCost(
-            clearrailpricing.filter(
-              (item: any) => item.id === PRICING_ROW_IDS.spigotSatin
-            )[0].cost
-          );
-        }
-        if (isConcrete) {
-          setFastnerCost(
-            clearrailpricing.filter(
-              (item: any) => item.id === PRICING_ROW_IDS.fastenerConcrete
-            )[0].cost
-          );
-        } else {
-          setFastnerCost(
-            clearrailpricing.filter(
-              (item: any) => item.id === PRICING_ROW_IDS.fastenerWood
-            )[0].cost
-          );
-        }
-      }
-    }
-    fetchData();
-  }, [isBlackMatt, isConcrete, heightFactor]);
+  const { glassPanelCost, spigotsCost, fastnerCost } = usePricing({
+    blackMatt: isBlackMatt,
+    concreteScrew: isConcrete,
+    heightFactor,
+  });
 
   const calculateConnectorCost = () => {
     const connectorPrices = CONNECTOR_PRICE_FLAT;
@@ -105,17 +56,6 @@ export default function Quote({
   };
 
   const { total: connectorCostTotal, totalQuantity: connectorQuantityTotal } = calculateConnectorCost();
-
-  function glassPanelsStringFormatter(
-    panelLength: number,
-    smallerPanels: number,
-    largerPanels: number,
-    _noOfPanels: number
-  ) {
-    return `  ${panelLength}" x ${smallerPanels} ${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    }`;
-  }
 
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
@@ -159,7 +99,15 @@ export default function Quote({
               </p>
             </div>
             <div className="text-md ml-16">
-              {glassPanelsStringFormatter(...glassCalculator(length[length.length - 1]))}
+              {(() => {
+                const [panelLength, smallerPanels, largerPanels] =
+                  glassCalculator(length[length.length - 1]);
+                return `  ${formatPanelSizes(
+                  panelLength,
+                  smallerPanels,
+                  largerPanels
+                )}`;
+              })()}
             </div>
             <div className="ml-16 flex flex-row whitespace-pre">
               Total: <p className="font-bold"> ${(length[0] * glassPanelCost).toFixed(2)}</p>
