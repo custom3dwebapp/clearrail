@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import Configure from "@/components/dashboard-client/Configure";
+import PricingSetup from "@/components/pricing-setup/PricingSetup";
 import Auth from "@/components/Auth";
 import { supabase } from "@/lib/supabaseClient";
 import type { User } from "@supabase/supabase-js";
@@ -56,7 +56,7 @@ export default function DashboardClient() {
           </button>
         </div>
       </header>
-      <Configure />
+      <PricingSetup />
     </>
   );
 }
