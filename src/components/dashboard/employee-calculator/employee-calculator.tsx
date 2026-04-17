@@ -9,12 +9,17 @@ import {
   DistanceOfGlass,
   GlassPanelHeight,
   SpigotsAndScrew,
-  ConnectorType,
 } from "./elements/ConfigSections";
+import ConnectorPicker from "./elements/ConnectorPicker";
 import Quote from "./elements/Quote";
 import TextAnnotationPopup from "./elements/TextAnnotationPopup";
 import DashboardHeader from "../elements/DashboardHeader";
 import type { Pricing } from "@/lib/pricing";
+import {
+  type ConnectorData,
+  type ConnectorSelection,
+  EMPTY_CONNECTOR_SELECTION,
+} from "@/lib/connectors";
 import {
   FileText,
   ImagePlus,
@@ -46,7 +51,13 @@ const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
   ),
 });
 
-export default function CanvasConfigurator({ pricing }: { pricing: Pricing }) {
+export default function CanvasConfigurator({
+  pricing,
+  connectors,
+}: {
+  pricing: Pricing;
+  connectors: ConnectorData;
+}) {
   const [show, setShow] = useState(true);
   const [email, setEmail] = useState("");
   const [emailValidMessage, setEmailValidMessage] = useState("");
@@ -55,8 +66,9 @@ export default function CanvasConfigurator({ pricing }: { pricing: Pricing }) {
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
-  const [connectorType, setConnectorType] = useState<any>("");
-  const [connectorQuantity, setConnectorQuantity] = useState(0);
+  const [connectorSelection, setConnectorSelection] = useState<ConnectorSelection>(
+    EMPTY_CONNECTOR_SELECTION
+  );
 
   const {
     numberOfSides,
@@ -347,10 +359,9 @@ export default function CanvasConfigurator({ pricing }: { pricing: Pricing }) {
                     />
                   </div>
                   <div>
-                    <ConnectorType
-                      connectorType={connectorType}
-                      setConnectorType={setConnectorType}
-                      blackMattOption={String(blackMattOption)}
+                    <ConnectorPicker
+                      data={connectors}
+                      onChange={setConnectorSelection}
                     />
                   </div>
                   {incompleteSidesPrompt && (
@@ -378,7 +389,7 @@ export default function CanvasConfigurator({ pricing }: { pricing: Pricing }) {
                     screwType={String(screwType)}
                     isglassHeight42={isglassHeight42}
                     email=""
-                    connectorType={connectorType}
+                    connectorSelection={connectorSelection}
                   />
                   <div className="pt-4">
                     <label className="text-xl font-bold">

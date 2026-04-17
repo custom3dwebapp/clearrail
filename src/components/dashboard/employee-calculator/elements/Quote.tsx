@@ -2,12 +2,13 @@
 
 import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
 import { Wrench, Receipt, Plug } from "lucide-react";
-import { TAX_RATE, CONNECTOR_PRICE_FLAT } from "@/lib/constants";
+import { TAX_RATE } from "@/lib/constants";
 import {
   pickPrices,
   GLASS_36_INCH_MULTIPLIER,
   type Pricing,
 } from "@/lib/pricing";
+import type { ConnectorSelection } from "@/lib/connectors";
 
 interface QuoteProps {
   pricing: Pricing;
@@ -16,7 +17,7 @@ interface QuoteProps {
   screwType: string;
   email: string;
   isglassHeight42: boolean;
-  connectorType: Record<string, number>;
+  connectorSelection: ConnectorSelection;
 }
 
 export default function Quote({
@@ -25,7 +26,7 @@ export default function Quote({
   blackMattOption,
   screwType,
   isglassHeight42,
-  connectorType,
+  connectorSelection,
 }: QuoteProps) {
   const isBlackMatt = blackMattOption === "true";
   const isConcrete = screwType === "true";
@@ -36,26 +37,12 @@ export default function Quote({
     heightFactor: isglassHeight42 ? 1 : GLASS_36_INCH_MULTIPLIER,
   });
 
-  const calculateConnectorCost = () => {
-    const connectorPrices = CONNECTOR_PRICE_FLAT;
-    let total = 0;
-    let totalQuantity = 0;
-    if (connectorType && typeof connectorType === "object") {
-      Object.entries(connectorType).forEach(([type, quantity]) => {
-        const normalizedType = type.toLowerCase();
-        const matchingKey = Object.keys(connectorPrices).find(
-          (key) => key.toLowerCase() === normalizedType
-        );
-        if (matchingKey && !isNaN(quantity)) {
-          total += connectorPrices[matchingKey] * quantity;
-          totalQuantity += quantity;
-        }
-      });
-    }
-    return { total, totalQuantity };
-  };
-
-  const { total: connectorCostTotal, totalQuantity: connectorQuantityTotal } = calculateConnectorCost();
+  const {
+    totalCost: connectorCostTotal,
+    totalQuantity: connectorQuantityTotal,
+    items: connectorItems,
+    finishName: connectorFinishName,
+  } = connectorSelection;
 
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
@@ -184,20 +171,27 @@ export default function Quote({
           </div>
         </div>
 
-        {Object.keys(connectorType).length > 0 && (
+        {connectorItems.length > 0 && (
           <div className="flex flex-col mt-3">
             <div className="flex flex-row ml-8">
               <Plug className="w-4 h-4 mr-1 mt-1" />
               Connector cost
               <p className="italic ml-6">{connectorQuantityTotal} pcs</p>
             </div>
-            {Object.entries(connectorType).map(([type, quantity]) => (
-              <p key={type} className="ml-16 text-sm italic text-blue-600">
-                {type.toUpperCase()} x {quantity}
+            <p className="ml-16 text-sm italic text-blue-600">
+              {connectorFinishName}
+            </p>
+            {connectorItems.map((item) => (
+              <p
+                key={item.optionId}
+                className="ml-16 text-sm italic text-blue-600"
+              >
+                {item.optionName.toUpperCase()} x {item.quantity}
               </p>
             ))}
             <div className="mt-2 ml-16 flex flex-row whitespace-pre">
-              Total: <p className="font-bold">$ {connectorCostTotal.toFixed(2)}</p>
+              Total:{" "}
+              <p className="font-bold">$ {connectorCostTotal.toFixed(2)}</p>
             </div>
           </div>
         )}

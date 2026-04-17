@@ -7,52 +7,6 @@
 // ============================================================================
 
 // ----------------------------------------------------------------------------
-// CONNECTOR PRICING
-// ----------------------------------------------------------------------------
-// NOT yet DB-driven (pending migration to connector-type-pricing table).
-// NOTE: There was a prior discrepancy on black `180` — ConfigSections had
-// $36.00 while Quote billed $41.40. Using $41.40 (the billing value) as the
-// single source of truth. Confirm with user before changing.
-
-export const CONNECTOR_PRICES = {
-  satin: {
-    "180": 32.35,
-    "90": 39.75,
-    swivel: 42.1,
-    gpw: 38.7,
-  },
-  black: {
-    "180": 41.4,
-    "90": 42.35,
-    swivel: 44.3,
-    gpw: 41.4,
-  },
-} as const;
-
-export const CONNECTOR_LABELS: Record<string, string> = {
-  "180": "180°",
-  "90": "90°",
-  swivel: "SWIVEL",
-  gpw: "G/P/W",
-};
-
-export const CONNECTOR_IDS = ["180", "90", "swivel", "gpw"] as const;
-export type ConnectorId = (typeof CONNECTOR_IDS)[number];
-export type ConnectorFinish = "satin" | "black";
-
-/** Flat lookup used by Quote totals (e.g. `satin180`, `black90`). */
-export const CONNECTOR_PRICE_FLAT: Record<string, number> = {
-  satin180: CONNECTOR_PRICES.satin["180"],
-  satin90: CONNECTOR_PRICES.satin["90"],
-  satinswivel: CONNECTOR_PRICES.satin.swivel,
-  satingpw: CONNECTOR_PRICES.satin.gpw,
-  black180: CONNECTOR_PRICES.black["180"],
-  black90: CONNECTOR_PRICES.black["90"],
-  blackswivel: CONNECTOR_PRICES.black.swivel,
-  blackgpw: CONNECTOR_PRICES.black.gpw,
-};
-
-// ----------------------------------------------------------------------------
 // TAX
 // ----------------------------------------------------------------------------
 

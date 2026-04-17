@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from "next/cache";
 import { supabaseServer } from "./supabaseServer";
 import type { Pricing } from "./pricing";
 
@@ -15,6 +16,7 @@ interface PricingRow {
 }
 
 export async function fetchPricing(): Promise<Pricing> {
+  noStore();
   const { data, error } = await supabaseServer
     .from("clearrailpricing")
     .select("id, cost");
