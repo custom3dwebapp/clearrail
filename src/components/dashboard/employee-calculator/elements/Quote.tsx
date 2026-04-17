@@ -2,14 +2,15 @@
 
 import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
 import { Wrench, Receipt, Plug } from "lucide-react";
+import { TAX_RATE, CONNECTOR_PRICE_FLAT } from "@/lib/constants";
 import {
-  PRICING,
-  TAX_RATE,
-  CONNECTOR_PRICE_FLAT,
-} from "@/lib/constants";
-import { usePricing } from "@/lib/usePricing";
+  pickPrices,
+  GLASS_36_INCH_MULTIPLIER,
+  type Pricing,
+} from "@/lib/pricing";
 
 interface QuoteProps {
+  pricing: Pricing;
   lengthOfSidesArray: number[][];
   blackMattOption: string;
   screwType: string;
@@ -19,6 +20,7 @@ interface QuoteProps {
 }
 
 export default function Quote({
+  pricing,
   lengthOfSidesArray,
   blackMattOption,
   screwType,
@@ -28,12 +30,10 @@ export default function Quote({
   const isBlackMatt = blackMattOption === "true";
   const isConcrete = screwType === "true";
 
-  const heightFactor = isglassHeight42 ? 1 : PRICING.glass36InchMultiplier;
-
-  const { glassPanelCost, spigotsCost, fastnerCost } = usePricing({
+  const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
     blackMatt: isBlackMatt,
     concreteScrew: isConcrete,
-    heightFactor,
+    heightFactor: isglassHeight42 ? 1 : GLASS_36_INCH_MULTIPLIER,
   });
 
   const calculateConnectorCost = () => {

@@ -14,6 +14,7 @@ import {
 import Quote from "./elements/Quote";
 import TextAnnotationPopup from "./elements/TextAnnotationPopup";
 import DashboardHeader from "../elements/DashboardHeader";
+import type { Pricing } from "@/lib/pricing";
 import {
   FileText,
   ImagePlus,
@@ -45,7 +46,7 @@ const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
   ),
 });
 
-export default function CanvasConfigurator() {
+export default function CanvasConfigurator({ pricing }: { pricing: Pricing }) {
   const [show, setShow] = useState(true);
   const [email, setEmail] = useState("");
   const [emailValidMessage, setEmailValidMessage] = useState("");
@@ -369,6 +370,7 @@ export default function CanvasConfigurator() {
               ) : (
                 <div className="pt-2">
                   <Quote
+                    pricing={pricing}
                     lengthOfSidesArray={
                       threeScene?.measure?.sidesLengthforQuote ?? []
                     }

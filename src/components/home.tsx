@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Quote from "./elements/Quote";
 import SideDescription from "./elements/SideDescription";
 import FinishOptions from "./elements/FinishOptions";
+import type { Pricing } from "@/lib/pricing";
 
 const noOfSides = [
   { label: "One Side", value: 1 },
@@ -131,7 +132,7 @@ function SidesForm({
   );
 }
 
-export default function Form() {
+export default function Home({ pricing }: { pricing: Pricing }) {
   const [noOfSideCheck, setNoOfSidesCheck] = useState(1);
   const [formState, setformState] = useState(1);
   const [lengthOfSidesArray, setlengthOfSidesArray] = useState<
@@ -222,6 +223,7 @@ export default function Form() {
         )}
         {formState === 4 && (
           <Quote
+            pricing={pricing}
             lengthOfSidesArray={lengthOfSidesArray.filter(
               (v): v is number => v !== undefined
             )}

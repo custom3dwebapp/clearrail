@@ -1,42 +1,10 @@
 // ============================================================================
 // CLEARRAIL CONSTANTS
 // ============================================================================
-// Single source of truth for prices, multipliers, geometry, and snap values.
-// Some PRICING entries are also DB-backed (clearrailpricing table); those are
-// flagged below. If the DB lookup fails, these values are used as fallbacks.
-// Once fully DB-driven, these will just be defaults.
+// Single source of truth for multipliers, geometry, and snap values.
+// Main pricing (glass, spigot, fastener) is DB-backed via `fetchPricing` in
+// `lib/pricing-server.ts` — no fallbacks.
 // ============================================================================
-
-// ----------------------------------------------------------------------------
-// PRICING
-// ----------------------------------------------------------------------------
-
-export const PRICING = {
-  /**
-   * Glass panel cost per square inch.
-   * Formula: (panelHeightInches * cost * panelWidthInches) / 144
-   * DB: clearrailpricing id=2
-   */
-  glassPanelCostPerSqIn: 21.5,
-
-  /**
-   * 36" glass panel multiplier vs 42" base.
-   * 36" panels bill at 92% of 42" price.
-   */
-  glass36InchMultiplier: 0.92,
-
-  /** Spigot cost per piece. DB: clearrailpricing id=1 (satin) */
-  spigotSatin: 158.25,
-
-  /** Spigot cost per piece. DB: clearrailpricing id=4 (matt black) */
-  spigotMatt: 178.25,
-
-  /** Fastener cost per piece. DB: clearrailpricing id=3 (GRK wood structural) */
-  fastenerWood: 1.95,
-
-  /** Fastener cost per piece. DB: clearrailpricing id=5 (Caliburn concrete) */
-  fastenerConcrete: 3.95,
-} as const;
 
 // ----------------------------------------------------------------------------
 // CONNECTOR PRICING
@@ -170,15 +138,3 @@ export const SPIGOT_DISTANCES_ON_EDGE = {
   none: SPIGOT_DISTANCES_ON_EDGE_VALUES,
 } as const;
 
-// ----------------------------------------------------------------------------
-// DB ROW IDs (clearrailpricing)
-// ----------------------------------------------------------------------------
-// Referenced by quote components when fetching specific rows.
-
-export const PRICING_ROW_IDS = {
-  spigotSatin: 1,
-  glassPanel: 2,
-  fastenerWood: 3,
-  spigotMatt: 4,
-  fastenerConcrete: 5,
-} as const;

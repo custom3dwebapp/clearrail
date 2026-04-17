@@ -5,9 +5,10 @@ import glassCalculator, {
   formatPanelSummary,
 } from "@/utils/glassCalculator";
 import { TAX_RATE } from "@/lib/constants";
-import { usePricing } from "@/lib/usePricing";
+import { pickPrices, type Pricing } from "@/lib/pricing";
 
 interface QuoteBackendProps {
+  pricing: Pricing;
   lengthOfSidesArray: number[];
   blackMattOption: boolean;
   screwType: boolean;
@@ -15,11 +16,12 @@ interface QuoteBackendProps {
 }
 
 export default function QuoteBackend({
+  pricing,
   lengthOfSidesArray,
   blackMattOption,
   screwType,
 }: QuoteBackendProps) {
-  const { glassPanelCost, spigotsCost, fastnerCost } = usePricing({
+  const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
     blackMatt: blackMattOption,
     concreteScrew: screwType,
   });

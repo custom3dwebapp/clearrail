@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
 import glassCalculator, {
@@ -11,9 +11,10 @@ import QuoteEmailTemplate from "./QuoteEmailTemplate";
 import ReactDOMServer from "react-dom/server";
 import { sendQuoteEmail } from "@/lib/sendEmail";
 import { TAX_RATE } from "@/lib/constants";
-import { fetchPricing, initialPricing } from "@/lib/usePricing";
+import { pickPrices, type Pricing } from "@/lib/pricing";
 
 interface QuoteProps {
+  pricing: Pricing;
   lengthOfSidesArray: number[];
   blackMattOption: boolean;
   screwType: boolean;
@@ -21,81 +22,58 @@ interface QuoteProps {
 }
 
 export default function Quote({
+  pricing,
   lengthOfSidesArray,
   blackMattOption,
   screwType,
   email,
 }: QuoteProps) {
-  const [{ glassPanelCost, spigotsCost, fastnerCost }, setPricing] = useState(
-    () =>
-      initialPricing({ blackMatt: blackMattOption, concreteScrew: screwType })
-  );
-  const [quotationSent, setQuotationSent] = useState(false);
-
-  async function sendData(
-    mailGlassPanelCost: number,
-    mailSpigotsCost: number,
-    mailFastnerCost: number
-  ) {
-    const { error } = await supabase.from("customerInformation").insert([
-      {
-        email: email,
-        sizes: lengthOfSidesArray,
-        matt_option: blackMattOption,
-      },
-    ]);
-
-    setQuotationSent(true);
-
-    if (error) {
-      console.log(error);
-    }
-
-    const emailHtml = ReactDOMServer.renderToStaticMarkup(
-      <html>
-        <body>
-          <QuoteEmailTemplate
-            lengthOfSidesArray={lengthOfSidesArray}
-            blackMattOption={blackMattOption}
-            screwType={screwType}
-            email={email}
-            glassPanelCost={mailGlassPanelCost}
-            spigotsCost={mailSpigotsCost}
-            fastnerCost={mailFastnerCost}
-          />
-        </body>
-      </html>
-    );
-
-    const result = await sendQuoteEmail({
-      to: email,
-      html: emailHtml,
-    });
-
-    if (result.success) {
-      console.log("Quote email sent successfully via Resend");
-    } else {
-      console.error("Failed to send quote email:", result.error);
-    }
-  }
+  const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
+    blackMatt: blackMattOption,
+    concreteScrew: screwType,
+  });
+  const emailSent = useRef(false);
 
   useEffect(() => {
-    fetchPricing({
-      blackMatt: blackMattOption,
-      concreteScrew: screwType,
-    }).then((pricing) => {
-      if (!pricing) return;
-      setPricing(pricing);
-      if (!quotationSent && email !== "a@a.com") {
-        sendData(
-          pricing.glassPanelCost,
-          pricing.spigotsCost,
-          pricing.fastnerCost
-        );
+    if (emailSent.current) return;
+    if (!email || email === "a@a.com") return;
+    emailSent.current = true;
+
+    (async () => {
+      const { error } = await supabase.from("customerInformation").insert([
+        {
+          email,
+          sizes: lengthOfSidesArray,
+          matt_option: blackMattOption,
+        },
+      ]);
+      if (error) console.log(error);
+
+      const emailHtml = ReactDOMServer.renderToStaticMarkup(
+        <html>
+          <body>
+            <QuoteEmailTemplate
+              lengthOfSidesArray={lengthOfSidesArray}
+              blackMattOption={blackMattOption}
+              screwType={screwType}
+              email={email}
+              glassPanelCost={glassPanelCost}
+              spigotsCost={spigotsCost}
+              fastnerCost={fastnerCost}
+            />
+          </body>
+        </html>
+      );
+
+      const result = await sendQuoteEmail({ to: email, html: emailHtml });
+      if (result.success) {
+        console.log("Quote email sent successfully via Resend");
+      } else {
+        console.error("Failed to send quote email:", result.error);
       }
-    });
+    })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [blackMattOption, screwType, email]);
+  }, [email]);
 
   let totalPanelCost = 0;
   let totalSpigotCost = 0;

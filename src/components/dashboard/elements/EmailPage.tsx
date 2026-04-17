@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import QuoteBackend from "./QuoteBackend";
+import type { Pricing } from "@/lib/pricing";
 import {
   ChevronUp,
   ChevronDown,
@@ -82,7 +83,7 @@ interface ColumnWidths {
   [key: string]: number;
 }
 
-export default function EmailPage() {
+export default function EmailPage({ pricing }: { pricing: Pricing }) {
   const [emailList, setEmailList] = useState<CustomerRecord[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -330,6 +331,7 @@ export default function EmailPage() {
               </div>
 
               <QuoteBackend
+                pricing={pricing}
                 lengthOfSidesArray={quoteOptions.lengthOfSidesArray}
                 blackMattOption={quoteOptions.blackMattOption}
                 screwType={quoteOptions.screwType}
