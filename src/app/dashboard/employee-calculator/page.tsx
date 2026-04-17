@@ -1,4 +1,4 @@
-import CanvasConfigurator from "@/components/employee-calculator/CanvasConfigurator";
+import CanvasConfigurator from "@/components/dashboard/employee-calculator/CanvasConfigurator";
 
 export const dynamic = "force-dynamic";
 

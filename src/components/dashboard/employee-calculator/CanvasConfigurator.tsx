@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { useSceneStore } from "./SceneContext";
+import { useSceneStore } from "./elements/SceneContext";
 import {
   SidesLength,
   Angles,
@@ -10,10 +10,10 @@ import {
   GlassPanelHeight,
   SpigotsAndScrew,
   ConnectorType,
-} from "./ConfigSections";
-import Quote from "./Quote";
-import TextAnnotationPopup from "./TextAnnotationPopup";
-import DashboardHeader from "@/components/dashboard-client/DashboardHeader";
+} from "./elements/ConfigSections";
+import Quote from "./elements/Quote";
+import TextAnnotationPopup from "./elements/TextAnnotationPopup";
+import DashboardHeader from "../elements/DashboardHeader";
 import {
   FileText,
   ImagePlus,
@@ -27,7 +27,7 @@ import {
   GlassWater,
 } from "lucide-react";
 
-const ThreeScene = dynamic(() => import("./ThreeScene"), {
+const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
   ssr: false,
   loading: () => (
     <div

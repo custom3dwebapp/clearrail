@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Quote from "./Quote";
-import SideDescription from "./SideDescription";
-import FinishOptions from "./FinishOptions";
+import Quote from "./elements/Quote";
+import SideDescription from "./elements/SideDescription";
+import FinishOptions from "./elements/FinishOptions";
 
 const noOfSides = [
   { label: "One Side", value: 1 },

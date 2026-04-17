@@ -1,6 +1,6 @@
 "use client";
 
-import EmailPage from "@/components/EmailPage";
+import EmailPage from "./EmailPage";
 
 export default function QuotesView() {
   return (

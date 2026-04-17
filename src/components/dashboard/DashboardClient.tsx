@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import PricingSetup from "@/components/pricing-setup/PricingSetup";
-import Auth from "@/components/Auth";
-import DashboardHeader from "./DashboardHeader";
-import DashboardSidebar, { type DashboardTab } from "./DashboardSidebar";
-import QuotesView from "./QuotesView";
+import PricingSetup from "./elements/pricing-setup/PricingSetup";
+import Auth from "./elements/Auth";
+import DashboardHeader from "./elements/DashboardHeader";
+import DashboardSidebar, { type DashboardTab } from "./elements/DashboardSidebar";
+import QuotesView from "./elements/QuotesView";
 import { supabase } from "@/lib/supabaseClient";
 import type { User } from "@supabase/supabase-js";
 
