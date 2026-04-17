@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import EmailPage from "../EmailPage";
-import CalculatorActions from "./CalculatorActions";
 import PricingTable from "./PricingTable";
 import PricingEditModal from "./PricingEditModal";
 import ConnectorPricing from "./ConnectorPricing";
@@ -78,8 +76,6 @@ export default function PricingSetup() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
-      <CalculatorActions />
-
       {TAG_ORDER.map((tag) => (
         <PricingTable
           key={tag}
@@ -102,8 +98,6 @@ export default function PricingSetup() {
           onSaved={fetchPricing}
         />
       )}
-
-      <EmailPage />
     </div>
   );
 }
