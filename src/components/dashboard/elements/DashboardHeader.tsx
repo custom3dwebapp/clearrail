@@ -1,27 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabaseClient";
-import type { User } from "@supabase/supabase-js";
+import { useAuthUser } from "@/lib/useAuthUser";
 
 export default function DashboardHeader() {
-  const [user, setUser] = useState<User | null>(null);
-
-  useEffect(() => {
-    const session = supabase.auth.session();
-    setUser(session?.user ?? null);
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setUser(session?.user ?? null);
-      }
-    );
-
-    return () => {
-      authListener?.unsubscribe();
-    };
-  }, []);
+  const user = useAuthUser();
 
   const handleLogout = async () => {
     const { error } = await supabase.auth.signOut();

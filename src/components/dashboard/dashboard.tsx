@@ -1,33 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PricingSetup from "./elements/pricing-setup/PricingSetup";
 import Auth from "./elements/Auth";
 import DashboardHeader from "./elements/DashboardHeader";
 import DashboardSidebar, { type DashboardTab } from "./elements/DashboardSidebar";
 import QuotesView from "./elements/QuotesView";
-import { supabase } from "@/lib/supabaseClient";
-import type { User } from "@supabase/supabase-js";
+import { useAuthUser } from "@/lib/useAuthUser";
 
 export default function DashboardClient() {
-  const [user, setUser] = useState<User | null>(null);
+  const user = useAuthUser();
   const [activeTab, setActiveTab] = useState<DashboardTab>("pricing");
-
-  useEffect(() => {
-    const session = supabase.auth.session();
-    setUser(session?.user ?? null);
-
-    const { data: authListener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        const currentUser = session?.user;
-        setUser(currentUser ?? null);
-      }
-    );
-
-    return () => {
-      authListener?.unsubscribe();
-    };
-  }, []);
 
   if (!user) return <Auth />;
 

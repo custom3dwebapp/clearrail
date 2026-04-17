@@ -1,4 +1,7 @@
-import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import glassCalculator, {
+  spigotCalculator,
+  formatPanelSummary,
+} from "@/utils/glassCalculator";
 import { TAX_RATE } from "@/lib/constants";
 
 interface QuoteEmailTemplateProps {
@@ -19,17 +22,6 @@ export default function QuoteEmailTemplate({
   spigotsCost,
   fastnerCost,
 }: QuoteEmailTemplateProps) {
-  function glassPanelsStringFormatter(
-    panelLength: number,
-    smallerPanels: number,
-    largerPanels: number,
-    noOfPanels: number
-  ): string {
-    return `  ${panelLength}" x ${smallerPanels} ${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}  `;
-  }
-
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
   let totalFastnerCost = 0;
@@ -90,7 +82,7 @@ export default function QuoteEmailTemplate({
                 justifyContent: "space-between",
               }}
             >
-              {glassPanelsStringFormatter(...glassCalculator(length))}
+              {`  ${formatPanelSummary(...glassCalculator(length))}  `}
             </h3>
             <h2 className="font-bold text-xl mt-4">Pricing</h2>
             <table style={{ width: "100%" }}>

@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
 import glassCalculator, {
   spigotCalculator,
-  formatPanelSizes,
+  formatPanelSummary,
 } from "@/utils/glassCalculator";
 import QuoteEmailTemplate from "./QuoteEmailTemplate";
 import ReactDOMServer from "react-dom/server";
@@ -123,17 +123,7 @@ export default function Quote({
               <GlassPanelDesign panelDetails={glassCalculator(length)} />
             </div>
             <div className="bg-gray-200 text-lg px-2">
-              {(() => {
-                const [panelLength, smallerPanels, largerPanels, noOfPanels] =
-                  glassCalculator(length);
-                return `  ${formatPanelSizes(
-                  panelLength,
-                  smallerPanels,
-                  largerPanels
-                )} = Total ${noOfPanels} ${
-                  noOfPanels === 1 ? "Panel" : "Panels"
-                }  `;
-              })()}
+              {`  ${formatPanelSummary(...glassCalculator(length))}  `}
             </div>
             <div className="font-bold text-xl mt-4">Pricing</div>
             <div className="bg-gray-200 text-lg px-2 flex justify-between">
