@@ -210,17 +210,17 @@ export default function CanvasConfigurator({
             <div className="absolute top-0 left-0 flex gap-2 m-4 z-10 w-3/4 justify-between">
               <div className="flex flex-col">
                 <div className="flex flex-row mb-2">
-                  <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
+                  {/* <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
                     CLEARRAIL
-                  </div>
-                  <button
+                  </div> */}
+                  {/* <button
                     className="bg-white p-3 rounded-md shadow-md mr-2"
                     onClick={() => {
-                      /* PDF generation - placeholder */
+                      
                     }}
                   >
                     <FileText className="w-4 h-4" />
-                  </button>
+                  </button> */}
                   <div className="bg-white p-3 rounded-md shadow-md mr-2">
                     <input
                       type="file"
