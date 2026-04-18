@@ -27,10 +27,7 @@ import {
 } from "@/lib/connectors";
 import {
   ImagePlus,
-  Pencil,
-  Move,
   Type,
-  Eraser,
   FileCheck,
   Save,
   ArrowLeft,
@@ -86,8 +83,6 @@ export default function CanvasConfigurator({
     distanceFromGP,
     isFormEnabled,
     setIsFormEnabled,
-    transformControlActive,
-    setTransformControlActive,
     isglassHeight42,
   } = useSceneStore();
 
@@ -283,26 +278,6 @@ export default function CanvasConfigurator({
                   <button
                     className={getHighlightIconClass(
                       "bg-white p-3 rounded-md shadow-md mr-2",
-                      !transformControlActive
-                    )}
-                    onClick={() => setTransformControlActive(false)}
-                    title="Draw mode"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
-                  <button
-                    className={getHighlightIconClass(
-                      "bg-white p-3 rounded-md shadow-md mr-2",
-                      transformControlActive
-                    )}
-                    onClick={() => setTransformControlActive(true)}
-                    title="Move mode"
-                  >
-                    <Move className="w-4 h-4" />
-                  </button>
-                  <button
-                    className={getHighlightIconClass(
-                      "bg-white p-3 rounded-md shadow-md mr-2",
                       placementMode === "text"
                     )}
                     onClick={() =>
@@ -314,7 +289,7 @@ export default function CanvasConfigurator({
                   </button>
                   <button
                     className={getHighlightIconClass(
-                      "bg-white p-3 rounded-md shadow-md mr-2",
+                      "bg-white p-3 rounded-md shadow-md",
                       placementMode === "arrow"
                     )}
                     onClick={() =>
@@ -323,13 +298,6 @@ export default function CanvasConfigurator({
                     title="Draw arrow (click and drag)"
                   >
                     <ArrowRight className="w-4 h-4" />
-                  </button>
-                  <button
-                    className="bg-white p-3 rounded-md shadow-md"
-                    onClick={onClickRestart}
-                    title="Restart drawing"
-                  >
-                    <Eraser className="w-4 h-4" />
                   </button>
                 </div>
                 <div className="bg-white rounded-md shadow-md">
@@ -395,6 +363,17 @@ export default function CanvasConfigurator({
               </button>
             )}
           </div>
+
+          {/* Bottom-right — Reset (only after drawing is created) */}
+          {!isFormEnabled && (
+            <button
+              onClick={onClickRestart}
+              className="absolute bottom-0 right-0 m-4 z-10 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-md shadow-md border border-gray-200"
+              title="Clear the drawing and start over"
+            >
+              Reset
+            </button>
+          )}
         </div>
 
         {/* Configuration part */}

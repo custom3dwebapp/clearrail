@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Moveable from "react-moveable";
-import { getArrow } from "perfect-arrows";
 import type { ThreeAppClass } from "./ThreeAppClass";
 import {
   type Annotation,
@@ -395,14 +394,7 @@ function ArrowSvg({
 }) {
   const from = project(arrow.from);
   const to = project(arrow.to);
-
-  const [sx, sy, cx, cy, ex, ey, ae] = getArrow(from.x, from.y, to.x, to.y, {
-    bow: 0.15,
-    stretch: 0.5,
-    padStart: 0,
-    padEnd: 0,
-  });
-  const endAngleDeg = ae * (180 / Math.PI);
+  const endAngleDeg = Math.atan2(to.y - from.y, to.x - from.x) * (180 / Math.PI);
   const color = draft ? "#2563eb" : selected ? "#2563eb" : "#111827";
   const strokeWidth = selected ? 3 : 2;
 
@@ -427,8 +419,6 @@ function ArrowSvg({
     window.addEventListener("pointerup", up);
   };
 
-  const path = `M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`;
-
   return (
     <g
       style={{ pointerEvents: disabled ? "none" : "auto" }}
@@ -440,19 +430,28 @@ function ArrowSvg({
     >
       {/* Invisible wide stroke for easier hit-testing */}
       {!draft && (
-        <path
-          d={path}
+        <line
+          x1={from.x}
+          y1={from.y}
+          x2={to.x}
+          y2={to.y}
           stroke="transparent"
           strokeWidth={14}
-          fill="none"
           style={{ cursor: "move" }}
         />
       )}
-      <path d={path} stroke={color} strokeWidth={strokeWidth} fill="none" />
+      <line
+        x1={from.x}
+        y1={from.y}
+        x2={to.x}
+        y2={to.y}
+        stroke={color}
+        strokeWidth={strokeWidth}
+      />
       <polygon
         points={`0,${-ARROW_HEAD / 2} ${ARROW_HEAD},0 0,${ARROW_HEAD / 2}`}
         fill={color}
-        transform={`translate(${ex} ${ey}) rotate(${endAngleDeg})`}
+        transform={`translate(${to.x} ${to.y}) rotate(${endAngleDeg})`}
       />
       {!draft && selected && (
         <>
