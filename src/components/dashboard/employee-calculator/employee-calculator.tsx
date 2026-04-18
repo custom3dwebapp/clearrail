@@ -140,6 +140,8 @@ export default function CanvasConfigurator({
     setCanChangeUnit(false);
     setIsUnitFt(true);
     setIsFormEnabled(true);
+    setAnnotations([]);
+    setPlacementMode(null);
     threeScene.restartCanvas(isUnitFt);
   };
 
