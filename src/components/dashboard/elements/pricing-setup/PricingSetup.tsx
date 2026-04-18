@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
+import { Calculator } from "lucide-react";
 import PricingTable from "./PricingTable";
 import PricingEditModal from "./PricingEditModal";
 import ConnectorPricing from "./ConnectorPricing";
@@ -57,6 +59,16 @@ export default function PricingSetup() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
+      <div className="flex justify-end mb-6">
+        <Link
+          href="/dashboard/employee-calculator"
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow"
+        >
+          <Calculator className="w-4 h-4" />
+          Employee Calculator
+        </Link>
+      </div>
+
       <PricingTable
         title="Clearrail Calculator Setup"
         items={sortedItems}
