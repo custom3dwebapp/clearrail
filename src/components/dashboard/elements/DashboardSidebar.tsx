@@ -43,6 +43,8 @@ export default function DashboardSidebar({
 
         <Link
           href="/dashboard/employee-calculator"
+          target="_blank"
+          rel="noopener noreferrer"
           className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
         >
           <Calculator className="w-4 h-4" />
