@@ -1,6 +1,7 @@
 "use client";
 
-import { DollarSign, FileText } from "lucide-react";
+import Link from "next/link";
+import { DollarSign, FileText, Calculator } from "lucide-react";
 
 export type DashboardTab = "pricing" | "quotes";
 
@@ -39,6 +40,14 @@ export default function DashboardSidebar({
             </button>
           );
         })}
+
+        <Link
+          href="/dashboard/employee-calculator"
+          className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
+        >
+          <Calculator className="w-4 h-4" />
+          Employee Calculator
+        </Link>
       </nav>
     </aside>
   );

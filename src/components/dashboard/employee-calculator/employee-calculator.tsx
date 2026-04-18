@@ -16,7 +16,8 @@ import DashboardHeader from "../elements/DashboardHeader";
 import AnnotationOverlay from "./elements/AnnotationOverlay";
 import {
   type Annotation,
-  type PlacementMode,
+  type ArrowAnnotation,
+  type TextAnnotation,
   newId,
 } from "./elements/annotations";
 import type { Pricing } from "@/lib/pricing";
@@ -70,7 +71,7 @@ export default function CanvasConfigurator({
     EMPTY_CONNECTOR_SELECTION
   );
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
-  const [placementMode, setPlacementMode] = useState<PlacementMode>(null);
+  const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
 
   const {
     numberOfSides,
@@ -105,30 +106,43 @@ export default function CanvasConfigurator({
       (l) => l === undefined || l === null || (l as unknown as string) === ""
     );
 
+  // Compute a sensible world position for a new annotation: the current
+  // ground-plane point the camera is looking at (roughly the canvas center).
+  const currentWorldCenter = (): { x: number; y: number; z: number } => {
+    if (!threeScene) return { x: 0, y: 0, z: 0 };
+    return {
+      x: threeScene.camera.position.x,
+      y: 0,
+      z: threeScene.camera.position.z,
+    };
+  };
+
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
     const reader = new FileReader();
     reader.onloadend = () => {
-      if (!threeScene) return;
-      const camera = threeScene.camera;
-      const anchor = {
-        x: camera.position.x,
-        y: 0,
-        z: camera.position.z - 1,
-      };
+      const src = reader.result;
+      if (typeof src !== "string") return;
+      const id = newId();
       setAnnotations((prev) => [
         ...prev,
         {
-          id: newId(),
+          id,
           kind: "image",
-          src: reader.result as string,
-          anchor,
-          width: 200,
-          height: 200,
+          src,
+          anchor: currentWorldCenter(),
+          width: 240,
+          height: 240,
           rotation: 0,
         },
       ]);
+      setSelectedAnnotationId(id);
+    };
+    reader.onerror = (err) => {
+      console.error("[image-upload] FileReader error", err);
     };
     reader.readAsDataURL(file);
     event.target.value = "";
@@ -141,8 +155,46 @@ export default function CanvasConfigurator({
     setIsUnitFt(true);
     setIsFormEnabled(true);
     setAnnotations([]);
-    setPlacementMode(null);
+    setSelectedAnnotationId(null);
     threeScene.restartCanvas(isUnitFt);
+  };
+
+  const addTextAnnotation = () => {
+    const id = newId();
+    const center = currentWorldCenter();
+    const ann: TextAnnotation = {
+      id,
+      kind: "text",
+      anchor: center,
+      text: "",
+      width: 160,
+      height: 40,
+      rotation: 0,
+      fontSize: 16,
+    };
+    setAnnotations((prev) => [...prev, ann]);
+    setSelectedAnnotationId(id);
+    // Focus the editor on the next paint
+    setTimeout(() => {
+      document
+        .querySelector<HTMLElement>(`[data-ann="${id}"] [contenteditable]`)
+        ?.focus();
+    }, 0);
+  };
+
+  const addArrowAnnotation = () => {
+    if (!threeScene) return;
+    const center = currentWorldCenter();
+    // Default: 12-foot horizontal arrow centered on camera target
+    const id = newId();
+    const ann: ArrowAnnotation = {
+      id,
+      kind: "arrow",
+      from: { x: center.x - 6, y: 0, z: center.z },
+      to: { x: center.x + 6, y: 0, z: center.z },
+    };
+    setAnnotations((prev) => [...prev, ann]);
+    setSelectedAnnotationId(id);
   };
 
   const onClickGenerateDrawing = () => {
@@ -174,9 +226,6 @@ export default function CanvasConfigurator({
     reader.readAsText(file);
     event.target.value = "";
   };
-
-  const getHighlightIconClass = (base: string, active: boolean) =>
-    active ? `${base} text-blue-700` : base;
 
   const nextButton = () => {
     if (isFormEnabled) {
@@ -234,8 +283,8 @@ export default function CanvasConfigurator({
               threeScene={threeScene}
               annotations={annotations}
               setAnnotations={setAnnotations}
-              placementMode={placementMode}
-              setPlacementMode={setPlacementMode}
+              selectedId={selectedAnnotationId}
+              setSelectedId={setSelectedAnnotationId}
             />
           )}
 
@@ -278,26 +327,16 @@ export default function CanvasConfigurator({
                     </label>
                   </div>
                   <button
-                    className={getHighlightIconClass(
-                      "bg-white p-3 rounded-md shadow-md mr-2",
-                      placementMode === "text"
-                    )}
-                    onClick={() =>
-                      setPlacementMode(placementMode === "text" ? null : "text")
-                    }
+                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    onClick={addTextAnnotation}
                     title="Add text"
                   >
                     <Type className="w-4 h-4" />
                   </button>
                   <button
-                    className={getHighlightIconClass(
-                      "bg-white p-3 rounded-md shadow-md",
-                      placementMode === "arrow"
-                    )}
-                    onClick={() =>
-                      setPlacementMode(placementMode === "arrow" ? null : "arrow")
-                    }
-                    title="Draw arrow (click and drag)"
+                    className="bg-white p-3 rounded-md shadow-md"
+                    onClick={addArrowAnnotation}
+                    title="Add arrow"
                   >
                     <ArrowRight className="w-4 h-4" />
                   </button>

@@ -1,16 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Moveable from "react-moveable";
 import type { ThreeAppClass } from "./ThreeAppClass";
 import {
   type Annotation,
   type ArrowAnnotation,
   type ImageAnnotation,
-  type PlacementMode,
   type TextAnnotation,
   type Vec3,
-  newId,
   screenToWorld,
   worldToScreen,
 } from "./annotations";
@@ -19,29 +17,34 @@ interface Props {
   threeScene: ThreeAppClass;
   annotations: Annotation[];
   setAnnotations: React.Dispatch<React.SetStateAction<Annotation[]>>;
-  placementMode: PlacementMode;
-  setPlacementMode: (m: PlacementMode) => void;
+  selectedId: string | null;
+  setSelectedId: (id: string | null) => void;
 }
 
-const DEFAULT_TEXT_WIDTH = 160;
-const DEFAULT_TEXT_HEIGHT = 40;
-const DEFAULT_IMG_WIDTH = 180;
-const DEFAULT_IMG_HEIGHT = 180;
 const ARROW_HEAD = 14;
 
 export default function AnnotationOverlay({
   threeScene,
   annotations,
   setAnnotations,
-  placementMode,
-  setPlacementMode,
+  selectedId,
+  setSelectedId,
 }: Props) {
   const overlayRef = useRef<HTMLDivElement>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [, forceRender] = useState(0);
-  const [draftArrow, setDraftArrow] = useState<ArrowAnnotation | null>(null);
 
-  // Reposition on camera pan/zoom
+  // Moveable target: the DOM node of the currently-selected text/image
+  const [moveTarget, setMoveTarget] = useState<HTMLElement | null>(null);
+
+  // Snapshot captured at the start of each Moveable interaction so we can
+  // compute the new anchor from the TOTAL translate, independent of React's
+  // state-update timing.
+  const interactionStartRef = useRef<{
+    anchor: Vec3;
+    screen: { x: number; y: number };
+  } | null>(null);
+
+  // Repaint on camera pan/zoom
   useEffect(() => {
     const controls = threeScene.controls;
     if (!controls) return;
@@ -50,20 +53,19 @@ export default function AnnotationOverlay({
     return () => controls.removeEventListener("change", onChange);
   }, [threeScene]);
 
-  // Also re-render on window resize (canvas size changes)
+  // Repaint on window resize
   useEffect(() => {
     const cb = () => forceRender((n) => n + 1);
     window.addEventListener("resize", cb);
     return () => window.removeEventListener("resize", cb);
   }, []);
 
-  // Delete on Backspace/Delete when something is selected
+  // Keyboard: delete / escape when something is selected
   useEffect(() => {
     if (!selectedId) return;
     const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && target.isContentEditable) return;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         setAnnotations((prev) => prev.filter((a) => a.id !== selectedId));
         setSelectedId(null);
@@ -73,7 +75,26 @@ export default function AnnotationOverlay({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selectedId, setAnnotations]);
+  }, [selectedId, setAnnotations, setSelectedId]);
+
+  // Bind Moveable to the DOM node of the selected annotation.
+  // Runs after each render so when annotations are added, the new DOM node
+  // is available before paint.
+  useLayoutEffect(() => {
+    if (!selectedId) {
+      setMoveTarget(null);
+      return;
+    }
+    const ann = annotations.find((a) => a.id === selectedId);
+    if (!ann || ann.kind === "arrow") {
+      setMoveTarget(null);
+      return;
+    }
+    const el = overlayRef.current?.querySelector<HTMLElement>(
+      `[data-ann="${selectedId}"]`
+    );
+    setMoveTarget(el ?? null);
+  }, [selectedId, annotations]);
 
   const overlayRect = () => overlayRef.current?.getBoundingClientRect() ?? null;
 
@@ -89,74 +110,11 @@ export default function AnnotationOverlay({
     return screenToWorld(clientX, clientY, rect, threeScene.camera);
   };
 
-  const isPlacing = placementMode !== null;
-  const pointerEventsAllowed = isPlacing ? "auto" : "none";
-  const containerCursor = placementMode === "text" ? "text" : placementMode ? "crosshair" : "default";
-
-  // Overlay-level pointer handlers (only active during placement)
-  const onOverlayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isPlacing) return;
-    if (e.button !== 0) return;
-    const world = unproject(e.clientX, e.clientY);
-    if (!world) return;
-
-    if (placementMode === "text") {
-      const id = newId();
-      const text: TextAnnotation = {
-        id,
-        kind: "text",
-        anchor: world,
-        text: "",
-        width: DEFAULT_TEXT_WIDTH,
-        height: DEFAULT_TEXT_HEIGHT,
-        rotation: 0,
-        fontSize: 16,
-      };
-      setAnnotations((prev) => [...prev, text]);
-      setSelectedId(id);
-      setPlacementMode(null);
-      // focus after paint
-      setTimeout(() => {
-        const el = overlayRef.current?.querySelector<HTMLElement>(
-          `[data-ann="${id}"] [contenteditable]`
-        );
-        el?.focus();
-      }, 0);
-      return;
-    }
-
-    if (placementMode === "arrow") {
-      (e.target as HTMLElement).setPointerCapture(e.pointerId);
-      const id = newId();
-      const arrow: ArrowAnnotation = { id, kind: "arrow", from: world, to: world };
-      setDraftArrow(arrow);
-    }
-  };
-
-  const onOverlayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (placementMode === "arrow" && draftArrow) {
-      const world = unproject(e.clientX, e.clientY);
-      if (!world) return;
-      setDraftArrow({ ...draftArrow, to: world });
-    }
-  };
-
-  const onOverlayPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (placementMode === "arrow" && draftArrow) {
-      try {
-        (e.target as HTMLElement).releasePointerCapture(e.pointerId);
-      } catch {}
-      // Only commit if the user actually dragged some distance
-      const a = project(draftArrow.from);
-      const b = project(draftArrow.to);
-      const dist = Math.hypot(b.x - a.x, b.y - a.y);
-      if (dist >= 8) {
-        setAnnotations((prev) => [...prev, draftArrow]);
-        setSelectedId(draftArrow.id);
-      }
-      setDraftArrow(null);
-      setPlacementMode(null);
-    }
+  /** Overlay-local (x, y) pixel pair → world point. */
+  const unprojectLocal = (localX: number, localY: number): Vec3 | null => {
+    const rect = overlayRect();
+    if (!rect) return null;
+    return screenToWorld(rect.left + localX, rect.top + localY, rect, threeScene.camera);
   };
 
   const updateAnnotation = (id: string, patch: Partial<Annotation>) => {
@@ -165,44 +123,21 @@ export default function AnnotationOverlay({
     );
   };
 
-  // For react-moveable: convert a screen-space delta (px) into a world anchor shift
-  const screenDeltaToWorldDelta = (dx: number, dy: number, anchor: Vec3): Vec3 | null => {
-    const rect = overlayRect();
-    if (!rect) return null;
-    const originScreen = worldToScreen(anchor, threeScene.camera, rect.width, rect.height);
-    const worldNext = screenToWorld(
-      rect.left + originScreen.x + dx,
-      rect.top + originScreen.y + dy,
-      rect,
-      threeScene.camera
-    );
-    return worldNext;
-  };
-
-  // Find currently-selected annotation
-  const selected = annotations.find((a) => a.id === selectedId);
-  const selectedTarget =
-    selected && selected.kind !== "arrow"
-      ? (overlayRef.current?.querySelector<HTMLElement>(
-          `[data-ann="${selected.id}"] .ann-frame`
-        ) ?? null)
-      : null;
+  const selected = annotations.find((a) => a.id === selectedId) ?? null;
 
   return (
     <div
       ref={overlayRef}
-      onPointerDown={onOverlayPointerDown}
-      onPointerMove={onOverlayPointerMove}
-      onPointerUp={onOverlayPointerUp}
       style={{
         position: "absolute",
         inset: 0,
-        pointerEvents: pointerEventsAllowed,
-        cursor: containerCursor,
+        // The overlay itself never captures pointer events; individual
+        // annotation divs opt-in via pointerEvents: "auto".
+        pointerEvents: "none",
         zIndex: 5,
       }}
     >
-      {/* SVG layer — arrows + draft arrow (behind text/images) */}
+      {/* Arrows */}
       <svg
         style={{
           position: "absolute",
@@ -226,85 +161,171 @@ export default function AnnotationOverlay({
                 updateAnnotation(a.id, { from, to } as Partial<Annotation>)
               }
               unproject={unproject}
-              disabled={isPlacing}
             />
           ))}
-
-        {draftArrow && <ArrowSvg arrow={draftArrow} project={project} draft />}
       </svg>
 
-      {/* Text + image annotations */}
+      {/* Text + image annotations — single div each, Moveable-ready */}
       {annotations.map((a) => {
         if (a.kind === "arrow") return null;
         const p = project(a.anchor);
+        const isSelected = selectedId === a.id;
         return (
           <div
             key={a.id}
             data-ann={a.id}
             style={{
               position: "absolute",
-              left: p.x,
-              top: p.y,
-              transform: "translate(-50%, -50%)",
-              pointerEvents: isPlacing ? "none" : "auto",
+              left: p.x - a.width / 2,
+              top: p.y - a.height / 2,
+              width: a.width,
+              height: a.height,
+              transform: `rotate(${a.rotation}deg)`,
+              transformOrigin: "center center",
+              cursor: isSelected ? "move" : "pointer",
+              pointerEvents: "auto",
+              boxSizing: "border-box",
+              // Selection outline (outside the element so it doesn't affect
+              // size). For text we also give it a visible background so the
+              // outline and move-cursor hit area are obvious.
+              outline: isSelected ? "1px solid #2563eb" : undefined,
+              outlineOffset: isSelected ? 1 : undefined,
+              ...(a.kind === "text"
+                ? {
+                    background: isSelected
+                      ? "rgba(255,255,255,0.95)"
+                      : "rgba(255,255,255,0.75)",
+                    border: isSelected ? undefined : "1px dashed rgba(0,0,0,0.15)",
+                    borderRadius: 4,
+                    padding: 4,
+                  }
+                : null),
+            }}
+            onPointerDown={(e) => {
+              // Don't swallow pointer events from the contenteditable text editor
+              const t = e.target as HTMLElement | null;
+              if (t && t.isContentEditable) return;
+              e.stopPropagation();
+              setSelectedId(a.id);
             }}
           >
-            <div
-              className="ann-frame"
-              style={{
-                width: a.width,
-                height: a.height,
-                transform: `rotate(${a.rotation}deg)`,
-                transformOrigin: "center center",
-              }}
-              onPointerDown={(e) => {
-                e.stopPropagation();
-                setSelectedId(a.id);
-              }}
-            >
-              {a.kind === "text" ? (
-                <TextAnnView
-                  ann={a}
-                  selected={selectedId === a.id}
-                  onTextChange={(text) => updateAnnotation(a.id, { text })}
-                />
-              ) : (
-                <ImageAnnView ann={a} />
-              )}
-            </div>
+            {a.kind === "text" ? (
+              <TextAnnView
+                ann={a}
+                onTextChange={(text) => updateAnnotation(a.id, { text })}
+              />
+            ) : (
+              <ImageAnnView ann={a} />
+            )}
           </div>
         );
       })}
 
-      {/* Moveable attaches to the currently selected text/image */}
-      {selectedTarget && selected && selected.kind !== "arrow" && (
+      {/* Moveable: drag / resize / rotate the currently selected annotation.
+          Pattern: let Moveable mutate the DOM during the interaction (fast,
+          no re-renders mid-drag), then commit the result to React state on
+          end. This avoids the React-render-vs-Moveable-transform race that
+          makes resize feel broken. */}
+      {moveTarget && selected && selected.kind !== "arrow" && (
         <Moveable
-          target={selectedTarget}
+          key={selected.id}
+          target={moveTarget}
           draggable
-          resizable
-          rotatable
+          resizable={selected.kind === "image"}
+          rotatable={selected.kind === "image"}
+          origin={false}
           throttleDrag={0}
           throttleResize={0}
           throttleRotate={0}
-          origin={false}
-          keepRatio={selected.kind === "image"}
+          renderDirections={
+            selected.kind === "image"
+              ? ["nw", "ne", "sw", "se"]
+              : []
+          }
+          onDragStart={() => {
+            interactionStartRef.current = {
+              anchor: selected.anchor,
+              screen: project(selected.anchor),
+            };
+          }}
           onDrag={(e) => {
-            const worldNext = screenDeltaToWorldDelta(e.delta[0], e.delta[1], selected.anchor);
-            if (!worldNext) return;
-            updateAnnotation(selected.id, { anchor: worldNext } as Partial<Annotation>);
+            // DOM mutation only — React state commits on drag end.
+            e.target.style.transform = `rotate(${selected.rotation}deg) translate(${e.translate[0]}px, ${e.translate[1]}px)`;
+          }}
+          onDragEnd={(e) => {
+            const start = interactionStartRef.current;
+            interactionStartRef.current = null;
+            const lastEvent = e.lastEvent as { translate?: [number, number] } | undefined;
+            if (!start || !lastEvent?.translate) {
+              // Reset visual transform in case no movement
+              (e.target as HTMLElement).style.transform = `rotate(${selected.rotation}deg)`;
+              return;
+            }
+            const newWorld = unprojectLocal(
+              start.screen.x + lastEvent.translate[0],
+              start.screen.y + lastEvent.translate[1]
+            );
+            if (newWorld) {
+              updateAnnotation(selected.id, { anchor: newWorld } as Partial<Annotation>);
+            }
+            // Transform will be re-applied from state on next render
+            (e.target as HTMLElement).style.transform = `rotate(${selected.rotation}deg)`;
+          }}
+          onResizeStart={() => {
+            interactionStartRef.current = {
+              anchor: selected.anchor,
+              screen: project(selected.anchor),
+            };
           }}
           onResize={(e) => {
-            updateAnnotation(selected.id, {
-              width: e.width,
-              height: e.height,
-            } as Partial<Annotation>);
-            e.target.style.width = `${e.width}px`;
-            e.target.style.height = `${e.height}px`;
+            // DOM mutation only — state commits on end.
+            const target = e.target as HTMLElement;
+            target.style.width = `${e.width}px`;
+            target.style.height = `${e.height}px`;
+            const tx = e.drag?.translate?.[0] ?? 0;
+            const ty = e.drag?.translate?.[1] ?? 0;
+            target.style.transform = `rotate(${selected.rotation}deg) translate(${tx}px, ${ty}px)`;
+          }}
+          onResizeEnd={(e) => {
+            const start = interactionStartRef.current;
+            interactionStartRef.current = null;
+            const lastEvent = e.lastEvent as
+              | {
+                  width?: number;
+                  height?: number;
+                  drag?: { translate?: [number, number] };
+                }
+              | undefined;
+            const target = e.target as HTMLElement;
+            if (!lastEvent) {
+              target.style.transform = `rotate(${selected.rotation}deg)`;
+              return;
+            }
+            const patch: Partial<Annotation> = {
+              width: Math.max(12, lastEvent.width ?? selected.width),
+              height: Math.max(12, lastEvent.height ?? selected.height),
+            } as Partial<Annotation>;
+            if (start && lastEvent.drag?.translate) {
+              const newWorld = unprojectLocal(
+                start.screen.x + lastEvent.drag.translate[0],
+                start.screen.y + lastEvent.drag.translate[1]
+              );
+              if (newWorld) (patch as { anchor?: Vec3 }).anchor = newWorld;
+            }
+            updateAnnotation(selected.id, patch);
+            target.style.transform = `rotate(${selected.rotation}deg)`;
           }}
           onRotate={(e) => {
-            updateAnnotation(selected.id, {
-              rotation: e.rotation,
-            } as Partial<Annotation>);
+            // Rotation doesn't change position, so we can commit live
+            (e.target as HTMLElement).style.transform = `rotate(${e.rotate}deg)`;
+          }}
+          onRotateEnd={(e) => {
+            const lastEvent = e.lastEvent as { rotate?: number } | undefined;
+            if (lastEvent?.rotate != null) {
+              updateAnnotation(selected.id, {
+                rotation: lastEvent.rotate,
+              } as Partial<Annotation>);
+            }
           }}
         />
       )}
@@ -314,16 +335,14 @@ export default function AnnotationOverlay({
 
 function TextAnnView({
   ann,
-  selected,
   onTextChange,
 }: {
   ann: TextAnnotation;
-  selected: boolean;
   onTextChange: (t: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  // Keep DOM text in sync if the model changes (e.g. from outside).
+  // Sync DOM text if model changes externally
   useEffect(() => {
     if (ref.current && ref.current.innerText !== ann.text) {
       ref.current.innerText = ann.text;
@@ -340,17 +359,14 @@ function TextAnnView({
       style={{
         width: "100%",
         height: "100%",
-        padding: "4px 6px",
         fontSize: ann.fontSize,
         lineHeight: 1.2,
-        background: selected ? "rgba(255,255,255,0.9)" : "rgba(255,255,255,0.7)",
-        border: selected ? "1px solid #2563eb" : "1px dashed rgba(0,0,0,0.15)",
-        borderRadius: 4,
         outline: "none",
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
         cursor: "text",
         userSelect: "text",
+        boxSizing: "border-box",
       }}
     />
   );
@@ -368,6 +384,7 @@ function ImageAnnView({ ann }: { ann: ImageAnnotation }) {
         objectFit: "contain",
         userSelect: "none",
         pointerEvents: "none",
+        display: "block",
       }}
     />
   );
@@ -380,8 +397,6 @@ function ArrowSvg({
   onSelect,
   onEndpointChange,
   unproject,
-  draft = false,
-  disabled = false,
 }: {
   arrow: ArrowAnnotation;
   project: (w: Vec3) => { x: number; y: number };
@@ -389,24 +404,55 @@ function ArrowSvg({
   onSelect?: () => void;
   onEndpointChange?: (from: Vec3, to: Vec3) => void;
   unproject?: (clientX: number, clientY: number) => Vec3 | null;
-  draft?: boolean;
-  disabled?: boolean;
 }) {
   const from = project(arrow.from);
   const to = project(arrow.to);
   const endAngleDeg = Math.atan2(to.y - from.y, to.x - from.x) * (180 / Math.PI);
-  const color = draft ? "#2563eb" : selected ? "#2563eb" : "#111827";
+  const color = selected ? "#2563eb" : "#111827";
   const strokeWidth = selected ? 3 : 2;
 
-  const drag = (which: "from" | "to") => (e: React.PointerEvent<SVGCircleElement>) => {
+  const dragEndpoint =
+    (which: "from" | "to") => (e: React.PointerEvent<SVGCircleElement>) => {
+      if (!unproject || !onEndpointChange) return;
+      e.stopPropagation();
+      (e.target as Element).setPointerCapture(e.pointerId);
+      const move = (ev: PointerEvent) => {
+        const w = unproject(ev.clientX, ev.clientY);
+        if (!w) return;
+        if (which === "from") onEndpointChange(w, arrow.to);
+        else onEndpointChange(arrow.from, w);
+      };
+      const up = (ev: PointerEvent) => {
+        try {
+          (e.target as Element).releasePointerCapture(ev.pointerId);
+        } catch {}
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    };
+
+  const dragBody = (e: React.PointerEvent<SVGLineElement>) => {
     if (!unproject || !onEndpointChange) return;
     e.stopPropagation();
+    const startClientX = e.clientX;
+    const startClientY = e.clientY;
+    const startFrom = arrow.from;
+    const startTo = arrow.to;
     (e.target as Element).setPointerCapture(e.pointerId);
+
     const move = (ev: PointerEvent) => {
-      const w = unproject(ev.clientX, ev.clientY);
-      if (!w) return;
-      if (which === "from") onEndpointChange(w, arrow.to);
-      else onEndpointChange(arrow.from, w);
+      const startW = unproject(startClientX, startClientY);
+      const nowW = unproject(ev.clientX, ev.clientY);
+      if (!startW || !nowW) return;
+      const dx = nowW.x - startW.x;
+      const dy = nowW.y - startW.y;
+      const dz = nowW.z - startW.z;
+      onEndpointChange(
+        { x: startFrom.x + dx, y: startFrom.y + dy, z: startFrom.z + dz },
+        { x: startTo.x + dx, y: startTo.y + dy, z: startTo.z + dz }
+      );
     };
     const up = (ev: PointerEvent) => {
       try {
@@ -421,25 +467,23 @@ function ArrowSvg({
 
   return (
     <g
-      style={{ pointerEvents: disabled ? "none" : "auto" }}
+      style={{ pointerEvents: "auto" }}
       onPointerDown={(e) => {
-        if (draft) return;
         e.stopPropagation();
         onSelect?.();
       }}
     >
-      {/* Invisible wide stroke for easier hit-testing */}
-      {!draft && (
-        <line
-          x1={from.x}
-          y1={from.y}
-          x2={to.x}
-          y2={to.y}
-          stroke="transparent"
-          strokeWidth={14}
-          style={{ cursor: "move" }}
-        />
-      )}
+      {/* Invisible fat hit area for easier selection + body drag */}
+      <line
+        x1={from.x}
+        y1={from.y}
+        x2={to.x}
+        y2={to.y}
+        stroke="transparent"
+        strokeWidth={16}
+        style={{ cursor: selected ? "move" : "pointer" }}
+        onPointerDown={dragBody}
+      />
       <line
         x1={from.x}
         y1={from.y}
@@ -447,13 +491,15 @@ function ArrowSvg({
         y2={to.y}
         stroke={color}
         strokeWidth={strokeWidth}
+        pointerEvents="none"
       />
       <polygon
         points={`0,${-ARROW_HEAD / 2} ${ARROW_HEAD},0 0,${ARROW_HEAD / 2}`}
         fill={color}
         transform={`translate(${to.x} ${to.y}) rotate(${endAngleDeg})`}
+        pointerEvents="none"
       />
-      {!draft && selected && (
+      {selected && (
         <>
           <circle
             cx={from.x}
@@ -463,7 +509,7 @@ function ArrowSvg({
             stroke="#2563eb"
             strokeWidth={2}
             style={{ cursor: "grab" }}
-            onPointerDown={drag("from")}
+            onPointerDown={dragEndpoint("from")}
           />
           <circle
             cx={to.x}
@@ -473,7 +519,7 @@ function ArrowSvg({
             stroke="#2563eb"
             strokeWidth={2}
             style={{ cursor: "grab" }}
-            onPointerDown={drag("to")}
+            onPointerDown={dragEndpoint("to")}
           />
         </>
       )}
