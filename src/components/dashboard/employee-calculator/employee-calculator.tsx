@@ -12,8 +12,13 @@ import {
 } from "./elements/ConfigSections";
 import ConnectorPicker from "./elements/ConnectorPicker";
 import Quote from "./elements/Quote";
-import TextAnnotationPopup from "./elements/TextAnnotationPopup";
 import DashboardHeader from "../elements/DashboardHeader";
+import AnnotationOverlay from "./elements/AnnotationOverlay";
+import {
+  type Annotation,
+  type PlacementMode,
+  newId,
+} from "./elements/annotations";
 import type { Pricing } from "@/lib/pricing";
 import {
   type ConnectorData,
@@ -21,7 +26,6 @@ import {
   EMPTY_CONNECTOR_SELECTION,
 } from "@/lib/connectors";
 import {
-  FileText,
   ImagePlus,
   Pencil,
   Move,
@@ -30,7 +34,7 @@ import {
   FileCheck,
   Save,
   ArrowLeft,
-  GlassWater,
+  ArrowRight,
 } from "lucide-react";
 
 const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
@@ -65,10 +69,11 @@ export default function CanvasConfigurator({
   const [incompleteSidesPrompt, setIncompleteSidesPrompt] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
-  const [showPopup, setShowPopup] = useState(false);
   const [connectorSelection, setConnectorSelection] = useState<ConnectorSelection>(
     EMPTY_CONNECTOR_SELECTION
   );
+  const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const [placementMode, setPlacementMode] = useState<PlacementMode>(null);
 
   const {
     numberOfSides,
@@ -83,28 +88,55 @@ export default function CanvasConfigurator({
     setIsFormEnabled,
     transformControlActive,
     setTransformControlActive,
-    setTextAnnotations,
-    setImageAsBase64String,
     isglassHeight42,
   } = useSceneStore();
 
-  const onClickUnitChange = () => {
+  const setUnit = (wantFt: boolean) => {
+    if (isUnitFt === wantFt) return;
     if (!canChangeUnit) return;
-    if (threeScene === null) return;
-    if (threeScene.measure === null) return;
+    if (!threeScene?.measure) return;
     if (!isFormEnabled) return;
-    threeScene.measure.updateUnit(!isUnitFt);
-    setIsUnitFt(!isUnitFt);
+    threeScene.measure.updateUnit(wantFt);
+    setIsUnitFt(wantFt);
   };
+
+  const unitDisabled =
+    !canChangeUnit || !threeScene?.measure || !isFormEnabled;
+
+  const canCreateDrawing =
+    numberOfSides > 0 &&
+    sidesLength.length === numberOfSides &&
+    !sidesLength.some(
+      (l) => l === undefined || l === null || (l as unknown as string) === ""
+    );
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onloadend = () => {
-      setImageAsBase64String(reader.result as string);
+      if (!threeScene) return;
+      const camera = threeScene.camera;
+      const anchor = {
+        x: camera.position.x,
+        y: 0,
+        z: camera.position.z - 1,
+      };
+      setAnnotations((prev) => [
+        ...prev,
+        {
+          id: newId(),
+          kind: "image",
+          src: reader.result as string,
+          anchor,
+          width: 200,
+          height: 200,
+          rotation: 0,
+        },
+      ]);
     };
     reader.readAsDataURL(file);
+    event.target.value = "";
   };
 
   const onClickRestart = () => {
@@ -140,8 +172,10 @@ export default function CanvasConfigurator({
       const contents = e.target?.result as string;
       const jsonData = JSON.parse(contents);
       threeScene.generateDrawingWithJson(jsonData);
+      setIsFormEnabled(false);
     };
     reader.readAsText(file);
+    event.target.value = "";
   };
 
   const getHighlightIconClass = (base: string, active: boolean) =>
@@ -195,32 +229,41 @@ export default function CanvasConfigurator({
     <div className="flex flex-col h-screen">
       <DashboardHeader />
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Canvas part */}
-        {showPopup && (
-          <TextAnnotationPopup
-            setShowPopup={setShowPopup}
-            setTextAnnotations={setTextAnnotations}
-          />
-        )}
-
         <div className="relative flex-1 bg-slate-200 border-2 overflow-hidden">
           <ThreeScene />
 
-            {/* Buttons */}
-            <div className="absolute top-0 left-0 flex gap-2 m-4 z-10 w-3/4 justify-between">
-              <div className="flex flex-col">
-                <div className="flex flex-row mb-2">
-                  {/* <div className="bg-white rounded-md flex justify-center items-center px-4 shadow-md font-bold mr-2">
-                    CLEARRAIL
-                  </div> */}
-                  {/* <button
-                    className="bg-white p-3 rounded-md shadow-md mr-2"
-                    onClick={() => {
-                      
-                    }}
-                  >
-                    <FileText className="w-4 h-4" />
-                  </button> */}
+          {threeScene && (
+            <AnnotationOverlay
+              threeScene={threeScene}
+              annotations={annotations}
+              setAnnotations={setAnnotations}
+              placementMode={placementMode}
+              setPlacementMode={setPlacementMode}
+            />
+          )}
+
+          {/* Left cluster — toolbar (context-sensitive) */}
+          <div className="absolute top-0 left-0 flex flex-col gap-2 m-4 z-10">
+            {isFormEnabled ? (
+              <div className="bg-white rounded-md shadow-md">
+                <input
+                  type="file"
+                  id="settings-upload"
+                  accept=".json"
+                  onChange={onClickUploadDrawing}
+                  style={{ display: "none" }}
+                />
+                <label
+                  htmlFor="settings-upload"
+                  className="flex items-center text-sm px-3 py-2 cursor-pointer hover:bg-gray-50 rounded-md"
+                >
+                  <FileCheck className="w-4 h-4 text-neutral-500 mr-2" />
+                  Open File
+                </label>
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-row">
                   <div className="bg-white p-3 rounded-md shadow-md mr-2">
                     <input
                       type="file"
@@ -231,7 +274,8 @@ export default function CanvasConfigurator({
                     />
                     <label
                       htmlFor="file-upload"
-                      className="bg-white flex rounded-md shadow-md cursor-pointer"
+                      className="flex cursor-pointer"
+                      title="Add image"
                     >
                       <ImagePlus className="w-4 h-4" />
                     </label>
@@ -242,6 +286,7 @@ export default function CanvasConfigurator({
                       !transformControlActive
                     )}
                     onClick={() => setTransformControlActive(false)}
+                    title="Draw mode"
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
@@ -251,66 +296,106 @@ export default function CanvasConfigurator({
                       transformControlActive
                     )}
                     onClick={() => setTransformControlActive(true)}
+                    title="Move mode"
                   >
                     <Move className="w-4 h-4" />
                   </button>
                   <button
-                    className="bg-white p-3 rounded-md shadow-md mr-2"
-                    onClick={() => setShowPopup(true)}
+                    className={getHighlightIconClass(
+                      "bg-white p-3 rounded-md shadow-md mr-2",
+                      placementMode === "text"
+                    )}
+                    onClick={() =>
+                      setPlacementMode(placementMode === "text" ? null : "text")
+                    }
+                    title="Add text"
                   >
                     <Type className="w-4 h-4" />
                   </button>
                   <button
-                    className="bg-white p-3 rounded-md shadow-md mr-2"
+                    className={getHighlightIconClass(
+                      "bg-white p-3 rounded-md shadow-md mr-2",
+                      placementMode === "arrow"
+                    )}
+                    onClick={() =>
+                      setPlacementMode(placementMode === "arrow" ? null : "arrow")
+                    }
+                    title="Draw arrow (click and drag)"
+                  >
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                  <button
+                    className="bg-white p-3 rounded-md shadow-md"
                     onClick={onClickRestart}
+                    title="Restart drawing"
                   >
                     <Eraser className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="bg-white rounded-md shadow-md p-3 text-xs flex-row w-28">
-                  <div className="mb-1 hover:bg-gray-200 rounded-md">
-                    <input
-                      type="file"
-                      id="settings-upload"
-                      accept=".json"
-                      onChange={onClickUploadDrawing}
-                      style={{ display: "none" }}
-                    />
-                    <label
-                      htmlFor="settings-upload"
-                      className="bg-white flex rounded-md cursor-pointer hover:bg-gray-200"
-                    >
-                      <FileCheck className="w-4 h-4 text-neutral-400 mr-1" />
-                      Open File
-                    </label>
-                  </div>
-                  <div className="mb-1 hover:bg-gray-200 rounded-md">
-                    <button
-                      className="flex items-center"
-                      onClick={onClickDownloadDrawing}
-                    >
-                      <Save className="w-4 h-4 text-neutral-400 mr-1" />
-                      Save File
-                    </button>
-                  </div>
+                <div className="bg-white rounded-md shadow-md">
+                  <button
+                    className="flex items-center text-sm px-3 py-2 hover:bg-gray-50 rounded-md w-full"
+                    onClick={onClickDownloadDrawing}
+                  >
+                    <Save className="w-4 h-4 text-neutral-500 mr-2" />
+                    Save File
+                  </button>
                 </div>
-              </div>
-              <div className="flex h-10">
-                <button
-                  className="bg-white py-2 px-3 w-10 rounded-md shadow-md mr-2"
-                  onClick={onClickUnitChange}
-                >
-                  {isUnitFt ? "ft" : "in"}
-                </button>
-                <button
-                  className="bg-white px-2 py-3 rounded-md shadow-md"
-                  onClick={onClickGenerateDrawing}
-                >
-                  <GlassWater className="w-6 h-6" />
-                </button>
-              </div>
-            </div>
+              </>
+            )}
           </div>
+
+          {/* Right cluster — units + primary action */}
+          <div className="absolute top-0 right-0 flex gap-3 m-4 z-10 items-start">
+            <div
+              className={`flex rounded-md shadow-md overflow-hidden text-sm font-medium ${
+                unitDisabled ? "opacity-50" : ""
+              }`}
+            >
+              <button
+                onClick={() => setUnit(true)}
+                disabled={unitDisabled}
+                className={`px-4 py-2 transition-colors ${
+                  isUnitFt
+                    ? "bg-blue-600 text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
+                } ${unitDisabled ? "cursor-not-allowed" : ""}`}
+              >
+                ft
+              </button>
+              <button
+                onClick={() => setUnit(false)}
+                disabled={unitDisabled}
+                className={`px-4 py-2 transition-colors border-l border-gray-200 ${
+                  !isUnitFt
+                    ? "bg-blue-600 text-white"
+                    : "bg-white text-gray-700 hover:bg-gray-50"
+                } ${unitDisabled ? "cursor-not-allowed" : ""}`}
+              >
+                in
+              </button>
+            </div>
+
+            {isFormEnabled && (
+              <button
+                onClick={onClickGenerateDrawing}
+                disabled={!canCreateDrawing}
+                title={
+                  canCreateDrawing
+                    ? "Create drawing from entered sides"
+                    : "Enter number of sides and a length for each side first"
+                }
+                className={`font-semibold px-4 py-2 rounded-md shadow-md transition-colors ${
+                  canCreateDrawing
+                    ? "bg-blue-600 hover:bg-blue-700 text-white"
+                    : "bg-gray-200 text-gray-400 cursor-not-allowed"
+                }`}
+              >
+                Create Drawing
+              </button>
+            )}
+          </div>
+        </div>
 
         {/* Configuration part */}
         <div
