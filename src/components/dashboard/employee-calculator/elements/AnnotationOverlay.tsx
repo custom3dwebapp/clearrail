@@ -39,6 +39,10 @@ export default function AnnotationOverlay({
   // text editing.
   const [moveTarget, setMoveTarget] = useState<HTMLElement | null>(null);
 
+  // Which text annotation (if any) currently holds contenteditable focus.
+  // Drives the "bright bg while typing, faint bg when idle" styling.
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+
   // Snapshot captured at the start of each Moveable interaction so we can
   // compute the new anchor from the TOTAL translate, independent of React's
   // state-update timing.
@@ -209,10 +213,13 @@ export default function AnnotationOverlay({
               outlineOffset: isSelected ? 1 : undefined,
               ...(a.kind === "text"
                 ? {
-                    background: isSelected
-                      ? "rgba(255,255,255,0.95)"
-                      : "rgba(255,255,255,0.75)",
-                    border: isSelected ? undefined : "1px dashed rgba(0,0,0,0.15)",
+                    // Bright white while actively typing; faint 20% white
+                    // otherwise so the text stays legible without a
+                    // visible box crowding the drawing.
+                    background:
+                      focusedId === a.id
+                        ? "rgba(255,255,255,0.95)"
+                        : "rgba(255,255,255,0.2)",
                     borderRadius: 4,
                     padding: 4,
                   }
@@ -274,6 +281,10 @@ export default function AnnotationOverlay({
               <TextAnnView
                 ann={a}
                 onTextChange={(text) => updateAnnotation(a.id, { text })}
+                onFocus={() => setFocusedId(a.id)}
+                onBlur={() =>
+                  setFocusedId((cur) => (cur === a.id ? null : cur))
+                }
               />
             ) : (
               <ImageAnnView ann={a} />
@@ -397,9 +408,13 @@ export default function AnnotationOverlay({
 function TextAnnView({
   ann,
   onTextChange,
+  onFocus,
+  onBlur,
 }: {
   ann: TextAnnotation;
   onTextChange: (t: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -416,6 +431,8 @@ function TextAnnView({
       contentEditable
       suppressContentEditableWarning
       onInput={(e) => onTextChange((e.target as HTMLDivElement).innerText)}
+      onFocus={onFocus}
+      onBlur={onBlur}
       style={{
         width: "100%",
         minHeight: "100%",

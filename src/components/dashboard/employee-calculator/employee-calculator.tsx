@@ -192,7 +192,7 @@ export default function CanvasConfigurator({
       kind: "text",
       anchor: center,
       text: "",
-      width: 160,
+      width: 320,
       height: 40,
       rotation: 0,
       fontSize: 16,
