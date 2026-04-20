@@ -7,7 +7,7 @@ const TABLE = "connector-type-finish";
 const PRICING_TABLE = "connector-type-pricing";
 const FINISH_COL = "connector-type-finish";
 
-// POST — create new finish. Body: { display_name  }
+// POST — create new finish. Body: { display_name }
 export async function POST(request: NextRequest) {
   try {
     const { display_name } = await request.json();
