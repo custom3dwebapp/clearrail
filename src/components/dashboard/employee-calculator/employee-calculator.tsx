@@ -75,16 +75,21 @@ export default function CanvasConfigurator({
 
   const {
     numberOfSides,
+    setNumberOfSides,
     sidesLength,
+    setSidesLength,
+    setNorthAngles,
     threeScene,
     isUnitFt,
     setIsUnitFt,
     canChangeUnit,
     setCanChangeUnit,
     distanceFromGP,
+    setDistanceFromGP,
     isFormEnabled,
     setIsFormEnabled,
     isglassHeight42,
+    setIsGlassHeight42,
   } = useSceneStore();
 
   const setUnit = (wantFt: boolean) => {
@@ -157,6 +162,26 @@ export default function CanvasConfigurator({
     setAnnotations([]);
     setSelectedAnnotationId(null);
     threeScene.restartCanvas(isUnitFt);
+
+    // Return the sidebar to the form view (not the quote view) and clear
+    // the quote-related inputs and any validation prompts.
+    setShow(true);
+    setEmail("");
+    setEmailValidMessage("");
+    setIncompleteFormPrompt("");
+    setIncompleteSidesPrompt("");
+
+    // Reset the right-sidebar form's local state.
+    setBlackMattOption(false);
+    setScrewType(false);
+    setConnectorSelection(EMPTY_CONNECTOR_SELECTION);
+
+    // Reset the shared store fields driving the form + quote.
+    setNumberOfSides(0);
+    setSidesLength([]);
+    setNorthAngles([]);
+    setDistanceFromGP(-2.25);
+    setIsGlassHeight42(true);
   };
 
   const addTextAnnotation = () => {
