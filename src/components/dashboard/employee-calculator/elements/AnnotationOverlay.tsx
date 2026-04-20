@@ -179,11 +179,25 @@ export default function AnnotationOverlay({
             data-ann={a.id}
             style={{
               position: "absolute",
-              left: p.x - a.width / 2,
-              top: p.y - a.height / 2,
-              width: a.width,
-              height: a.height,
-              transform: `rotate(${a.rotation}deg)`,
+              // Text auto-grows in height with its content; images stay at
+              // their explicit width/height (they're resizable via Moveable).
+              // We center the element on its anchor using translate(-50%,-50%)
+              // so the anchor stays put as the text's height changes.
+              ...(a.kind === "text"
+                ? {
+                    left: p.x,
+                    top: p.y,
+                    width: a.width,
+                    minHeight: a.height,
+                    transform: `translate(-50%, -50%) rotate(${a.rotation}deg)`,
+                  }
+                : {
+                    left: p.x - a.width / 2,
+                    top: p.y - a.height / 2,
+                    width: a.width,
+                    height: a.height,
+                    transform: `rotate(${a.rotation}deg)`,
+                  }),
               transformOrigin: "center center",
               cursor: isSelected ? "move" : "pointer",
               pointerEvents: "auto",
@@ -404,7 +418,7 @@ function TextAnnView({
       onInput={(e) => onTextChange((e.target as HTMLDivElement).innerText)}
       style={{
         width: "100%",
-        height: "100%",
+        minHeight: "100%",
         fontSize: ann.fontSize,
         lineHeight: 1.2,
         outline: "none",
