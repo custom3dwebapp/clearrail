@@ -36,6 +36,15 @@ export default function AnnotationOverlay({
   // Moveable target: the DOM node of the currently-selected text/image
   const [moveTarget, setMoveTarget] = useState<HTMLElement | null>(null);
 
+  // When a text annotation is "in edit mode" we hide Moveable for it so the
+  // contenteditable can receive focus and keystrokes without Moveable's drag
+  // layer swallowing them.
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (editingId && editingId !== selectedId) setEditingId(null);
+  }, [selectedId, editingId]);
+
   // Snapshot captured at the start of each Moveable interaction so we can
   // compute the new anchor from the TOTAL translate, independent of React's
   // state-update timing.
@@ -202,16 +211,24 @@ export default function AnnotationOverlay({
                 : null),
             }}
             onPointerDown={(e) => {
-              // Don't swallow pointer events from the contenteditable text editor
-              const t = e.target as HTMLElement | null;
-              if (t && t.isContentEditable) return;
+              // While editing this text, let the contenteditable handle clicks.
+              if (editingId === a.id) return;
               e.stopPropagation();
               setSelectedId(a.id);
+            }}
+            onDoubleClick={(e) => {
+              if (a.kind === "text") {
+                e.stopPropagation();
+                setSelectedId(a.id);
+                setEditingId(a.id);
+              }
             }}
           >
             {a.kind === "text" ? (
               <TextAnnView
                 ann={a}
+                isEditing={editingId === a.id}
+                onEditEnd={() => setEditingId(null)}
                 onTextChange={(text) => updateAnnotation(a.id, { text })}
               />
             ) : (
@@ -226,7 +243,7 @@ export default function AnnotationOverlay({
           no re-renders mid-drag), then commit the result to React state on
           end. This avoids the React-render-vs-Moveable-transform race that
           makes resize feel broken. */}
-      {moveTarget && selected && selected.kind !== "arrow" && (
+      {moveTarget && selected && selected.kind !== "arrow" && editingId !== selected.id && (
         <Moveable
           key={selected.id}
           target={moveTarget}
@@ -242,6 +259,9 @@ export default function AnnotationOverlay({
               ? ["nw", "ne", "sw", "se"]
               : []
           }
+          onClick={() => {
+            if (selected.kind === "text") setEditingId(selected.id);
+          }}
           onDragStart={() => {
             interactionStartRef.current = {
               anchor: selected.anchor,
@@ -249,8 +269,9 @@ export default function AnnotationOverlay({
             };
           }}
           onDrag={(e) => {
-            // DOM mutation only — React state commits on drag end.
-            e.target.style.transform = `rotate(${selected.rotation}deg) translate(${e.translate[0]}px, ${e.translate[1]}px)`;
+            // Use Moveable's computed transform so its outline/handles
+            // stay in sync with the moving target.
+            e.target.style.transform = e.transform;
           }}
           onDragEnd={(e) => {
             const start = interactionStartRef.current;
@@ -282,9 +303,7 @@ export default function AnnotationOverlay({
             const target = e.target as HTMLElement;
             target.style.width = `${e.width}px`;
             target.style.height = `${e.height}px`;
-            const tx = e.drag?.translate?.[0] ?? 0;
-            const ty = e.drag?.translate?.[1] ?? 0;
-            target.style.transform = `rotate(${selected.rotation}deg) translate(${tx}px, ${ty}px)`;
+            target.style.transform = e.drag.transform;
           }}
           onResizeEnd={(e) => {
             const start = interactionStartRef.current;
@@ -316,8 +335,7 @@ export default function AnnotationOverlay({
             target.style.transform = `rotate(${selected.rotation}deg)`;
           }}
           onRotate={(e) => {
-            // Rotation doesn't change position, so we can commit live
-            (e.target as HTMLElement).style.transform = `rotate(${e.rotate}deg)`;
+            (e.target as HTMLElement).style.transform = e.transform;
           }}
           onRotateEnd={(e) => {
             const lastEvent = e.lastEvent as { rotate?: number } | undefined;
@@ -336,9 +354,13 @@ export default function AnnotationOverlay({
 function TextAnnView({
   ann,
   onTextChange,
+  isEditing,
+  onEditEnd,
 }: {
   ann: TextAnnotation;
   onTextChange: (t: string) => void;
+  isEditing: boolean;
+  onEditEnd: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -349,13 +371,41 @@ function TextAnnView({
     }
   }, [ann.text]);
 
+  // Enter/leave focus in sync with edit mode; place caret at end on enter.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (isEditing) {
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      range.collapse(false);
+      const sel = window.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    } else {
+      el.blur();
+    }
+  }, [isEditing]);
+
   return (
     <div
       ref={ref}
-      contentEditable
+      contentEditable={isEditing}
       suppressContentEditableWarning
       onInput={(e) => onTextChange((e.target as HTMLDivElement).innerText)}
-      onPointerDown={(e) => e.stopPropagation()}
+      onBlur={() => {
+        if (isEditing) onEditEnd();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onEditEnd();
+        }
+      }}
+      onPointerDown={(e) => {
+        if (isEditing) e.stopPropagation();
+      }}
       style={{
         width: "100%",
         height: "100%",
@@ -364,8 +414,8 @@ function TextAnnView({
         outline: "none",
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
-        cursor: "text",
-        userSelect: "text",
+        cursor: isEditing ? "text" : "inherit",
+        userSelect: isEditing ? "text" : "none",
         boxSizing: "border-box",
       }}
     />
@@ -434,6 +484,9 @@ function ArrowSvg({
     };
 
   const dragBody = (e: React.PointerEvent<SVGLineElement>) => {
+    // The body's pointerdown stops propagation, so make sure the arrow
+    // gets selected here — otherwise clicking the line does nothing visible.
+    onSelect?.();
     if (!unproject || !onEndpointChange) return;
     e.stopPropagation();
     const startClientX = e.clientX;
