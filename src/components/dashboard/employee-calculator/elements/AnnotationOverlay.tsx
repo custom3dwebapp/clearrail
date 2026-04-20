@@ -33,17 +33,11 @@ export default function AnnotationOverlay({
   const overlayRef = useRef<HTMLDivElement>(null);
   const [, forceRender] = useState(0);
 
-  // Moveable target: the DOM node of the currently-selected text/image
+  // Moveable target: the DOM node of the currently-selected image.
+  // Text annotations use a custom drag (below) so that the contenteditable
+  // stays focusable — Moveable's pointerdown preventDefault otherwise blocks
+  // text editing.
   const [moveTarget, setMoveTarget] = useState<HTMLElement | null>(null);
-
-  // When a text annotation is "in edit mode" we hide Moveable for it so the
-  // contenteditable can receive focus and keystrokes without Moveable's drag
-  // layer swallowing them.
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (editingId && editingId !== selectedId) setEditingId(null);
-  }, [selectedId, editingId]);
 
   // Snapshot captured at the start of each Moveable interaction so we can
   // compute the new anchor from the TOTAL translate, independent of React's
@@ -95,7 +89,7 @@ export default function AnnotationOverlay({
       return;
     }
     const ann = annotations.find((a) => a.id === selectedId);
-    if (!ann || ann.kind === "arrow") {
+    if (!ann || ann.kind !== "image") {
       setMoveTarget(null);
       return;
     }
@@ -211,24 +205,60 @@ export default function AnnotationOverlay({
                 : null),
             }}
             onPointerDown={(e) => {
-              // While editing this text, let the contenteditable handle clicks.
-              if (editingId === a.id) return;
               e.stopPropagation();
               setSelectedId(a.id);
-            }}
-            onDoubleClick={(e) => {
-              if (a.kind === "text") {
-                e.stopPropagation();
-                setSelectedId(a.id);
-                setEditingId(a.id);
-              }
+
+              // Images defer drag/resize/rotate to Moveable — nothing else
+              // to do here.
+              if (a.kind !== "text") return;
+
+              // Text: custom drag. Click-no-move lets the contenteditable
+              // keep focus so the user can type. Only once the pointer moves
+              // past a small threshold do we blur the text and start moving
+              // the annotation.
+              const startClientX = e.clientX;
+              const startClientY = e.clientY;
+              const startScreen = project(a.anchor);
+              const threshold = 4;
+              let dragging = false;
+
+              const onMove = (ev: PointerEvent) => {
+                const dx = ev.clientX - startClientX;
+                const dy = ev.clientY - startClientY;
+                if (
+                  !dragging &&
+                  (Math.abs(dx) > threshold || Math.abs(dy) > threshold)
+                ) {
+                  dragging = true;
+                  if (document.activeElement instanceof HTMLElement) {
+                    document.activeElement.blur();
+                  }
+                  window.getSelection()?.removeAllRanges();
+                }
+                if (dragging) {
+                  ev.preventDefault();
+                  const newWorld = unprojectLocal(
+                    startScreen.x + dx,
+                    startScreen.y + dy
+                  );
+                  if (newWorld) {
+                    updateAnnotation(a.id, {
+                      anchor: newWorld,
+                    } as Partial<Annotation>);
+                  }
+                }
+              };
+              const onUp = () => {
+                window.removeEventListener("pointermove", onMove);
+                window.removeEventListener("pointerup", onUp);
+              };
+              window.addEventListener("pointermove", onMove);
+              window.addEventListener("pointerup", onUp);
             }}
           >
             {a.kind === "text" ? (
               <TextAnnView
                 ann={a}
-                isEditing={editingId === a.id}
-                onEditEnd={() => setEditingId(null)}
                 onTextChange={(text) => updateAnnotation(a.id, { text })}
               />
             ) : (
@@ -243,25 +273,24 @@ export default function AnnotationOverlay({
           no re-renders mid-drag), then commit the result to React state on
           end. This avoids the React-render-vs-Moveable-transform race that
           makes resize feel broken. */}
-      {moveTarget && selected && selected.kind !== "arrow" && editingId !== selected.id && (
+      {moveTarget && selected && selected.kind === "image" && (
         <Moveable
-          key={selected.id}
+          // The key includes the committed geometry so Moveable remounts
+          // after each drag/resize/rotate — this forces its outline/handles
+          // to re-read the target's new DOMRect. Without this the handles
+          // stay at the pre-drag position until the next interaction, which
+          // also makes corner handles unclickable (clicks hit the image
+          // body instead).
+          key={`${selected.id}-${selected.anchor.x.toFixed(3)}-${selected.anchor.y.toFixed(3)}-${selected.anchor.z.toFixed(3)}-${selected.width}-${selected.height}-${selected.rotation}`}
           target={moveTarget}
           draggable
-          resizable={selected.kind === "image"}
-          rotatable={selected.kind === "image"}
+          resizable
+          rotatable
           origin={false}
           throttleDrag={0}
           throttleResize={0}
           throttleRotate={0}
-          renderDirections={
-            selected.kind === "image"
-              ? ["nw", "ne", "sw", "se"]
-              : []
-          }
-          onClick={() => {
-            if (selected.kind === "text") setEditingId(selected.id);
-          }}
+          renderDirections={["nw", "ne", "sw", "se"]}
           onDragStart={() => {
             interactionStartRef.current = {
               anchor: selected.anchor,
@@ -354,13 +383,9 @@ export default function AnnotationOverlay({
 function TextAnnView({
   ann,
   onTextChange,
-  isEditing,
-  onEditEnd,
 }: {
   ann: TextAnnotation;
   onTextChange: (t: string) => void;
-  isEditing: boolean;
-  onEditEnd: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -371,41 +396,12 @@ function TextAnnView({
     }
   }, [ann.text]);
 
-  // Enter/leave focus in sync with edit mode; place caret at end on enter.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (isEditing) {
-      el.focus();
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      range.collapse(false);
-      const sel = window.getSelection();
-      sel?.removeAllRanges();
-      sel?.addRange(range);
-    } else {
-      el.blur();
-    }
-  }, [isEditing]);
-
   return (
     <div
       ref={ref}
-      contentEditable={isEditing}
+      contentEditable
       suppressContentEditableWarning
       onInput={(e) => onTextChange((e.target as HTMLDivElement).innerText)}
-      onBlur={() => {
-        if (isEditing) onEditEnd();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          onEditEnd();
-        }
-      }}
-      onPointerDown={(e) => {
-        if (isEditing) e.stopPropagation();
-      }}
       style={{
         width: "100%",
         height: "100%",
@@ -414,8 +410,8 @@ function TextAnnView({
         outline: "none",
         whiteSpace: "pre-wrap",
         wordBreak: "break-word",
-        cursor: isEditing ? "text" : "inherit",
-        userSelect: isEditing ? "text" : "none",
+        cursor: "text",
+        userSelect: "text",
         boxSizing: "border-box",
       }}
     />
