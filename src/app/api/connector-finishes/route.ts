@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// DELETE — remove finish and cascade prices. ?id=..
+// DELETE — remove finish and cascade prices. ?id=...
 export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   if (!id) {
