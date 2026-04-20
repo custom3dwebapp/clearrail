@@ -182,12 +182,20 @@ export default function Quote({
               {connectorFinishName}
             </p>
             {connectorItems.map((item) => (
-              <p
+              <div
                 key={item.optionId}
-                className="ml-16 text-sm italic text-blue-600"
+                className="ml-16 text-sm italic text-blue-600 flex flex-row justify-between pr-2"
               >
-                {item.optionName.toUpperCase()} x {item.quantity}
-              </p>
+                <span>
+                  {item.optionName.toUpperCase()} x {item.quantity}
+                  <span className="text-gray-400 not-italic ml-2">
+                    @ ${item.unitPrice.toFixed(2)}
+                  </span>
+                </span>
+                <span className="font-medium not-italic">
+                  ${(item.quantity * item.unitPrice).toFixed(2)}
+                </span>
+              </div>
             ))}
             <div className="mt-2 ml-16 flex flex-row whitespace-pre">
               Total:{" "}
