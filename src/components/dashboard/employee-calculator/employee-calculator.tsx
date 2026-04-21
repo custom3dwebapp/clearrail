@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSceneStore } from "./elements/SceneContext";
 import {
@@ -21,6 +21,9 @@ import {
   newId,
 } from "./elements/annotations";
 import type { Pricing } from "@/lib/pricing";
+import { pickPrices, GLASS_36_INCH_MULTIPLIER } from "@/lib/pricing";
+import { TAX_RATE } from "@/lib/constants";
+import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
 import {
   type ConnectorData,
   type ConnectorSelection,
@@ -72,6 +75,12 @@ export default function CanvasConfigurator({
   );
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+
+  // Wraps the three.js canvas + annotation overlay so html2canvas can
+  // snapshot both together (toolbars inside are marked with
+  // data-html2canvas-ignore).
+  const sceneContainerRef = useRef<HTMLDivElement>(null);
 
   const {
     numberOfSides,
@@ -237,6 +246,235 @@ export default function CanvasConfigurator({
     threeScene.downloadDrawing(distanceFromGP);
   };
 
+  const formatInches = (inches: number): string => {
+    const rounded = Math.round(inches * 8) / 8;
+    const whole = Math.floor(rounded);
+    const eighths = Math.round((rounded - whole) * 8);
+    if (eighths === 0) return `${whole}"`;
+    if (eighths === 8) return `${whole + 1}"`;
+    let num = eighths;
+    let den = 8;
+    while (num % 2 === 0 && den % 2 === 0) {
+      num /= 2;
+      den /= 2;
+    }
+    return `${whole}-${num}/${den}"`;
+  };
+
+  const formatDate = (d: Date) =>
+    d.toLocaleDateString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+
+  const onClickDownloadPdf = async () => {
+    if (!threeScene?.measure) return;
+    const lengthOfSidesArray = threeScene.measure.sidesLengthforQuote ?? [];
+    if (lengthOfSidesArray.length === 0) return;
+
+    setIsGeneratingPdf(true);
+    try {
+      const [
+        { default: html2canvas },
+        { pdf },
+        { QuotePdfDocument },
+      ] = await Promise.all([
+        import("html2canvas"),
+        import("@react-pdf/renderer"),
+        import("./elements/QuotePdfDocument"),
+      ]);
+
+      // Snapshot scene + annotations. Toolbars opt out via
+      // data-html2canvas-ignore.
+      let sceneImage: string | undefined;
+      if (sceneContainerRef.current) {
+        const canvas = await html2canvas(sceneContainerRef.current, {
+          backgroundColor: "#f1f5f9",
+          scale: 2,
+          useCORS: true,
+          logging: false,
+        });
+        sceneImage = canvas.toDataURL("image/png");
+      }
+
+      // Mirror the pricing math from <Quote>.
+      const isBlackMatt = blackMattOption;
+      const isConcrete = screwType;
+      const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
+        blackMatt: isBlackMatt,
+        concreteScrew: isConcrete,
+        heightFactor: isglassHeight42 ? 1 : GLASS_36_INCH_MULTIPLIER,
+      });
+      const {
+        totalCost: connectorCostTotal,
+        totalQuantity: connectorQuantityTotal,
+        items: connectorItems,
+        finishName: connectorFinishName,
+      } = connectorSelection;
+
+      let totalPanelCost = 0;
+      let totalSpigotCost = 0;
+      let totalFastnerCost = 0;
+      let totalPanelNumbers = 0;
+
+      type PdfSide = {
+        label: string;
+        total: number;
+        items: {
+          kind: "panels" | "spigots" | "fasteners";
+          name: string;
+          detail?: string;
+          quantity: number;
+          total: number;
+        }[];
+      };
+      const sides: PdfSide[] = lengthOfSidesArray.map((length: number[], i: number) => {
+        const sideLen = length[0];
+        const adjusted = length[length.length - 1];
+        const [panelLength, smallerPanels, largerPanels, numberOfPanels] =
+          glassCalculator(adjusted);
+        const numberOfSpigots = numberOfPanels * 2;
+        const numberOfFasteners = numberOfSpigots * 4;
+        const panelCost = sideLen * glassPanelCost;
+        const spigotCost = numberOfSpigots * spigotsCost;
+        const fastenerCost = numberOfFasteners * fastnerCost;
+        const sideTotal = panelCost + spigotCost + fastenerCost;
+
+        totalPanelCost += panelCost;
+        totalSpigotCost += spigotCost;
+        totalFastnerCost += fastenerCost;
+        totalPanelNumbers += numberOfPanels;
+
+        return {
+          label: `Side ${i + 1} · ${formatInches(sideLen)}`,
+          total: sideTotal,
+          items: [
+            {
+              kind: "panels" as const,
+              name: "Glass Panels",
+              detail: formatPanelSizes(panelLength, smallerPanels, largerPanels),
+              quantity: numberOfPanels,
+              total: panelCost,
+            },
+            {
+              kind: "spigots" as const,
+              name: "Spigots",
+              detail: isBlackMatt ? "Black matt finish" : "Satin finish",
+              quantity: numberOfSpigots,
+              total: spigotCost,
+            },
+            {
+              kind: "fasteners" as const,
+              name: "Fasteners",
+              detail: isConcrete
+                ? "Caliburn concrete screws"
+                : "GRK wood structural",
+              quantity: numberOfFasteners,
+              total: fastenerCost,
+            },
+          ],
+        };
+      });
+
+      const subtotal =
+        totalPanelCost +
+        totalSpigotCost +
+        totalFastnerCost +
+        connectorCostTotal;
+      const tax = subtotal * TAX_RATE;
+      const grandTotal = subtotal + tax;
+
+      type TotalsRow = {
+        kind: "panels" | "spigots" | "fasteners" | "connectors";
+        name: string;
+        detail?: string;
+        quantity: number;
+        total: number;
+        extraLines?: string[];
+      };
+      const totals: TotalsRow[] = [
+        {
+          kind: "panels",
+          name: "Glass Panels",
+          quantity: totalPanelNumbers,
+          total: totalPanelCost,
+        },
+        {
+          kind: "spigots",
+          name: "Spigots",
+          detail: isBlackMatt ? "Black matt finish" : "Satin finish",
+          quantity: totalPanelNumbers * 2,
+          total: totalSpigotCost,
+        },
+        {
+          kind: "fasteners",
+          name: "Fasteners",
+          detail: isConcrete
+            ? "Caliburn concrete screws"
+            : "GRK Wood structural screws",
+          quantity: totalPanelNumbers * 8,
+          total: totalFastnerCost,
+        },
+      ];
+      if (connectorItems.length > 0) {
+        totals.push({
+          kind: "connectors",
+          name: "Connectors",
+          detail: connectorFinishName,
+          quantity: connectorQuantityTotal,
+          total: connectorCostTotal,
+          extraLines: connectorItems.map(
+            (it) =>
+              `${it.optionName} × ${it.quantity} ($${(
+                it.quantity * it.unitPrice
+              ).toFixed(2)})`
+          ),
+        });
+      }
+
+      const today = new Date();
+      const validUntil = new Date(today);
+      validUntil.setDate(validUntil.getDate() + 30);
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+
+      const data = {
+        quoteNumber: `CR-${today.getFullYear()}-${mm}${dd}`,
+        date: formatDate(today),
+        validUntil: formatDate(validUntil),
+        projectTitle: `Glass Railing – ${sides.length} ${
+          sides.length === 1 ? "Side" : "Sides"
+        }`,
+        projectDetail: `${isBlackMatt ? "Black matt" : "Satin"} finish hardware · ${totalPanelNumbers} panels`,
+        sideSummary: sides.map((_s, i) => ({
+          label: `Side ${i + 1}`,
+          length: formatInches(lengthOfSidesArray[i][0]),
+        })),
+        sides,
+        totals,
+        subtotal,
+        tax,
+        grandTotal,
+        sceneImage,
+      };
+
+      const blob = await pdf(<QuotePdfDocument data={data} />).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${data.quoteNumber}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("[pdf] generation failed", err);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
+
   const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!threeScene?.shouldDraw) return;
     const file = event.target.files?.[0];
@@ -300,7 +538,10 @@ export default function CanvasConfigurator({
     <div className="flex flex-col h-screen">
       <DashboardHeader />
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        <div className="relative flex-1 bg-slate-200 border-2 overflow-hidden">
+        <div
+          ref={sceneContainerRef}
+          className="relative flex-1 bg-slate-200 border-2 overflow-hidden"
+        >
           <ThreeScene />
 
           {threeScene && (
@@ -314,7 +555,10 @@ export default function CanvasConfigurator({
           )}
 
           {/* Left cluster — toolbar (context-sensitive) */}
-          <div className="absolute top-0 left-0 flex flex-col gap-2 m-4 z-10">
+          <div
+            data-html2canvas-ignore="true"
+            className="absolute top-0 left-0 flex flex-col gap-2 m-4 z-10"
+          >
             {isFormEnabled ? (
               <div className="bg-white rounded-md shadow-md">
                 <input
@@ -380,7 +624,10 @@ export default function CanvasConfigurator({
           </div>
 
           {/* Right cluster — units + primary action */}
-          <div className="absolute top-0 right-0 flex gap-3 m-4 z-10 items-start">
+          <div
+            data-html2canvas-ignore="true"
+            className="absolute top-0 right-0 flex gap-3 m-4 z-10 items-start"
+          >
             <div
               className={`flex rounded-md shadow-md overflow-hidden text-sm font-medium ${
                 unitDisabled ? "opacity-50" : ""
@@ -431,6 +678,7 @@ export default function CanvasConfigurator({
           {/* Bottom-right — Reset (only after drawing is created) */}
           {!isFormEnabled && (
             <button
+              data-html2canvas-ignore="true"
               onClick={onClickRestart}
               className="absolute bottom-0 right-0 m-4 z-10 bg-white hover:bg-gray-50 text-gray-700 text-sm font-medium px-4 py-2 rounded-md shadow-md border border-gray-200"
               title="Clear the drawing and start over"
@@ -544,6 +792,15 @@ export default function CanvasConfigurator({
                       className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2"
                     >
                       Submit
+                    </button>
+                    <button
+                      onClick={onClickDownloadPdf}
+                      disabled={isGeneratingPdf}
+                      className={`bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded-xl my-1 ${
+                        isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
+                      }`}
+                    >
+                      {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
                     </button>
                   </div>
                 </div>
