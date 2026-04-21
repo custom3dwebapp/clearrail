@@ -1,7 +1,9 @@
-import DashboardClient from "@/components/DashboardClient";
+import DashboardClient from "@/components/dashboard/dashboard";
+import { fetchPricing } from "@/lib/pricing-server";
 
 export const dynamic = "force-dynamic";
 
-export default function DashboardPage() {
-  return <DashboardClient />;
+export default async function DashboardPage() {
+  const pricing = await fetchPricing();
+  return <DashboardClient pricing={pricing} />;
 }

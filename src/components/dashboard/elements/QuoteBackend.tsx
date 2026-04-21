@@ -1,70 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import glassCalculator, { spigotCalculator } from "@/utils/glassCalculator";
+import glassCalculator, {
+  spigotCalculator,
+  formatPanelSummary,
+} from "@/utils/glassCalculator";
+import { TAX_RATE } from "@/lib/constants";
+import { pickPrices, type Pricing } from "@/lib/pricing";
 
 interface QuoteBackendProps {
+  pricing: Pricing;
   lengthOfSidesArray: number[];
   blackMattOption: boolean;
   screwType: boolean;
   email: string;
 }
 
-interface PricingItem {
-  id: number;
-  itemName: string;
-  cost: number;
-  perGlassPanel: number;
-}
-
 export default function QuoteBackend({
+  pricing,
   lengthOfSidesArray,
   blackMattOption,
   screwType,
 }: QuoteBackendProps) {
-  const [glassPanelCost, setGlassPanelCost] = useState(18.5);
-  const [spigotsCost, setSpigotsCost] = useState(
-    blackMattOption ? 178.25 : 158.25
-  );
-  const [fastnerCost, setFastnerCost] = useState(screwType ? 1.95 : 3.95);
-
-  useEffect(() => {
-    async function fetchData() {
-      const { data: clearrailpricing } = await supabase
-        .from("clearrailpricing")
-        .select("*");
-      if (clearrailpricing) {
-        const pricing = clearrailpricing as PricingItem[];
-        setGlassPanelCost(pricing.filter((item) => item.id === 2)[0].cost);
-
-        if (blackMattOption) {
-          setSpigotsCost(pricing.filter((item) => item.id === 4)[0].cost);
-        } else {
-          setSpigotsCost(pricing.filter((item) => item.id === 1)[0].cost);
-        }
-
-        if (screwType) {
-          setFastnerCost(pricing.filter((item) => item.id === 5)[0].cost);
-        } else {
-          setFastnerCost(pricing.filter((item) => item.id === 3)[0].cost);
-        }
-      }
-    }
-
-    fetchData();
-  }, [blackMattOption, screwType]);
-
-  function glassPanelsStringFormatter(
-    panelLength: number,
-    smallerPanels: number,
-    largerPanels: number,
-    noOfPanels: number
-  ): string {
-    return `${panelLength}" x ${smallerPanels}${
-      largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
-    } = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}`;
-  }
+  const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
+    blackMatt: blackMattOption,
+    concreteScrew: screwType,
+  });
 
   let totalPanelCost = 0;
   let totalSpigotCost = 0;
@@ -98,7 +58,7 @@ export default function QuoteBackend({
                   Panel sizes
                 </div>
                 <div className="text-sm text-gray-800">
-                  {glassPanelsStringFormatter(...glassCalculator(length))}
+                  {formatPanelSummary(...glassCalculator(length))}
                 </div>
               </div>
 
@@ -208,7 +168,7 @@ export default function QuoteBackend({
                     ${" "}
                     {(
                       (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-                      0.13
+                      TAX_RATE
                     ).toFixed(2)}
                   </td>
                 </tr>
@@ -223,7 +183,7 @@ export default function QuoteBackend({
                       totalSpigotCost +
                       totalFastnerCost +
                       (totalPanelCost + totalSpigotCost + totalFastnerCost) *
-                        0.13
+                        TAX_RATE
                     ).toFixed(2)}
                   </td>
                 </tr>

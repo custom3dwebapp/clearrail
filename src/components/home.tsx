@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import QuoteBackend from "./QuoteBackend";
-import SideDescription from "./SideDescription";
-import FinishOptions from "./FinishOptions";
+import Quote from "./elements/Quote";
+import SideDescription from "./elements/SideDescription";
+import FinishOptions from "./elements/FinishOptions";
+import type { Pricing } from "@/lib/pricing";
 
 const noOfSides = [
   { label: "One Side", value: 1 },
@@ -27,9 +28,18 @@ const noOfSides = [
 interface SelectSidesProps {
   setNoOfSidesCheck: (value: number) => void;
   noOfSideCheck: number;
+  email: string;
+  setEmail: (value: string) => void;
+  emailValidMessage: string;
 }
 
-function SelectSides({ setNoOfSidesCheck, noOfSideCheck }: SelectSidesProps) {
+function SelectSides({
+  setNoOfSidesCheck,
+  noOfSideCheck,
+  email,
+  setEmail,
+  emailValidMessage,
+}: SelectSidesProps) {
   return (
     <div>
       <div className="justify-between">
@@ -57,6 +67,18 @@ function SelectSides({ setNoOfSidesCheck, noOfSideCheck }: SelectSidesProps) {
               </label>
             </div>
           ))}
+        </div>
+      </div>
+      <div className=" py-2 px-2 justify-center rounded-none p-2 mt-8">
+        <input
+          className="w-full text-xl py-2 px-2 rounded-none p-2 hover:outline-cyan-500"
+          type="email"
+          placeholder="Please enter your email address"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <div className="tex-xs text-red-500 px-2 italic">
+          {emailValidMessage}
         </div>
       </div>
     </div>
@@ -110,13 +132,14 @@ function SidesForm({
   );
 }
 
-export default function CustomQuote() {
+export default function Home({ pricing }: { pricing: Pricing }) {
   const [noOfSideCheck, setNoOfSidesCheck] = useState(1);
   const [formState, setformState] = useState(1);
   const [lengthOfSidesArray, setlengthOfSidesArray] = useState<
     (number | undefined)[]
   >([]);
-  const [email] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailValidMessage, setEmailValidMessage] = useState("");
   const [blackMattOption, setBlackMattOption] = useState(false);
   const [screwType, setScrewType] = useState(false);
   const [incompleFormPrompt, setIncompleteFormPromt] = useState("");
@@ -130,6 +153,20 @@ export default function CustomQuote() {
   }, [noOfSideCheck]);
 
   async function nextButton() {
+    if (formState === 1) {
+      const emailValidation = String(email)
+        .toLowerCase()
+        .match(
+          /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/
+        );
+
+      if (emailValidation === null) {
+        setEmailValidMessage("Please enter a correct email address");
+        return;
+      } else {
+        setEmailValidMessage("");
+      }
+    }
     if (formState === 2) {
       if (lengthOfSidesArray.includes(undefined)) {
         setIncompleteFormPromt(
@@ -164,6 +201,9 @@ export default function CustomQuote() {
           <SelectSides
             setNoOfSidesCheck={setNoOfSidesCheck}
             noOfSideCheck={noOfSideCheck}
+            email={email}
+            setEmail={setEmail}
+            emailValidMessage={emailValidMessage}
           />
         )}
         {formState === 2 && (
@@ -182,23 +222,15 @@ export default function CustomQuote() {
           />
         )}
         {formState === 4 && (
-          <div>
-            <div className="bg-cyan-100 hover:bg-cyan-200 pointer-cursor py-2 px-4 flex rounded m-2 w-32 font-bold">
-              <a
-                href={`mailto:${email}?cc=mdlaurin@rogers.com&subject=Prices Quote from Clearrail team`}
-              >
-                Send Email
-              </a>
-            </div>
-            <QuoteBackend
-              lengthOfSidesArray={lengthOfSidesArray.filter(
-                (v): v is number => v !== undefined
-              )}
-              blackMattOption={blackMattOption}
-              screwType={screwType}
-              email={email}
-            />
-          </div>
+          <Quote
+            pricing={pricing}
+            lengthOfSidesArray={lengthOfSidesArray.filter(
+              (v): v is number => v !== undefined
+            )}
+            blackMattOption={blackMattOption}
+            screwType={screwType}
+            email={email}
+          />
         )}
         {formState === 2 && (
           <div className="text-red-500 text-sm italic">

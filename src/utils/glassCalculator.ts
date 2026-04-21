@@ -69,6 +69,26 @@ export default function glassCalculator(
   return [panelLength, smallerPanels, largerPanels, noOfPanels];
 }
 
+export function formatPanelSizes(
+  panelLength: number,
+  smallerPanels: number,
+  largerPanels: number
+): string {
+  return `${panelLength}" x ${smallerPanels}${
+    largerPanels ? `, ${panelLength + 2}" x ${largerPanels}` : ""
+  }`;
+}
+
+export function formatPanelSummary(
+  panelLength: number,
+  smallerPanels: number,
+  largerPanels: number,
+  noOfPanels: number
+): string {
+  const sizes = formatPanelSizes(panelLength, smallerPanels, largerPanels);
+  return `${sizes} = Total ${noOfPanels} ${noOfPanels === 1 ? "Panel" : "Panels"}`;
+}
+
 export function spigotCalculator(sideLength: number): number {
   const gapLength =
     Math.floor(sideLength) % 2 === 0
