@@ -9,6 +9,7 @@ import {
   type ImageAnnotation,
   type TextAnnotation,
   type Vec3,
+  pixelsPerWorldUnit,
   screenToWorld,
   worldToScreen,
 } from "./annotations";
@@ -84,6 +85,30 @@ export default function AnnotationOverlay({
     return () => window.removeEventListener("keydown", onKey);
   }, [selectedId, setAnnotations, setSelectedId]);
 
+  // Lazy-init `createdScale` on any annotation that doesn't have one yet.
+  // We do this here (rather than at creation in the parent) so we have access
+  // to the overlay rect + camera. Runs synchronously before paint to avoid a
+  // one-frame "wrong size" flash when adding an annotation after zooming.
+  useLayoutEffect(() => {
+    const rect = overlayRect();
+    if (!rect || rect.width === 0) return;
+    const needsInit = annotations.some((a) => a.createdScale == null);
+    if (!needsInit) return;
+    setAnnotations((prev) =>
+      prev.map((a) => {
+        if (a.createdScale != null) return a;
+        const anchor = a.kind === "arrow" ? a.from : a.anchor;
+        const s = pixelsPerWorldUnit(
+          anchor,
+          threeScene.camera,
+          rect.width,
+          rect.height
+        );
+        return { ...a, createdScale: s } as Annotation;
+      })
+    );
+  }, [annotations, threeScene, setAnnotations]);
+
   // Bind Moveable to the DOM node of the selected annotation.
   // Runs after each render so when annotations are added, the new DOM node
   // is available before paint.
@@ -109,6 +134,24 @@ export default function AnnotationOverlay({
     const rect = overlayRect();
     if (!rect) return { x: 0, y: 0 };
     return worldToScreen(world, threeScene.camera, rect.width, rect.height);
+  };
+
+  // Current px-per-world at a given anchor — used to co-scale annotations
+  // with the 3D drawing.
+  const pxPerWorld = (anchor: Vec3) => {
+    const rect = overlayRect();
+    if (!rect) return 1;
+    return pixelsPerWorldUnit(anchor, threeScene.camera, rect.width, rect.height);
+  };
+
+  // Ratio between current camera scale and the scale when the annotation
+  // was created. 1 means "display at stored pixel size"; >1 means zoomed in.
+  const scaleFor = (a: Annotation): number => {
+    const created = a.createdScale;
+    if (!created) return 1;
+    const anchor = a.kind === "arrow" ? a.from : a.anchor;
+    const now = pxPerWorld(anchor);
+    return now / created;
   };
 
   const unproject = (clientX: number, clientY: number): Vec3 | null => {
@@ -161,6 +204,7 @@ export default function AnnotationOverlay({
             <ArrowSvg
               key={a.id}
               arrow={a}
+              scale={scaleFor(a)}
               project={project}
               selected={a.id === selectedId}
               onSelect={() => setSelectedId(a.id)}
@@ -177,6 +221,9 @@ export default function AnnotationOverlay({
         if (a.kind === "arrow") return null;
         const p = project(a.anchor);
         const isSelected = selectedId === a.id;
+        const s = scaleFor(a);
+        const w = a.width * s;
+        const h = a.height * s;
         return (
           <div
             key={a.id}
@@ -191,15 +238,15 @@ export default function AnnotationOverlay({
                 ? {
                     left: p.x,
                     top: p.y,
-                    width: a.width,
-                    minHeight: a.height,
+                    width: w,
+                    minHeight: h,
                     transform: `translate(-50%, -50%) rotate(${a.rotation}deg)`,
                   }
                 : {
-                    left: p.x - a.width / 2,
-                    top: p.y - a.height / 2,
-                    width: a.width,
-                    height: a.height,
+                    left: p.x - w / 2,
+                    top: p.y - h / 2,
+                    width: w,
+                    height: h,
                     transform: `rotate(${a.rotation}deg)`,
                   }),
               transformOrigin: "center center",
@@ -280,6 +327,7 @@ export default function AnnotationOverlay({
             {a.kind === "text" ? (
               <TextAnnView
                 ann={a}
+                scale={s}
                 onTextChange={(text) => updateAnnotation(a.id, { text })}
                 onFocus={() => setFocusedId(a.id)}
                 onBlur={() =>
@@ -374,9 +422,15 @@ export default function AnnotationOverlay({
               target.style.transform = `rotate(${selected.rotation}deg)`;
               return;
             }
+            // e.width / e.height are the resized pixel dimensions as
+            // displayed (i.e. already scaled by scaleFor). Divide back out
+            // so we store the logical, createdScale-relative size.
+            const s = scaleFor(selected) || 1;
+            const displayedW = lastEvent.width ?? selected.width * s;
+            const displayedH = lastEvent.height ?? selected.height * s;
             const patch: Partial<Annotation> = {
-              width: Math.max(12, lastEvent.width ?? selected.width),
-              height: Math.max(12, lastEvent.height ?? selected.height),
+              width: Math.max(12, displayedW / s),
+              height: Math.max(12, displayedH / s),
             } as Partial<Annotation>;
             if (start && lastEvent.drag?.translate) {
               const newWorld = unprojectLocal(
@@ -407,11 +461,13 @@ export default function AnnotationOverlay({
 
 function TextAnnView({
   ann,
+  scale,
   onTextChange,
   onFocus,
   onBlur,
 }: {
   ann: TextAnnotation;
+  scale: number;
   onTextChange: (t: string) => void;
   onFocus?: () => void;
   onBlur?: () => void;
@@ -436,7 +492,7 @@ function TextAnnView({
       style={{
         width: "100%",
         minHeight: "100%",
-        fontSize: ann.fontSize,
+        fontSize: ann.fontSize * scale,
         lineHeight: 1.2,
         outline: "none",
         whiteSpace: "pre-wrap",
@@ -469,6 +525,7 @@ function ImageAnnView({ ann }: { ann: ImageAnnotation }) {
 
 function ArrowSvg({
   arrow,
+  scale,
   project,
   selected = false,
   onSelect,
@@ -476,6 +533,7 @@ function ArrowSvg({
   unproject,
 }: {
   arrow: ArrowAnnotation;
+  scale: number;
   project: (w: Vec3) => { x: number; y: number };
   selected?: boolean;
   onSelect?: () => void;
@@ -486,7 +544,8 @@ function ArrowSvg({
   const to = project(arrow.to);
   const endAngleDeg = Math.atan2(to.y - from.y, to.x - from.x) * (180 / Math.PI);
   const color = selected ? "#2563eb" : "#111827";
-  const strokeWidth = selected ? 3 : 2;
+  const strokeWidth = (selected ? 3 : 2) * scale;
+  const head = ARROW_HEAD * scale;
 
   const dragEndpoint =
     (which: "from" | "to") => (e: React.PointerEvent<SVGCircleElement>) => {
@@ -574,7 +633,7 @@ function ArrowSvg({
         pointerEvents="none"
       />
       <polygon
-        points={`0,${-ARROW_HEAD / 2} ${ARROW_HEAD},0 0,${ARROW_HEAD / 2}`}
+        points={`0,${-head / 2} ${head},0 0,${head / 2}`}
         fill={color}
         transform={`translate(${to.x} ${to.y}) rotate(${endAngleDeg})`}
         pointerEvents="none"
