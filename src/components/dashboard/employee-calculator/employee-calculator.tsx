@@ -246,6 +246,87 @@ export default function CanvasConfigurator({
     threeScene.downloadDrawing(distanceFromGP);
   };
 
+  // Trim uniform-color borders around the captured scene so the PDF shows
+  // the drawing filling the frame. Samples the four corners to identify the
+  // background color, then shrinks the bbox to the first row/col on each
+  // side that differs from it.
+  const cropToContent = (source: HTMLCanvasElement): string => {
+    const ctx = source.getContext("2d");
+    if (!ctx) return source.toDataURL("image/png");
+    const { width: w, height: h } = source;
+    if (w === 0 || h === 0) return source.toDataURL("image/png");
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+
+    const sample = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      return [data[i], data[i + 1], data[i + 2]] as const;
+    };
+    const avg = (pts: (readonly [number, number, number])[]) => {
+      const s = pts.reduce(
+        (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]] as const,
+        [0, 0, 0] as const
+      );
+      return [s[0] / pts.length, s[1] / pts.length, s[2] / pts.length] as const;
+    };
+    const [bgR, bgG, bgB] = avg([
+      sample(0, 0),
+      sample(w - 1, 0),
+      sample(0, h - 1),
+      sample(w - 1, h - 1),
+    ]);
+    const tol = 14;
+    const isBg = (r: number, g: number, b: number) =>
+      Math.abs(r - bgR) <= tol &&
+      Math.abs(g - bgG) <= tol &&
+      Math.abs(b - bgB) <= tol;
+
+    let top = 0;
+    let bottom = h - 1;
+    let left = 0;
+    let right = w - 1;
+
+    const rowHasContent = (y: number) => {
+      const base = y * w * 4;
+      for (let x = 0; x < w; x++) {
+        const i = base + x * 4;
+        if (!isBg(data[i], data[i + 1], data[i + 2])) return true;
+      }
+      return false;
+    };
+    const colHasContent = (x: number) => {
+      for (let y = 0; y < h; y++) {
+        const i = (y * w + x) * 4;
+        if (!isBg(data[i], data[i + 1], data[i + 2])) return true;
+      }
+      return false;
+    };
+
+    while (top < bottom && !rowHasContent(top)) top++;
+    while (bottom > top && !rowHasContent(bottom)) bottom--;
+    while (left < right && !colHasContent(left)) left++;
+    while (right > left && !colHasContent(right)) right--;
+
+    // Fallback: content not found — return the full image.
+    if (top >= bottom || left >= right) return source.toDataURL("image/png");
+
+    const pad = 24;
+    top = Math.max(0, top - pad);
+    bottom = Math.min(h - 1, bottom + pad);
+    left = Math.max(0, left - pad);
+    right = Math.min(w - 1, right + pad);
+
+    const cw = right - left + 1;
+    const ch = bottom - top + 1;
+    const out = document.createElement("canvas");
+    out.width = cw;
+    out.height = ch;
+    const octx = out.getContext("2d");
+    if (!octx) return source.toDataURL("image/png");
+    octx.drawImage(source, -left, -top);
+    return out.toDataURL("image/png");
+  };
+
   const formatInches = (inches: number): string => {
     const rounded = Math.round(inches * 8) / 8;
     const whole = Math.floor(rounded);
@@ -290,12 +371,18 @@ export default function CanvasConfigurator({
       let sceneImage: string | undefined;
       if (sceneContainerRef.current) {
         const canvas = await html2canvas(sceneContainerRef.current, {
-          backgroundColor: "#f1f5f9",
+          backgroundColor: "#ffffff",
           scale: 2,
           useCORS: true,
           logging: false,
+          // Force the container's slate tint to white in the cloned DOM so
+          // the crop trims to a seamlessly-white backdrop that blends with
+          // the PDF page.
+          onclone: (_doc, element) => {
+            (element as HTMLElement).style.background = "#ffffff";
+          },
         });
-        sceneImage = canvas.toDataURL("image/png");
+        sceneImage = cropToContent(canvas);
       }
 
       // Mirror the pricing math from <Quote>.

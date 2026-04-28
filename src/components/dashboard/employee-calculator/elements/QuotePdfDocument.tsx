@@ -196,46 +196,16 @@ const styles = StyleSheet.create({
   },
 
   // Drawing card
-  drawingCard: {
-    borderWidth: 1,
-    borderColor: COLOR.border,
-    borderRadius: 8,
-    padding: 10,
-    backgroundColor: COLOR.softBg,
-  },
   drawingImage: {
     width: "100%",
-    height: 260,
+    height: 460,
     objectFit: "contain",
-    marginBottom: 8,
   },
   drawingImagePlaceholder: {
-    height: 260,
+    height: 460,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
   },
-  sideSummaryRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    justifyContent: "center",
-  },
-  sideTag: { flexDirection: "row", alignItems: "center" },
-  sideTagNumber: {
-    width: 16,
-    height: 16,
-    borderRadius: 3,
-    backgroundColor: COLOR.blueBg,
-    color: COLOR.blue,
-    fontSize: 9,
-    fontFamily: "Helvetica-Bold",
-    textAlign: "center",
-    marginRight: 4,
-    paddingTop: 2,
-  },
-  sideTagText: { color: COLOR.text, fontSize: 9 },
-
   // Breakdown grid
   sideGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   sideCard: {
@@ -485,29 +455,14 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
           <Text style={styles.pill}>LAYOUT</Text>
         </View>
         <View style={styles.sectionRule} />
-        <View style={styles.drawingCard}>
-          {data.sceneImage ? (
-            // eslint-disable-next-line jsx-a11y/alt-text
-            <Image src={data.sceneImage} style={styles.drawingImage} />
-          ) : (
-            <View style={styles.drawingImagePlaceholder}>
-              <Text style={{ color: COLOR.muted }}>
-                Project layout drawing
-              </Text>
-            </View>
-          )}
-          <View style={styles.sideSummaryRow}>
-            {data.sideSummary.map((s, i) => (
-              <View key={i} style={styles.sideTag}>
-                <Text style={styles.sideTagNumber}>{i + 1}</Text>
-                <Text style={styles.sideTagText}>
-                  {s.label} — {s.length}
-                </Text>
-              </View>
-            ))}
+        {data.sceneImage ? (
+          // eslint-disable-next-line jsx-a11y/alt-text
+          <Image src={data.sceneImage} style={styles.drawingImage} />
+        ) : (
+          <View style={styles.drawingImagePlaceholder}>
+            <Text style={{ color: COLOR.muted }}>Project layout drawing</Text>
           </View>
-        </View>
-
+        )}
       </Page>
 
       {/* Page 2 — Breakdown by side */}
