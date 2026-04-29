@@ -1,15 +1,19 @@
+import type { Id } from "../../../../../convex/_generated/dataModel";
+
 export type PricingTag = "spigot" | "screw" | "panel";
 
 export interface PricingItem {
-  id: number;
+  _id: Id<"clearrailpricing">;
+  legacyId: number;
   itemName: string;
   cost: number;
   perGlassPanel: number;
-  tag: string | null;
+  tag: string;
 }
 
 export interface PricingFormData {
-  id: string | number;
+  _id?: Id<"clearrailpricing">;
+  legacyId?: number;
   itemName: string;
   perGlassPanel: number;
   cost: number;
@@ -25,19 +29,19 @@ export const TAG_LABELS: Record<string, string> = {
 export const TAG_ORDER: PricingTag[] = ["spigot", "screw", "panel"];
 
 export interface ConnectorFinish {
-  id: string;
-  display_name: string;
+  id: Id<"connectorTypeFinish">;
+  displayName: string;
 }
 
 export interface ConnectorOption {
-  id: string;
-  display_name: string;
+  id: Id<"connectorTypeOption">;
+  displayName: string;
 }
 
 export interface ConnectorPrice {
-  id: string;
-  finishId: string;
-  optionId: string;
+  id: Id<"connectorTypePricing">;
+  finishId: Id<"connectorTypeFinish">;
+  optionId: Id<"connectorTypeOption">;
   price: number;
 }
 

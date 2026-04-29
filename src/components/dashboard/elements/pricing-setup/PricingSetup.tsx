@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { Calculator } from "lucide-react";
 import PricingTable from "./PricingTable";
@@ -8,37 +8,20 @@ import PricingEditModal from "./PricingEditModal";
 import ConnectorPricing from "./ConnectorPricing";
 import { TAG_ORDER } from "./types";
 import type { PricingItem, PricingFormData } from "./types";
+import { usePricingList } from "@/lib/convexUtil";
 
 export default function PricingSetup() {
-  const [pricing, setPricing] = useState<PricingItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const pricing = usePricingList();
   const [modalOpen, setModalOpen] = useState(false);
   const [editForm, setEditForm] = useState<PricingFormData | null>(null);
 
-  const fetchPricing = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await fetch("/api/pricing", { cache: "no-store" });
-      const payload = await res.json();
-      if (res.ok) {
-        setPricing((payload.data as PricingItem[]) ?? []);
-      } else {
-        console.error("Failed to load pricing:", payload.error);
-      }
-    } catch (err) {
-      console.error("Failed to load pricing:", err);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchPricing();
-  }, [fetchPricing]);
+  const loading = pricing === undefined;
+  const items: PricingItem[] = pricing ?? [];
 
   const openEdit = (item: PricingItem) => {
     setEditForm({
-      id: item.id,
+      _id: item._id,
+      legacyId: item.legacyId,
       itemName: item.itemName,
       perGlassPanel: item.perGlassPanel,
       cost: item.cost,
@@ -47,8 +30,7 @@ export default function PricingSetup() {
     setModalOpen(true);
   };
 
-  // Sort items by tag order (spigot → screw → panel), then by name
-  const sortedItems = [...pricing].sort((a, b) => {
+  const sortedItems = [...items].sort((a, b) => {
     const aIdx = TAG_ORDER.indexOf(a.tag as (typeof TAG_ORDER)[number]);
     const bIdx = TAG_ORDER.indexOf(b.tag as (typeof TAG_ORDER)[number]);
     const aRank = aIdx === -1 ? TAG_ORDER.length : aIdx;
@@ -84,7 +66,6 @@ export default function PricingSetup() {
         <PricingEditModal
           initialData={editForm}
           onClose={() => setModalOpen(false)}
-          onSaved={fetchPricing}
         />
       )}
     </div>

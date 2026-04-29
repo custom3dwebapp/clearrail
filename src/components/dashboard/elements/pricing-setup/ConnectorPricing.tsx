@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import {
+  useConnectorsAll,
+  useCreateFinish,
+  useDeleteFinish,
+  useCreateOption,
+  useDeleteOption,
+  useUpsertConnectorPrice,
+} from "@/lib/convexUtil";
 import type {
   ConnectorFinish,
   ConnectorOption,
   ConnectorPrice,
-  ConnectorPricingData,
 } from "./types";
 
 function priceKey(optionId: string, finishId: string) {
@@ -14,117 +21,82 @@ function priceKey(optionId: string, finishId: string) {
 }
 
 export default function ConnectorPricing() {
-  const [finishes, setFinishes] = useState<ConnectorFinish[]>([]);
-  const [options, setOptions] = useState<ConnectorOption[]>([]);
-  const [priceMap, setPriceMap] = useState<Map<string, ConnectorPrice>>(new Map());
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const data = useConnectorsAll();
+  const createFinish = useCreateFinish();
+  const deleteFinish = useDeleteFinish();
+  const createOption = useCreateOption();
+  const deleteOption = useDeleteOption();
+  const upsertPrice = useUpsertConnectorPrice();
 
-  const fetchAll = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/connector-pricing", { cache: "no-store" });
-      const payload: ConnectorPricingData | { error: string } = await res.json();
-      if (!res.ok || "error" in payload) {
-        throw new Error("error" in payload ? payload.error : "Failed to load");
-      }
-      setFinishes(payload.finishes);
-      setOptions(payload.options);
-      const map = new Map<string, ConnectorPrice>();
-      for (const p of payload.prices) {
-        map.set(priceKey(p.optionId, p.finishId), p);
-      }
-      setPriceMap(map);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load");
-    } finally {
-      setLoading(false);
+  const loading = data === undefined;
+  const finishes: ConnectorFinish[] = data?.finishes ?? [];
+  const options: ConnectorOption[] = data?.options ?? [];
+  const priceMap = useMemo(() => {
+    const map = new Map<string, ConnectorPrice>();
+    for (const p of data?.prices ?? []) {
+      map.set(priceKey(p.optionId, p.finishId), p);
     }
-  }, []);
-
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+    return map;
+  }, [data]);
 
   async function addFinish() {
     const name = window.prompt("New finish name (e.g. Satin Finish):");
     if (!name) return;
-    const res = await fetch("/api/connector-finishes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ display_name: name }),
-    });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      alert(payload.error || "Failed to add finish");
-      return;
+    try {
+      await createFinish({ displayName: name });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to add finish");
     }
-    fetchAll();
   }
 
   async function addOption() {
     const name = window.prompt("New connector type (e.g. 180°):");
     if (!name) return;
-    const res = await fetch("/api/connector-options", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ display_name: name }),
-    });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      alert(payload.error || "Failed to add option");
-      return;
+    try {
+      await createOption({ displayName: name });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to add option");
     }
-    fetchAll();
   }
 
-  async function deleteFinish(finish: ConnectorFinish) {
-    if (!window.confirm(`Delete "${finish.display_name}" and all its prices?`)) return;
-    const res = await fetch(`/api/connector-finishes?id=${finish.id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      alert(payload.error || "Failed to delete");
+  async function handleDeleteFinish(finish: ConnectorFinish) {
+    if (!window.confirm(`Delete "${finish.displayName}" and all its prices?`))
       return;
+    try {
+      await deleteFinish({ id: finish.id });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to delete");
     }
-    fetchAll();
   }
 
-  async function deleteOption(option: ConnectorOption) {
-    if (!window.confirm(`Delete "${option.display_name}" and all its prices?`)) return;
-    const res = await fetch(`/api/connector-options?id=${option.id}`, {
-      method: "DELETE",
-    });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      alert(payload.error || "Failed to delete");
+  async function handleDeleteOption(option: ConnectorOption) {
+    if (!window.confirm(`Delete "${option.displayName}" and all its prices?`))
       return;
+    try {
+      await deleteOption({ id: option.id });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to delete");
     }
-    fetchAll();
   }
 
-  async function savePrice(optionId: string, finishId: string, rawValue: string) {
+  async function savePrice(
+    optionId: ConnectorOption["id"],
+    finishId: ConnectorFinish["id"],
+    rawValue: string,
+  ) {
     const price = Number(rawValue);
     if (Number.isNaN(price)) return;
-
     const existing = priceMap.get(priceKey(optionId, finishId));
-    const body = existing
-      ? { id: existing.id, optionId, finishId, price }
-      : { optionId, finishId, price };
-
-    const res = await fetch("/api/connector-pricing", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const payload = await res.json().catch(() => ({}));
-      alert(payload.error || "Failed to save price");
-      return;
+    try {
+      await upsertPrice({
+        id: existing?.id,
+        optionId,
+        finishId,
+        price,
+      });
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to save price");
     }
-    fetchAll();
   }
 
   return (
@@ -149,12 +121,6 @@ export default function ConnectorPricing() {
         </div>
       </div>
 
-      {error && (
-        <div className="px-6 py-3 bg-red-50 border-b border-red-200 text-sm text-red-600">
-          {error}
-        </div>
-      )}
-
       {loading ? (
         <div className="py-12 text-center text-gray-400">Loading...</div>
       ) : options.length === 0 && finishes.length === 0 ? (
@@ -175,10 +141,10 @@ export default function ConnectorPricing() {
                     className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider min-w-[160px]"
                   >
                     <div className="flex items-center gap-2">
-                      <span>{finish.display_name}</span>
+                      <span>{finish.displayName}</span>
                       <button
                         className="p-1 rounded hover:bg-red-50 transition-colors"
-                        onClick={() => deleteFinish(finish)}
+                        onClick={() => handleDeleteFinish(finish)}
                         title="Delete finish"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-red-500" />
@@ -193,10 +159,10 @@ export default function ConnectorPricing() {
                 <tr key={option.id} className="bg-white hover:bg-gray-50 transition-colors">
                   <td className="py-3 px-4 text-gray-900 font-medium sticky left-0 bg-white z-10">
                     <div className="flex items-center gap-2">
-                      <span>{option.display_name}</span>
+                      <span>{option.displayName}</span>
                       <button
                         className="p-1 rounded hover:bg-red-50 transition-colors"
-                        onClick={() => deleteOption(option)}
+                        onClick={() => handleDeleteOption(option)}
                         title="Delete connector type"
                       >
                         <Trash2 className="w-3.5 h-3.5 text-red-500" />
