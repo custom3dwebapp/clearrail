@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 
 export type Role = "admin" | "developer" | "member";
 
@@ -59,4 +60,27 @@ export function useCustomersAll() {
 
 export function useCreateCustomer() {
   return useMutation(api.customers.create);
+}
+
+// === Employee Calculator Entries ===
+export function useEmployeeEntriesMine() {
+  return useQuery(api.employeeEntries.listMine, {});
+}
+
+export function useEmployeeEntry(
+  id: Id<"employeeCalculatorEntries"> | undefined,
+) {
+  return useQuery(api.employeeEntries.getById, id ? { id } : "skip");
+}
+
+export function useCreateEmployeeEntry() {
+  return useMutation(api.employeeEntries.create);
+}
+
+export function useUpdateEmployeeEntry() {
+  return useMutation(api.employeeEntries.update);
+}
+
+export function useDeleteEmployeeEntry() {
+  return useMutation(api.employeeEntries.remove);
 }

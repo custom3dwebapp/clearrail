@@ -58,4 +58,28 @@ export default defineSchema({
     .index("by_createdAt", ["createdAt"])
     .index("by_email", ["email"])
     .searchIndex("search_email", { searchField: "email" }),
+
+  employeeCalculatorEntries: defineTable({
+    ownerId: v.id("users"),
+    title: v.optional(v.string()),
+
+    numberOfSides: v.number(),
+    sidesLength: v.array(v.number()),
+    northAngles: v.array(v.number()),
+    isUnitFt: v.boolean(),
+    isglassHeight42: v.boolean(),
+    distanceFromGP: v.number(),
+
+    email: v.string(),
+    blackMattOption: v.boolean(),
+    screwType: v.boolean(),
+    connectorSelection: v.any(),
+
+    annotations: v.any(),
+    drawingGenerated: v.boolean(),
+
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_owner_updated", ["ownerId", "updatedAt"]),
 });

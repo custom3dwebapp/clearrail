@@ -1,8 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSceneStore } from "./elements/SceneContext";
+import {
+  useEmployeeEntry,
+  useUpdateEmployeeEntry,
+  useCreateEmployeeEntry,
+} from "@/lib/convexUtil";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import {
   SidesLength,
   Angles,
@@ -59,9 +65,11 @@ const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
 export default function CanvasConfigurator({
   pricing,
   connectors,
+  entryId,
 }: {
   pricing: Pricing;
   connectors: ConnectorData;
+  entryId?: Id<"employeeCalculatorEntries">;
 }) {
   const [show, setShow] = useState(true);
   const [email, setEmail] = useState("");
@@ -87,6 +95,7 @@ export default function CanvasConfigurator({
     setNumberOfSides,
     sidesLength,
     setSidesLength,
+    northAngles,
     setNorthAngles,
     threeScene,
     isUnitFt,
@@ -100,6 +109,113 @@ export default function CanvasConfigurator({
     isglassHeight42,
     setIsGlassHeight42,
   } = useSceneStore();
+
+  // === Load/save persistence ===
+  // Lazy-create model: entry is only created in the database when the user
+  // clicks "Create Drawing". Until then, currentEntryId is undefined and no
+  // hydration or save happens. After creation we update the URL via
+  // history.replaceState so the page doesn't unmount.
+  const [currentEntryId, setCurrentEntryId] = useState(entryId);
+  const entry = useEmployeeEntry(currentEntryId);
+  const updateEntry = useUpdateEmployeeEntry();
+  const createEntry = useCreateEmployeeEntry();
+  const [hydrated, setHydrated] = useState(!entryId);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate state once when entry first loads
+  useEffect(() => {
+    if (!currentEntryId || hydrated) return;
+    if (!entry) return;
+    setNumberOfSides(entry.numberOfSides);
+    setSidesLength(entry.sidesLength);
+    setNorthAngles(entry.northAngles);
+    setIsUnitFt(entry.isUnitFt);
+    setIsGlassHeight42(entry.isglassHeight42);
+    setDistanceFromGP(entry.distanceFromGP);
+    setEmail(entry.email);
+    setBlackMattOption(entry.blackMattOption);
+    setScrewType(entry.screwType);
+    setConnectorSelection(entry.connectorSelection ?? EMPTY_CONNECTOR_SELECTION);
+    setAnnotations(Array.isArray(entry.annotations) ? entry.annotations : []);
+    setIsFormEnabled(!entry.drawingGenerated);
+    setHydrated(true);
+  }, [entry, currentEntryId, hydrated, setNumberOfSides, setSidesLength, setNorthAngles, setIsUnitFt, setIsGlassHeight42, setDistanceFromGP, setIsFormEnabled]);
+
+  // Debounced save when any persisted field changes.
+  // - If entry exists: update it.
+  // - If entry doesn't exist but drawing has been generated: create it.
+  //   (Safety net: catches cases where the click-handler create failed.)
+  useEffect(() => {
+    if (!hydrated) return;
+    const drawingGenerated = !isFormEnabled;
+    if (!currentEntryId && !drawingGenerated) return;
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        if (currentEntryId) {
+          await updateEntry({
+            id: currentEntryId,
+            patch: {
+              numberOfSides,
+              sidesLength,
+              northAngles,
+              isUnitFt,
+              isglassHeight42,
+              distanceFromGP,
+              email,
+              blackMattOption,
+              screwType,
+              connectorSelection,
+              annotations,
+              drawingGenerated,
+            },
+          });
+        } else {
+          const newId = await createEntry({
+            numberOfSides,
+            sidesLength,
+            northAngles,
+            isUnitFt,
+            isglassHeight42,
+            distanceFromGP,
+            email,
+            blackMattOption,
+            screwType,
+            connectorSelection,
+            annotations,
+            drawingGenerated,
+          });
+          setCurrentEntryId(newId);
+          window.history.replaceState(
+            null,
+            "",
+            `/dashboard/employee-calculator/${newId}`,
+          );
+        }
+      } catch (err) {
+        console.error("Save failed:", err);
+      }
+    }, 600);
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    hydrated,
+    currentEntryId,
+    isFormEnabled,
+    numberOfSides,
+    sidesLength,
+    northAngles,
+    isUnitFt,
+    isglassHeight42,
+    distanceFromGP,
+    email,
+    blackMattOption,
+    screwType,
+    connectorSelection,
+    annotations,
+  ]);
 
   const setUnit = (wantFt: boolean) => {
     if (isUnitFt === wantFt) return;
@@ -231,11 +347,40 @@ export default function CanvasConfigurator({
     setSelectedAnnotationId(id);
   };
 
-  const onClickGenerateDrawing = () => {
+  const onClickGenerateDrawing = async () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     setIsFormEnabled(false);
     threeScene.generateFinalDrawing(distanceFromGP);
+
+    // First-time generate creates the DB entry and starts the auto-save loop.
+    if (!currentEntryId) {
+      try {
+        const newId = await createEntry({
+          numberOfSides,
+          sidesLength,
+          northAngles,
+          isUnitFt,
+          isglassHeight42,
+          distanceFromGP,
+          email,
+          blackMattOption,
+          screwType,
+          connectorSelection,
+          annotations,
+          drawingGenerated: true,
+        });
+        setCurrentEntryId(newId);
+        setHydrated(true);
+        window.history.replaceState(
+          null,
+          "",
+          `/dashboard/employee-calculator/${newId}`,
+        );
+      } catch (err) {
+        console.error("Failed to create entry:", err);
+      }
+    }
   };
 
   const onClickDownloadDrawing = () => {

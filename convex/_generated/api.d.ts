@@ -12,6 +12,7 @@ import type * as ResendOTPPasswordReset from "../ResendOTPPasswordReset.js";
 import type * as auth from "../auth.js";
 import type * as connectors from "../connectors.js";
 import type * as customers from "../customers.js";
+import type * as employeeEntries from "../employeeEntries.js";
 import type * as http from "../http.js";
 import type * as migrate from "../migrate.js";
 import type * as pricing from "../pricing.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   connectors: typeof connectors;
   customers: typeof customers;
+  employeeEntries: typeof employeeEntries;
   http: typeof http;
   migrate: typeof migrate;
   pricing: typeof pricing;
