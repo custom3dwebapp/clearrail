@@ -11,7 +11,7 @@ interface PricingTableProps {
   onEdit: (item: PricingItem) => void;
 }
 
-function categoryLabel(tag: string | null) {
+function categoryLabel(tag: string) {
   if (!tag) return "—";
   return TAG_LABELS[tag] ?? tag;
 }
@@ -63,7 +63,7 @@ export default function PricingTable({
             </tr>
           ) : (
             items.map((item) => (
-              <tr key={item.id} className="bg-white hover:bg-gray-50 transition-colors">
+              <tr key={item._id} className="bg-white hover:bg-gray-50 transition-colors">
                 <td className="py-3 px-4 text-gray-900 truncate" title={item.itemName}>
                   {item.itemName}
                 </td>

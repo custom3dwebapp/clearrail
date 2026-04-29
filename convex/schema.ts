@@ -1,0 +1,61 @@
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
+import { authTables } from "@convex-dev/auth/server";
+
+const roleValidator = v.union(
+  v.literal("admin"),
+  v.literal("developer"),
+  v.literal("member"),
+);
+
+export default defineSchema({
+  ...authTables,
+
+  userProfiles: defineTable({
+    userId: v.id("users"),
+    role: roleValidator,
+  }).index("by_userId", ["userId"]),
+
+  clearrailpricing: defineTable({
+    legacyId: v.number(),
+    itemName: v.string(),
+    cost: v.number(),
+    perGlassPanel: v.number(),
+    tag: v.string(),
+    createdAt: v.number(),
+  }).index("by_legacyId", ["legacyId"]),
+
+  connectorTypeFinish: defineTable({
+    legacyId: v.string(),
+    displayName: v.string(),
+    createdAt: v.number(),
+  }).index("by_legacyId", ["legacyId"]),
+
+  connectorTypeOption: defineTable({
+    legacyId: v.string(),
+    displayName: v.string(),
+    createdAt: v.number(),
+  }).index("by_legacyId", ["legacyId"]),
+
+  connectorTypePricing: defineTable({
+    legacyId: v.string(),
+    finishId: v.id("connectorTypeFinish"),
+    optionId: v.id("connectorTypeOption"),
+    price: v.number(),
+    createdAt: v.number(),
+  })
+    .index("by_finish_option", ["finishId", "optionId"])
+    .index("by_legacyId", ["legacyId"]),
+
+  customerInformation: defineTable({
+    legacyId: v.number(),
+    email: v.string(),
+    sizes: v.array(v.number()),
+    matt_option: v.union(v.boolean(), v.null()),
+    screw_option: v.union(v.boolean(), v.null()),
+    createdAt: v.number(),
+  })
+    .index("by_createdAt", ["createdAt"])
+    .index("by_email", ["email"])
+    .searchIndex("search_email", { searchField: "email" }),
+});

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabaseClient";
 import GlassPanelDesign from "./GlassPanelDesign";
 import glassCalculator, {
   spigotCalculator,
@@ -12,6 +11,7 @@ import ReactDOMServer from "react-dom/server";
 import { sendQuoteEmail } from "@/lib/sendEmail";
 import { TAX_RATE } from "@/lib/constants";
 import { pickPrices, type Pricing } from "@/lib/pricing";
+import { useCreateCustomer } from "@/lib/convexUtil";
 
 interface QuoteProps {
   pricing: Pricing;
@@ -33,6 +33,7 @@ export default function Quote({
     concreteScrew: screwType,
   });
   const emailSent = useRef(false);
+  const createCustomer = useCreateCustomer();
 
   useEffect(() => {
     if (emailSent.current) return;
@@ -40,14 +41,16 @@ export default function Quote({
     emailSent.current = true;
 
     (async () => {
-      const { error } = await supabase.from("customerInformation").insert([
-        {
+      try {
+        await createCustomer({
           email,
           sizes: lengthOfSidesArray,
           matt_option: blackMattOption,
-        },
-      ]);
-      if (error) console.log(error);
+          screw_option: screwType,
+        });
+      } catch (err) {
+        console.log(err);
+      }
 
       const emailHtml = ReactDOMServer.renderToStaticMarkup(
         <html>

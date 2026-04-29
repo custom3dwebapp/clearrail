@@ -1,16 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { supabase } from "@/lib/supabaseClient";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { useRouter } from "next/navigation";
 import { useAuthUser } from "@/lib/useAuthUser";
 
 export default function DashboardHeader() {
   const user = useAuthUser();
+  const { signOut } = useAuthActions();
+  const router = useRouter();
 
   const handleLogout = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Error signing out:", error.message);
+    try {
+      await signOut();
+      router.push("/login");
+    } catch (err) {
+      console.error("Error signing out:", err);
     }
   };
 

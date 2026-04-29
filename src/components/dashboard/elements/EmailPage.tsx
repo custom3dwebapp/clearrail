@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import { useState, useEffect, useMemo } from "react";
+import { useCustomersAll } from "@/lib/convexUtil";
 import QuoteBackend from "./QuoteBackend";
 import type { Pricing } from "@/lib/pricing";
 import {
@@ -27,9 +27,9 @@ const TIME_PRESETS = [
   { label: "Last 30 days", hours: 720 },
 ];
 
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return "\u2014";
-  const d = new Date(dateStr);
+function formatDate(ms: number | null): string {
+  if (!ms) return "—";
+  const d = new Date(ms);
   return d.toLocaleString("en-US", {
     year: "numeric",
     month: "short",
@@ -42,7 +42,7 @@ function formatDate(dateStr: string | null): string {
 }
 
 interface SortConfig {
-  key: string;
+  key: "createdAt" | "email";
   direction: "asc" | "desc";
 }
 
@@ -50,7 +50,7 @@ function SortIcon({
   column,
   sortConfig,
 }: {
-  column: string;
+  column: SortConfig["key"];
   sortConfig: SortConfig;
 }) {
   if (sortConfig.key !== column) {
@@ -61,15 +61,6 @@ function SortIcon({
   ) : (
     <ChevronDown className="inline w-4 h-4 ml-1" />
   );
-}
-
-interface CustomerRecord {
-  id: number;
-  email: string;
-  sizes: number[];
-  matt_option: boolean;
-  screw_option: boolean;
-  created_at: string;
 }
 
 interface QuoteOptions {
@@ -84,13 +75,11 @@ interface ColumnWidths {
 }
 
 export default function EmailPage({ pricing }: { pricing: Pricing }) {
-  const [emailList, setEmailList] = useState<CustomerRecord[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const allCustomers = useCustomersAll();
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [sortConfig, setSortConfig] = useState<SortConfig>({
-    key: "created_at",
+    key: "createdAt",
     direction: "desc",
   });
 
@@ -112,7 +101,7 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
     id: 80,
     email: 220,
     sizes: 250,
-    created_at: 180,
+    createdAt: 180,
     matt_option: 110,
     screw_option: 110,
     expand: 90,
@@ -134,47 +123,40 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
     };
   }, [expandQuote]);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    const from = page * pageSize;
-    const to = from + pageSize - 1;
+  const startMs = startDate ? new Date(`${startDate}T05:00:00.000Z`).getTime() : null;
+  const endMs = endDate ? new Date(`${endDate}T04:59:59.999Z`).getTime() : null;
 
-    let query = supabase
-      .from("customerInformation")
-      .select("*", { count: "exact" })
-      .order(sortConfig.key, { ascending: sortConfig.direction === "asc" })
-      .range(from, to);
+  const filteredAndSorted = useMemo(() => {
+    if (!allCustomers) return [];
+    const trimmed = emailFilter.trim().toLowerCase();
+    const filtered = allCustomers.filter((row) => {
+      if (trimmed && !row.email.toLowerCase().includes(trimmed)) return false;
+      if (startMs !== null && row.createdAt < startMs) return false;
+      if (endMs !== null && row.createdAt > endMs) return false;
+      return true;
+    });
+    const sorted = [...filtered].sort((a, b) => {
+      let cmp: number;
+      if (sortConfig.key === "email") {
+        cmp = a.email.localeCompare(b.email);
+      } else {
+        cmp = a.createdAt - b.createdAt;
+      }
+      return sortConfig.direction === "asc" ? cmp : -cmp;
+    });
+    return sorted;
+  }, [allCustomers, emailFilter, startMs, endMs, sortConfig]);
 
-    if (emailFilter.trim()) {
-      query = query.ilike("email", `%${emailFilter.trim()}%`);
-    }
+  const loading = allCustomers === undefined;
+  const totalCount = filteredAndSorted.length;
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const pageRows = filteredAndSorted.slice(
+    page * pageSize,
+    page * pageSize + pageSize,
+  );
+  const hasFilters = emailFilter || startDate || endDate;
 
-    if (startDate) {
-      query = query.gte("created_at", `${startDate}T05:00:00.000Z`);
-    }
-
-    if (endDate) {
-      query = query.lte("created_at", `${endDate}T04:59:59.999Z`);
-    }
-
-    const { data, error, count } = await query;
-
-    if (error) {
-      console.error("Fetch error:", error);
-      setLoading(false);
-      return;
-    }
-
-    setEmailList((data as CustomerRecord[]) || []);
-    setTotalCount(count || 0);
-    setLoading(false);
-  }, [page, pageSize, sortConfig, emailFilter, startDate, endDate]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  function handleSort(key: string) {
+  function handleSort(key: SortConfig["key"]) {
     setSortConfig((prev) => ({
       key,
       direction:
@@ -204,13 +186,13 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
     railingSize: number[],
     spiotMattOption: boolean,
     email: string,
-    screw_option: boolean
+    screw_option: boolean,
   ) {
     setQuoteOptions({
       lengthOfSidesArray: railingSize,
       blackMattOption: spiotMattOption,
       screwType: screw_option,
-      email: email,
+      email,
     });
     setExpandQuote(true);
   }
@@ -246,14 +228,11 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
     };
   }, [resizing]);
 
-  const totalPages = Math.ceil(totalCount / pageSize);
-  const hasFilters = emailFilter || startDate || endDate;
-
-  const columns = [
+  const columns: { key: string; label: string; sortable: boolean }[] = [
     { key: "id", label: "ID", sortable: false },
     { key: "email", label: "Email", sortable: true },
     { key: "sizes", label: "Quotation", sortable: false },
-    { key: "created_at", label: "Date", sortable: true },
+    { key: "createdAt", label: "Date", sortable: true },
     { key: "matt_option", label: "Black Matt", sortable: false },
     { key: "screw_option", label: "Screw Opt", sortable: false },
     { key: "expand", label: "", sortable: false },
@@ -457,11 +436,17 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
                             ? "cursor-pointer hover:text-gray-900 transition-colors"
                             : ""
                         }
-                        onClick={() => col.sortable && handleSort(col.key)}
+                        onClick={() =>
+                          col.sortable &&
+                          handleSort(col.key as SortConfig["key"])
+                        }
                       >
                         {col.label}
                         {col.sortable && (
-                          <SortIcon column={col.key} sortConfig={sortConfig} />
+                          <SortIcon
+                            column={col.key as SortConfig["key"]}
+                            sortConfig={sortConfig}
+                          />
                         )}
                       </span>
                       <div
@@ -482,7 +467,7 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
                       Loading...
                     </td>
                   </tr>
-                ) : emailList.length === 0 ? (
+                ) : pageRows.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
@@ -492,100 +477,91 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
                     </td>
                   </tr>
                 ) : (
-                  emailList.map(
-                    ({
-                      id,
-                      email,
-                      sizes,
-                      matt_option,
-                      screw_option,
-                      created_at,
-                    }) => (
-                      <tr
-                        key={id}
-                        className="bg-white hover:bg-gray-50 transition-colors"
+                  pageRows.map((row) => (
+                    <tr
+                      key={row._id}
+                      className="bg-white hover:bg-gray-50 transition-colors"
+                    >
+                      <td
+                        className="py-3 px-4 text-gray-500 font-mono text-xs"
+                        style={{ width: columnWidths.id }}
                       >
-                        <td
-                          className="py-3 px-4 text-gray-500 font-mono text-xs"
-                          style={{ width: columnWidths.id }}
-                        >
-                          {id}
-                        </td>
-                        <td
-                          className="py-3 px-4 text-gray-900 truncate"
-                          style={{ width: columnWidths.email }}
-                          title={email}
-                        >
-                          {email}
-                        </td>
-                        <td
-                          className="py-3 px-4"
-                          style={{ width: columnWidths.sizes }}
-                        >
-                          <div className="flex flex-wrap items-center gap-1">
-                            <span className="inline-flex px-2 py-0.5 text-xs font-semibold bg-blue-600 text-white rounded">
-                              {sizes.length}{" "}
-                              {sizes.length === 1 ? "side" : "sides"}
+                        {row.legacyId}
+                      </td>
+                      <td
+                        className="py-3 px-4 text-gray-900 truncate"
+                        style={{ width: columnWidths.email }}
+                        title={row.email}
+                      >
+                        {row.email}
+                      </td>
+                      <td
+                        className="py-3 px-4"
+                        style={{ width: columnWidths.sizes }}
+                      >
+                        <div className="flex flex-wrap items-center gap-1">
+                          <span className="inline-flex px-2 py-0.5 text-xs font-semibold bg-blue-600 text-white rounded">
+                            {row.sizes.length}{" "}
+                            {row.sizes.length === 1 ? "side" : "sides"}
+                          </span>
+                          {row.sizes.map((size, index) => (
+                            <span
+                              key={index}
+                              className="inline-flex px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded border border-gray-200"
+                            >
+                              {size}&quot;
                             </span>
-                            {sizes.map((size, index) => (
-                              <span
-                                key={index}
-                                className="inline-flex px-2 py-0.5 text-xs font-medium bg-gray-100 text-gray-700 rounded border border-gray-200"
-                              >
-                                {size}&quot;
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td
-                          className="py-3 px-4 text-gray-500 text-xs"
-                          style={{ width: columnWidths.created_at }}
+                          ))}
+                        </div>
+                      </td>
+                      <td
+                        className="py-3 px-4 text-gray-500 text-xs"
+                        style={{ width: columnWidths.createdAt }}
+                      >
+                        {formatDate(row.createdAt)}
+                      </td>
+                      <td
+                        className="py-3 px-4"
+                        style={{ width: columnWidths.matt_option }}
+                      >
+                        <span
+                          className={`inline-flex px-2 py-0.5 text-xs font-medium rounded ${
+                            row.matt_option
+                              ? "bg-gray-900 text-white"
+                              : "bg-gray-100 text-gray-600"
+                          }`}
                         >
-                          {formatDate(created_at)}
-                        </td>
-                        <td
-                          className="py-3 px-4"
-                          style={{ width: columnWidths.matt_option }}
+                          {row.matt_option ? "Matt" : "Satin"}
+                        </span>
+                      </td>
+                      <td
+                        className="py-3 px-4"
+                        style={{ width: columnWidths.screw_option }}
+                      >
+                        <span className="text-xs text-gray-600">
+                          {row.screw_option ? "Concrete" : "Wood"}
+                        </span>
+                      </td>
+                      <td
+                        className="py-3 px-4"
+                        style={{ width: columnWidths.expand }}
+                      >
+                        <button
+                          className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
+                          onClick={() =>
+                            setQuotationData(
+                              row.sizes,
+                              row.matt_option ?? false,
+                              row.email,
+                              row.screw_option ?? false,
+                            )
+                          }
                         >
-                          <span
-                            className={`inline-flex px-2 py-0.5 text-xs font-medium rounded ${
-                              matt_option
-                                ? "bg-gray-900 text-white"
-                                : "bg-gray-100 text-gray-600"
-                            }`}
-                          >
-                            {matt_option ? "Matt" : "Satin"}
-                          </span>
-                        </td>
-                        <td
-                          className="py-3 px-4"
-                          style={{ width: columnWidths.screw_option }}
-                        >
-                          <span className="text-xs text-gray-600">
-                            {screw_option ? "Concrete" : "Wood"}
-                          </span>
-                        </td>
-                        <td
-                          className="py-3 px-4"
-                          style={{ width: columnWidths.expand }}
-                        >
-                          <button
-                            className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 border border-blue-200 rounded-md hover:bg-blue-100 transition-colors"
-                            onClick={() =>
-                              setQuotationData(
-                                sizes,
-                                matt_option,
-                                email,
-                                screw_option
-                              )
-                            }
-                          >
-                            Expand
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  )
+                          Expand
+                        </button>
+                      </td>
+                    </tr>
+                  ))
                 )}
               </tbody>
             </table>
@@ -611,9 +587,9 @@ export default function EmailPage({ pricing }: { pricing: Pricing }) {
             <span className="ml-2 text-gray-400">
               {totalCount === 0
                 ? "No results"
-                : `${page * pageSize + 1}\u2013${Math.min(
+                : `${page * pageSize + 1}–${Math.min(
                     (page + 1) * pageSize,
-                    totalCount
+                    totalCount,
                   )} of ${totalCount}`}
             </span>
           </div>

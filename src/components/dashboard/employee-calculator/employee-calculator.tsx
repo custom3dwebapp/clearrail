@@ -880,7 +880,7 @@ export default function CanvasConfigurator({
                     >
                       Submit
                     </button>
-                    <button
+                    {/* <button
                       onClick={onClickDownloadPdf}
                       disabled={isGeneratingPdf}
                       className={`bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded-xl my-1 ${
@@ -888,7 +888,7 @@ export default function CanvasConfigurator({
                       }`}
                     >
                       {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
-                    </button>
+                    </button> */}
                   </div>
                 </div>
               )}

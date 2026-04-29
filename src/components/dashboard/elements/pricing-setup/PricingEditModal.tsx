@@ -4,21 +4,21 @@ import { useState } from "react";
 import { X, Save } from "lucide-react";
 import type { PricingFormData } from "./types";
 import { TAG_LABELS } from "./types";
+import { useUpsertPricing } from "@/lib/convexUtil";
 
 interface PricingEditModalProps {
   initialData: PricingFormData;
   onClose: () => void;
-  onSaved: () => void;
 }
 
 export default function PricingEditModal({
   initialData,
   onClose,
-  onSaved,
 }: PricingEditModalProps) {
   const [formData, setFormData] = useState<PricingFormData>(initialData);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const upsertPricing = useUpsertPricing();
 
   function updateField(key: keyof PricingFormData, value: string | number) {
     setFormData({ ...formData, [key]: value });
@@ -28,16 +28,13 @@ export default function PricingEditModal({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch("/api/pricing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+      await upsertPricing({
+        legacyId: formData.legacyId,
+        itemName: formData.itemName,
+        perGlassPanel: Number(formData.perGlassPanel) || 0,
+        cost: Number(formData.cost) || 0,
+        tag: formData.tag,
       });
-      if (!res.ok) {
-        const payload = await res.json().catch(() => ({}));
-        throw new Error(payload.error || "Failed to save");
-      }
-      onSaved();
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save");
@@ -47,7 +44,7 @@ export default function PricingEditModal({
   }
 
   const sectionLabel = TAG_LABELS[formData.tag] ?? formData.tag ?? "Item";
-  const isEdit = Boolean(initialData.id);
+  const isEdit = Boolean(initialData.legacyId);
 
   return (
     <div className="fixed inset-0 z-50 flex">
