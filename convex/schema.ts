@@ -77,6 +77,7 @@ export default defineSchema({
 
     annotations: v.any(),
     drawingGenerated: v.boolean(),
+    drawingData: v.optional(v.any()),
 
     createdAt: v.number(),
     updatedAt: v.number(),

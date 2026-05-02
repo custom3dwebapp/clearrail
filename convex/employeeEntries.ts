@@ -18,6 +18,7 @@ export const create = mutation({
     connectorSelection: v.any(),
     annotations: v.any(),
     drawingGenerated: v.boolean(),
+    drawingData: v.optional(v.any()),
   },
   handler: async (ctx, args) => {
     const { user } = await requireRole(ctx, [...ALLOWED_ROLES]);
@@ -75,6 +76,7 @@ export const update = mutation({
       connectorSelection: v.optional(v.any()),
       annotations: v.optional(v.any()),
       drawingGenerated: v.optional(v.boolean()),
+      drawingData: v.optional(v.any()),
     }),
   },
   handler: async (ctx, { id, patch }) => {

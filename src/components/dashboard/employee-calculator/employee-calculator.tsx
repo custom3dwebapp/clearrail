@@ -122,6 +122,33 @@ export default function CanvasConfigurator({
   const [hydrated, setHydrated] = useState(!entryId);
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Apply the saved drawingData to threeScene once both the entry and the
+  // 3D scene are ready. We track the threeScene instance so that when the
+  // scene is recreated (hot reload, remount) the restore re-runs against
+  // the new instance instead of leaving it blank.
+  // generateDrawingWithJson only restores the polygon outline; we then call
+  // generateFinalDrawing to re-render the glass panels / spigots / labels.
+  const lastAppliedSceneRef = useRef<unknown>(null);
+  useEffect(() => {
+    if (!entry || !threeScene) return;
+    if (lastAppliedSceneRef.current === threeScene) return;
+    if (entry.drawingData) {
+      try {
+        // skipTrim=true so the loader doesn't strip the last marker (our
+        // saved data is the final state, not a mid-draw snapshot).
+        threeScene.generateDrawingWithJson(entry.drawingData, true);
+        // generateDrawingWithJson with skipTrim=true won't push form state
+        // back; our hydration effect already set the form correctly.
+        if (entry.drawingGenerated) {
+          threeScene.generateFinalDrawing(entry.distanceFromGP);
+        }
+      } catch (err) {
+        console.error("Failed to restore drawing:", err);
+      }
+    }
+    lastAppliedSceneRef.current = threeScene;
+  }, [entry, threeScene]);
+
   // Hydrate state once when entry first loads
   useEffect(() => {
     if (!currentEntryId || hydrated) return;
@@ -152,6 +179,17 @@ export default function CanvasConfigurator({
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(async () => {
       try {
+        // Snapshot the 3D scene only when the drawing has been generated
+        // AND measure has a real polygon (>1 point). If it's invalid, omit
+        // drawingData from the patch entirely so existing good data is
+        // preserved (rather than being overwritten with junk).
+        let drawingDataPatch: Record<string, unknown> = {};
+        if (drawingGenerated && threeScene && threeScene.measure) {
+          const rawData = threeScene.getDrawingData(distanceFromGP);
+          if (rawData?.points && rawData.points.length > 1) {
+            drawingDataPatch = { drawingData: rawData };
+          }
+        }
         if (currentEntryId) {
           await updateEntry({
             id: currentEntryId,
@@ -168,6 +206,7 @@ export default function CanvasConfigurator({
               connectorSelection,
               annotations,
               drawingGenerated,
+              ...drawingDataPatch,
             },
           });
         } else {
@@ -184,8 +223,13 @@ export default function CanvasConfigurator({
             connectorSelection,
             annotations,
             drawingGenerated,
+            ...drawingDataPatch,
           });
           setCurrentEntryId(newId);
+          // Same guard as in onClickGenerateDrawing — prevent the apply
+          // effect from re-adding markers on top of the ones already in
+          // measure.
+          if (threeScene) lastAppliedSceneRef.current = threeScene;
           window.history.replaceState(
             null,
             "",
@@ -356,6 +400,12 @@ export default function CanvasConfigurator({
     // First-time generate creates the DB entry and starts the auto-save loop.
     if (!currentEntryId) {
       try {
+        // Only persist drawingData when measure actually has a polygon
+        // (>1 point); otherwise we'd save garbage and overwrite good data
+        // on subsequent saves.
+        const rawData = threeScene.getDrawingData(distanceFromGP);
+        const drawingData =
+          rawData?.points && rawData.points.length > 1 ? rawData : undefined;
         const newId = await createEntry({
           numberOfSides,
           sidesLength,
@@ -369,9 +419,14 @@ export default function CanvasConfigurator({
           connectorSelection,
           annotations,
           drawingGenerated: true,
+          drawingData,
         });
         setCurrentEntryId(newId);
         setHydrated(true);
+        // Mark this scene as already-applied so the apply effect (which will
+        // run when the new entry loads from Convex) doesn't try to re-add
+        // markers on top of the ones the user already drew.
+        lastAppliedSceneRef.current = threeScene;
         window.history.replaceState(
           null,
           "",
@@ -379,6 +434,9 @@ export default function CanvasConfigurator({
         );
       } catch (err) {
         console.error("Failed to create entry:", err);
+        alert(
+          `Failed to save drawing:\n${err instanceof Error ? err.message : String(err)}`,
+        );
       }
     }
   };
