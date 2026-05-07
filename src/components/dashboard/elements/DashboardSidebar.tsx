@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { DollarSign, FileText, Calculator, ClipboardList } from "lucide-react";
+import { DollarSign, FileText, Calculator, ClipboardList, FileUser, File } from "lucide-react";
 
 export type DashboardTab = "pricing" | "quotes" | "employeeEntries";
 
@@ -12,8 +12,8 @@ interface DashboardSidebarProps {
 
 const TABS: { id: DashboardTab; label: string; icon: typeof DollarSign }[] = [
   { id: "pricing", label: "Pricing", icon: DollarSign },
-  { id: "quotes", label: "Quotes", icon: FileText },
-  { id: "employeeEntries", label: "Employee Entries", icon: ClipboardList },
+  { id: "quotes", label: "Customer Quotes", icon: File },
+  { id: "employeeEntries", label: "Employee Quotes", icon: FileUser },
 ];
 
 export default function DashboardSidebar({
@@ -41,16 +41,6 @@ export default function DashboardSidebar({
             </button>
           );
         })}
-
-        <Link
-          href="/dashboard/employee-calculator"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md text-gray-700 hover:bg-gray-100 transition-colors"
-        >
-          <Calculator className="w-4 h-4" />
-          New Calculator
-        </Link>
       </nav>
     </aside>
   );

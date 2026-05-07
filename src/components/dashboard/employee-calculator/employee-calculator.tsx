@@ -165,6 +165,8 @@ export default function CanvasConfigurator({
     setConnectorSelection(entry.connectorSelection ?? EMPTY_CONNECTOR_SELECTION);
     setAnnotations(Array.isArray(entry.annotations) ? entry.annotations : []);
     setIsFormEnabled(!entry.drawingGenerated);
+    // show=true means form view, show=false means quote view
+    setShow(!entry.quoteGenerated);
     setHydrated(true);
   }, [entry, currentEntryId, hydrated, setNumberOfSides, setSidesLength, setNorthAngles, setIsUnitFt, setIsGlassHeight42, setDistanceFromGP, setIsFormEnabled]);
 
@@ -206,6 +208,7 @@ export default function CanvasConfigurator({
               connectorSelection,
               annotations,
               drawingGenerated,
+              quoteGenerated: !show,
               ...drawingDataPatch,
             },
           });
@@ -223,6 +226,7 @@ export default function CanvasConfigurator({
             connectorSelection,
             annotations,
             drawingGenerated,
+            quoteGenerated: !show,
             ...drawingDataPatch,
           });
           setCurrentEntryId(newId);
@@ -248,6 +252,7 @@ export default function CanvasConfigurator({
     hydrated,
     currentEntryId,
     isFormEnabled,
+    show,
     numberOfSides,
     sidesLength,
     northAngles,
@@ -420,6 +425,7 @@ export default function CanvasConfigurator({
           annotations,
           drawingGenerated: true,
           drawingData,
+          quoteGenerated: !show,
         });
         setCurrentEntryId(newId);
         setHydrated(true);
@@ -1083,7 +1089,7 @@ export default function CanvasConfigurator({
                     >
                       Submit
                     </button>
-                    {/* <button
+                     <button
                       onClick={onClickDownloadPdf}
                       disabled={isGeneratingPdf}
                       className={`bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded-xl my-1 ${
@@ -1091,7 +1097,7 @@ export default function CanvasConfigurator({
                       }`}
                     >
                       {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
-                    </button> */}
+                    </button> 
                   </div>
                 </div>
               )}
