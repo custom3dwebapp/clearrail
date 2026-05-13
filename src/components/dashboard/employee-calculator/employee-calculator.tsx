@@ -116,6 +116,39 @@ export default function CanvasConfigurator({
   // hydration or save happens. After creation we update the URL via
   // history.replaceState so the page doesn't unmount.
   const [currentEntryId, setCurrentEntryId] = useState(entryId);
+
+  // Read customer details from URL query params (passed in from the
+  // "New Quote" dialog). Captured once at mount; persisted only when we
+  // actually create the entry. Subsequent navigations rewrite the URL to
+  // /{entryId} so this stays in sync.
+  const [pendingCustomer] = useState<{
+    name?: string;
+    email?: string;
+    address?: {
+      street?: string;
+      apartment?: string;
+      city?: string;
+      province?: string;
+      postalCode?: string;
+    };
+  }>(() => {
+    if (typeof window === "undefined") return {};
+    const p = new URLSearchParams(window.location.search);
+    const get = (k: string) => p.get(k) || undefined;
+    const address = {
+      street: get("street"),
+      apartment: get("apartment"),
+      city: get("city"),
+      province: get("province"),
+      postalCode: get("postalCode"),
+    };
+    const hasAddress = Object.values(address).some(Boolean);
+    return {
+      name: get("customerName"),
+      email: get("customerEmail"),
+      address: hasAddress ? address : undefined,
+    };
+  });
   const entry = useEmployeeEntry(currentEntryId);
   const updateEntry = useUpdateEmployeeEntry();
   const createEntry = useCreateEmployeeEntry();
@@ -227,6 +260,9 @@ export default function CanvasConfigurator({
             annotations,
             drawingGenerated,
             quoteGenerated: !show,
+            customerName: pendingCustomer.name,
+            customerEmail: pendingCustomer.email,
+            customerAddress: pendingCustomer.address,
             ...drawingDataPatch,
           });
           setCurrentEntryId(newId);
@@ -426,6 +462,9 @@ export default function CanvasConfigurator({
           drawingGenerated: true,
           drawingData,
           quoteGenerated: !show,
+          customerName: pendingCustomer.name,
+          customerEmail: pendingCustomer.email,
+          customerAddress: pendingCustomer.address,
         });
         setCurrentEntryId(newId);
         setHydrated(true);

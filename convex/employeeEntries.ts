@@ -4,6 +4,14 @@ import { requireRole, getCurrentUserWithProfile } from "./users";
 
 const ALLOWED_ROLES = ["admin", "developer", "member"] as const;
 
+const customerAddressValidator = v.object({
+  street: v.optional(v.string()),
+  apartment: v.optional(v.string()),
+  city: v.optional(v.string()),
+  province: v.optional(v.string()),
+  postalCode: v.optional(v.string()),
+});
+
 export const create = mutation({
   args: {
     numberOfSides: v.number(),
@@ -20,12 +28,16 @@ export const create = mutation({
     drawingGenerated: v.boolean(),
     drawingData: v.optional(v.any()),
     quoteGenerated: v.optional(v.boolean()),
+    customerName: v.optional(v.string()),
+    customerEmail: v.optional(v.string()),
+    customerAddress: v.optional(customerAddressValidator),
   },
   handler: async (ctx, args) => {
     const { user } = await requireRole(ctx, [...ALLOWED_ROLES]);
     const now = Date.now();
     return await ctx.db.insert("employeeCalculatorEntries", {
       ownerId: user._id,
+      createdByEmail: user.email,
       ...args,
       createdAt: now,
       updatedAt: now,
@@ -79,6 +91,9 @@ export const update = mutation({
       drawingGenerated: v.optional(v.boolean()),
       drawingData: v.optional(v.any()),
       quoteGenerated: v.optional(v.boolean()),
+      customerName: v.optional(v.string()),
+      customerEmail: v.optional(v.string()),
+      customerAddress: v.optional(customerAddressValidator),
     }),
   },
   handler: async (ctx, { id, patch }) => {

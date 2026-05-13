@@ -61,6 +61,7 @@ export default defineSchema({
 
   employeeCalculatorEntries: defineTable({
     ownerId: v.id("users"),
+    createdByEmail: v.optional(v.string()),
     title: v.optional(v.string()),
 
     numberOfSides: v.number(),
@@ -79,6 +80,18 @@ export default defineSchema({
     drawingGenerated: v.boolean(),
     drawingData: v.optional(v.any()),
     quoteGenerated: v.optional(v.boolean()),
+
+    customerName: v.optional(v.string()),
+    customerEmail: v.optional(v.string()),
+    customerAddress: v.optional(
+      v.object({
+        street: v.optional(v.string()),
+        apartment: v.optional(v.string()),
+        city: v.optional(v.string()),
+        province: v.optional(v.string()),
+        postalCode: v.optional(v.string()),
+      }),
+    ),
 
     createdAt: v.number(),
     updatedAt: v.number(),

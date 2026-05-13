@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2 } from "lucide-react";
 import {
@@ -7,6 +8,7 @@ import {
   useDeleteEmployeeEntry,
 } from "@/lib/convexUtil";
 import type { Id } from "../../../../convex/_generated/dataModel";
+import NewQuoteDialog, { type CustomerDraft } from "./NewQuoteDialog";
 
 function formatDate(ms: number): string {
   return new Date(ms).toLocaleString("en-US", {
@@ -22,6 +24,7 @@ function formatDate(ms: number): string {
 export default function EmployeeEntriesView() {
   const entries = useEmployeeEntriesMine();
   const deleteEntry = useDeleteEmployeeEntry();
+  const [dialogOpen, setDialogOpen] = useState(false);
 
   const loading = entries === undefined;
 
@@ -34,20 +37,40 @@ export default function EmployeeEntriesView() {
     }
   }
 
+  function handleProceed(draft: CustomerDraft) {
+    const params = new URLSearchParams();
+    if (draft.name) params.set("customerName", draft.name);
+    if (draft.email) params.set("customerEmail", draft.email);
+    if (draft.street) params.set("street", draft.street);
+    if (draft.apartment) params.set("apartment", draft.apartment);
+    if (draft.city) params.set("city", draft.city);
+    if (draft.province) params.set("province", draft.province);
+    if (draft.postalCode) params.set("postalCode", draft.postalCode);
+    const qs = params.toString();
+    const href = qs
+      ? `/dashboard/employee-calculator?${qs}`
+      : `/dashboard/employee-calculator`;
+    setDialogOpen(false);
+    window.open(href, "_blank", "noopener,noreferrer");
+  }
+
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
+      <NewQuoteDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        onProceed={handleProceed}
+      />
       <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h1 className="text-xl font-bold text-gray-900">Employee Entries</h1>
-          <Link
-            href="/dashboard/employee-calculator"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            onClick={() => setDialogOpen(true)}
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow"
           >
             <Plus className="w-4 h-4" />
             New Quote
-          </Link>
+          </button>
         </div>
 
         <div className="overflow-x-auto">
@@ -58,7 +81,10 @@ export default function EmployeeEntriesView() {
                   Updated
                 </th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
-                  Email
+                  Created by
+                </th>
+                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Customer email
                 </th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-32 text-center">
                   Sides
@@ -74,13 +100,13 @@ export default function EmployeeEntriesView() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-gray-400">
+                  <td colSpan={6} className="py-12 text-center text-gray-400">
                     Loading...
                   </td>
                 </tr>
               ) : entries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-12 text-center text-gray-400">
+                  <td colSpan={6} className="py-12 text-center text-gray-400">
                     No entries yet. Click <strong>New Quote</strong> to start.
                   </td>
                 </tr>
@@ -92,6 +118,11 @@ export default function EmployeeEntriesView() {
                   >
                     <td className="py-3 px-4 text-gray-500 text-xs">
                       {formatDate(entry.updatedAt)}
+                    </td>
+                    <td className="py-3 px-4 text-gray-900 truncate">
+                      {entry.createdByEmail || (
+                        <span className="text-gray-400 italic">unknown</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-gray-900 truncate">
                       {entry.email || (
