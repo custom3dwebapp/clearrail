@@ -12,7 +12,7 @@ import type { Pricing } from "@/lib/pricing";
 
 export default function DashboardClient({ pricing }: { pricing: Pricing }) {
   const user = useAuthUser();
-  const [activeTab, setActiveTab] = useState<DashboardTab>("pricing");
+  const [activeTab, setActiveTab] = useState<DashboardTab>("employeeEntries");
 
   if (!user) return <Auth />;
 
