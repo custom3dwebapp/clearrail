@@ -46,7 +46,7 @@ export default function EmployeeEntriesView() {
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors shadow"
           >
             <Plus className="w-4 h-4" />
-            New Entry
+            New Quote
           </Link>
         </div>
 
@@ -81,7 +81,7 @@ export default function EmployeeEntriesView() {
               ) : entries.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="py-12 text-center text-gray-400">
-                    No entries yet. Click <strong>New Entry</strong> to start.
+                    No entries yet. Click <strong>New Quote</strong> to start.
                   </td>
                 </tr>
               ) : (
