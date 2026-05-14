@@ -46,6 +46,47 @@ import {
   ArrowRight,
 } from "lucide-react";
 
+function ReadOnlyGeometrySummary({
+  sidesCount,
+  angles,
+  distanceFromGP,
+  isglassHeight42,
+}: {
+  sidesCount: number;
+  angles: number[];
+  distanceFromGP: number;
+  isglassHeight42: boolean;
+}) {
+  const distanceLabel =
+    distanceFromGP === 0 ? "Center Line" : "Standard Wood Deck";
+  const heightLabel = isglassHeight42 ? '42"' : '36"';
+  const anglesLabel =
+    angles.length > 0
+      ? angles.map((a) => `${a}°`).join(", ")
+      : "—";
+
+  const rows: { label: string; value: string }[] = [
+    { label: "Sides", value: String(sidesCount || "—") },
+    { label: "Angles", value: anglesLabel },
+    { label: "Distance", value: distanceLabel },
+    { label: "Panel height", value: heightLabel },
+  ];
+
+  return (
+    <div className="py-5 flex flex-col gap-2 border-b border-[#DBDBDB]">
+      {rows.map((row) => (
+        <div
+          key={row.label}
+          className="flex items-baseline text-sm"
+        >
+          <span className="w-28 shrink-0 text-gray-500">{row.label}</span>
+          <span className="font-medium text-gray-900">{row.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
   ssr: false,
   loading: () => (
@@ -207,30 +248,23 @@ export default function CanvasConfigurator({
     setHydrated(true);
   }, [entry, currentEntryId, hydrated, setNumberOfSides, setSidesLength, setNorthAngles, setIsUnitFt, setIsGlassHeight42, setDistanceFromGP, setIsFormEnabled]);
 
-  // Debounced save when any persisted field changes.
-  // - If entry exists: update it.
-  // - If entry doesn't exist but drawing has been generated: create it.
-  //   (Safety net: catches cases where the click-handler create failed.)
+  // Debounced save for *mutable* fields only.
+  //
+  // Geometry (numberOfSides, sidesLength, northAngles, isUnitFt,
+  // isglassHeight42, distanceFromGP, drawingData) is write-once — it is
+  // persisted when onClickGenerateDrawing creates the entry and never
+  // touched again. Re-sending it on every keystroke was overwriting the
+  // canonical snapshot and corrupting the rendered drawing on reload.
+  //
+  // Only runs once an entry exists. The previous "create on the fly"
+  // fallback was removed for the same reason: create happens exactly
+  // once, in the click handler.
   useEffect(() => {
     if (!hydrated) return;
-    const drawingGenerated = !isFormEnabled;
-    if (!currentEntryId && !drawingGenerated) return;
+    if (!currentEntryId) return;
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
     saveTimeoutRef.current = setTimeout(async () => {
       try {
-        // Snapshot the 3D scene only when the drawing has been generated
-        // AND measure has a real polygon (>1 point). If it's invalid, omit
-        // drawingData from the patch entirely so existing good data is
-        // preserved (rather than being overwritten with junk).
-        let drawingDataPatch: Record<string, unknown> = {};
-        if (drawingGenerated && threeScene && threeScene.measure) {
-          const rawData = threeScene.getDrawingData(distanceFromGP);
-          if (rawData?.points && rawData.points.length > 1) {
-            drawingDataPatch = { drawingData: rawData };
-          }
-        }
-        // When the quote view is active and the scene has a real polygon,
-        // recompute the grand total so the list page can show it.
         const quoteGenerated = !show;
         let quoteTotalPatch: Record<string, number> = {};
         if (quoteGenerated && threeScene?.measure) {
@@ -248,60 +282,18 @@ export default function CanvasConfigurator({
             };
           }
         }
-        if (currentEntryId) {
-          await updateEntry({
-            id: currentEntryId,
-            patch: {
-              numberOfSides,
-              sidesLength,
-              northAngles,
-              isUnitFt,
-              isglassHeight42,
-              distanceFromGP,
-              email,
-              blackMattOption,
-              screwType,
-              connectorSelection,
-              annotations,
-              drawingGenerated,
-              quoteGenerated,
-              ...drawingDataPatch,
-              ...quoteTotalPatch,
-            },
-          });
-        } else {
-          const newId = await createEntry({
-            numberOfSides,
-            sidesLength,
-            northAngles,
-            isUnitFt,
-            isglassHeight42,
-            distanceFromGP,
+        await updateEntry({
+          id: currentEntryId,
+          patch: {
             email,
             blackMattOption,
             screwType,
             connectorSelection,
             annotations,
-            drawingGenerated,
             quoteGenerated,
-            customerName: pendingCustomer.name,
-            customerPhone: pendingCustomer.phone,
-            customerEmail: pendingCustomer.email,
-            customerAddress: pendingCustomer.address,
-            ...drawingDataPatch,
             ...quoteTotalPatch,
-          });
-          setCurrentEntryId(newId);
-          // Same guard as in onClickGenerateDrawing — prevent the apply
-          // effect from re-adding markers on top of the ones already in
-          // measure.
-          if (threeScene) lastAppliedSceneRef.current = threeScene;
-          window.history.replaceState(
-            null,
-            "",
-            `/dashboard/employee-calculator/${newId}`,
-          );
-        }
+          },
+        });
       } catch (err) {
         console.error("Save failed:", err);
       }
@@ -313,19 +305,13 @@ export default function CanvasConfigurator({
   }, [
     hydrated,
     currentEntryId,
-    isFormEnabled,
     show,
-    numberOfSides,
-    sidesLength,
-    northAngles,
-    isUnitFt,
-    isglassHeight42,
-    distanceFromGP,
     email,
     blackMattOption,
     screwType,
     connectorSelection,
     annotations,
+    isglassHeight42,
   ]);
 
   const setUnit = (wantFt: boolean) => {
@@ -392,36 +378,36 @@ export default function CanvasConfigurator({
     event.target.value = "";
   };
 
-  const onClickRestart = () => {
-    if (threeScene === null) return;
-    if (threeScene.measure === null) return;
-    setCanChangeUnit(false);
-    setIsUnitFt(true);
-    setIsFormEnabled(true);
-    setAnnotations([]);
-    setSelectedAnnotationId(null);
-    threeScene.restartCanvas(isUnitFt);
+  // const onClickRestart = () => {
+  //   if (threeScene === null) return;
+  //   if (threeScene.measure === null) return;
+  //   setCanChangeUnit(false);
+  //   setIsUnitFt(true);
+  //   setIsFormEnabled(true);
+  //   setAnnotations([]);
+  //   setSelectedAnnotationId(null);
+  //   threeScene.restartCanvas(isUnitFt);
 
-    // Return the sidebar to the form view (not the quote view) and clear
-    // the quote-related inputs and any validation prompts.
-    setShow(true);
-    setEmail("");
-    setEmailValidMessage("");
-    setIncompleteFormPrompt("");
-    setIncompleteSidesPrompt("");
+  //   // Return the sidebar to the form view (not the quote view) and clear
+  //   // the quote-related inputs and any validation prompts.
+  //   setShow(true);
+  //   setEmail("");
+  //   setEmailValidMessage("");
+  //   setIncompleteFormPrompt("");
+  //   setIncompleteSidesPrompt("");
 
-    // Reset the right-sidebar form's local state.
-    setBlackMattOption(false);
-    setScrewType(false);
-    setConnectorSelection(EMPTY_CONNECTOR_SELECTION);
+  //   // Reset the right-sidebar form's local state.
+  //   setBlackMattOption(false);
+  //   setScrewType(false);
+  //   setConnectorSelection(EMPTY_CONNECTOR_SELECTION);
 
-    // Reset the shared store fields driving the form + quote.
-    setNumberOfSides(0);
-    setSidesLength([]);
-    setNorthAngles([]);
-    setDistanceFromGP(-2.25);
-    setIsGlassHeight42(true);
-  };
+  //   // Reset the shared store fields driving the form + quote.
+  //   setNumberOfSides(0);
+  //   setSidesLength([]);
+  //   setNorthAngles([]);
+  //   setDistanceFromGP(-2.25);
+  //   setIsGlassHeight42(true);
+  // };
 
   const addTextAnnotation = () => {
     const id = newId();
@@ -465,6 +451,18 @@ export default function CanvasConfigurator({
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     setIsFormEnabled(false);
+
+    // Finalize the polygon before snapshotting. While shouldDraw is true the
+    // last entry in measure.points is a cursor-preview marker (the one that
+    // follows the mouse between clicks). Right-click would normally strip it,
+    // but if the user clicks "Create Drawing" without right-clicking first
+    // the preview gets baked into the saved drawingData and shows up on
+    // reload as a phantom side. Mirror the right-click finalize here.
+    if (threeScene.shouldDraw) {
+      threeScene.measure.removeMarker(threeScene.measure.points.length - 1);
+      threeScene.shouldDraw = false;
+    }
+
     threeScene.generateFinalDrawing(distanceFromGP);
 
     // First-time generate creates the DB entry and starts the auto-save loop.
@@ -1113,40 +1111,58 @@ export default function CanvasConfigurator({
               )}
               {show ? (
                 <>
-                  <div>
-                    <SidesLength
-                      incompleteSidesPrompt={incompleteSidesPrompt}
-                    />
-                  </div>
-                  <div>
-                    <Angles />
-                  </div>
-                  <div>
-                    <DistanceOfGlass />
-                  </div>
-                  <div>
-                    <GlassPanelHeight />
-                  </div>
-                  <div>
-                    <SpigotsAndScrew
-                      blackMattOption={String(blackMattOption)}
-                      setBlackMattOption={(v: string) =>
-                        setBlackMattOption(v === "true")
-                      }
-                      screwType={String(screwType)}
-                      setScrewType={(v: string) => setScrewType(v === "true")}
-                    />
-                  </div>
-                  <div>
-                    <ConnectorPicker
-                      data={connectors}
-                      onChange={setConnectorSelection}
-                    />
-                  </div>
-                  {incompleteSidesPrompt && (
-                    <div className="text-red-500 text-sm italic px-2">
-                      {incompleteSidesPrompt}
-                    </div>
+                  {isFormEnabled ? (
+                    // State 1: drawing not yet created — geometry is editable,
+                    // quote-only controls (spigots/screws/connectors) hidden.
+                    <>
+                      <div>
+                        <SidesLength
+                          incompleteSidesPrompt={incompleteSidesPrompt}
+                        />
+                      </div>
+                      <div>
+                        <Angles />
+                      </div>
+                      <div>
+                        <DistanceOfGlass />
+                      </div>
+                      <div>
+                        <GlassPanelHeight />
+                      </div>
+                      {incompleteSidesPrompt && (
+                        <div className="text-red-500 text-sm italic px-2">
+                          {incompleteSidesPrompt}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    // State 2: drawing created — geometry is locked, shown as
+                    // a compact summary; only spigots/screws/connectors are
+                    // editable so the user can iterate on the quote.
+                    <>
+                      <ReadOnlyGeometrySummary
+                        sidesCount={numberOfSides}
+                        angles={northAngles}
+                        distanceFromGP={distanceFromGP}
+                        isglassHeight42={isglassHeight42}
+                      />
+                      <div>
+                        <SpigotsAndScrew
+                          blackMattOption={String(blackMattOption)}
+                          setBlackMattOption={(v: string) =>
+                            setBlackMattOption(v === "true")
+                          }
+                          screwType={String(screwType)}
+                          setScrewType={(v: string) => setScrewType(v === "true")}
+                        />
+                      </div>
+                      <div>
+                        <ConnectorPicker
+                          data={connectors}
+                          onChange={setConnectorSelection}
+                        />
+                      </div>
+                    </>
                   )}
                 </>
               ) : (
