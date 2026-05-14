@@ -1162,7 +1162,7 @@ export default function CanvasConfigurator({
                     email=""
                     connectorSelection={connectorSelection}
                   />
-                  <div className="pt-4">
+                  {/* <div className="pt-4">
                     <label className="text-xl font-bold">
                       Type your email
                     </label>
@@ -1188,7 +1188,7 @@ export default function CanvasConfigurator({
                     >
                       Submit
                     </button>
-                  </div>
+                  </div> */}
                 </div>
               )}
             </div>

@@ -8,6 +8,9 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { formatPhoneWithCountry } from "@/lib/phone";
+
+const CLEARRAIL_PHONE = "7058353450";
 
 export interface QuoteSideItem {
   kind: "panels" | "spigots" | "fasteners";
@@ -495,7 +498,7 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
             </Text>
             <Text style={styles.companyLine}>Severn, Ontario</Text>
             <Text style={styles.companyLine}>
-              1-705-835-3450 · info@clearrail.ca
+              {formatPhoneWithCountry(CLEARRAIL_PHONE)} · info@clearrail.ca
             </Text>
           </View>
         </View>
@@ -513,7 +516,9 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
               </Text>
             )}
             {data.customer?.phone ? (
-              <Text style={styles.billLine}>{data.customer.phone}</Text>
+              <Text style={styles.billLine}>
+                {formatPhoneWithCountry(data.customer.phone)}
+              </Text>
             ) : null}
             {data.customer?.email ? (
               <Text style={styles.billLine}>{data.customer.email}</Text>
@@ -552,7 +557,7 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
               <Text style={styles.quoteDetailValue}>{data.date}</Text>
             </View>
             <View style={styles.quoteDetailRow}>
-              <Text style={styles.quoteDetailLabel}>VALID UNTIL</Text>
+              <Text style={styles.quoteDetailLabel}>DUE DATE</Text>
               <Text style={styles.quoteDetailValue}>{data.validUntil}</Text>
             </View>
             <View style={styles.quoteDetailDivider} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
+import { formatPhone, phoneDigits } from "@/lib/phone";
 
 const CANADIAN_PROVINCES = [
   "Ontario",
@@ -116,13 +117,22 @@ export default function NewQuoteDialog({
           </Field>
 
           <Field label="Phone">
-            <input
-              type="tel"
-              value={draft.phone}
-              onChange={(e) => update("phone", e.target.value)}
-              placeholder="(555) 123-4567"
-              className="input"
-            />
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500 pointer-events-none">
+                +1
+              </span>
+              <input
+                type="tel"
+                inputMode="numeric"
+                value={formatPhone(draft.phone)}
+                onChange={(e) =>
+                  update("phone", phoneDigits(e.target.value))
+                }
+                placeholder="(555) 123 - 4567"
+                className="input"
+                style={{ paddingLeft: 34 }}
+              />
+            </div>
           </Field>
 
           <Field label="Email">
