@@ -45,6 +45,9 @@ import {
   ArrowLeft,
   ArrowRight,
 } from "lucide-react";
+import NewQuoteDialog, {
+  type CustomerDraft,
+} from "../elements/NewQuoteDialog";
 
 function ReadOnlyGeometrySummary({
   sidesCount,
@@ -127,6 +130,7 @@ export default function CanvasConfigurator({
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfCustomerPromptOpen, setPdfCustomerPromptOpen] = useState(false);
 
   // Wraps the three.js canvas + annotation overlay so html2canvas can
   // snapshot both together (toolbars inside are marked with
@@ -645,10 +649,83 @@ export default function CanvasConfigurator({
       year: "numeric",
     });
 
-  const onClickDownloadPdf = async () => {
+  const handlePdfCustomerSubmit = async (draft: CustomerDraft) => {
+    setPdfCustomerPromptOpen(false);
+
+    const addressParts: PdfCustomerOverride["address"] = {
+      street: draft.street || undefined,
+      apartment: draft.apartment || undefined,
+      city: draft.city || undefined,
+      province: draft.province || undefined,
+      postalCode: draft.postalCode || undefined,
+    };
+    const hasAddress = Object.values(addressParts).some(Boolean);
+
+    const override: PdfCustomerOverride = {
+      name: draft.name || undefined,
+      phone: draft.phone || undefined,
+      email: draft.email || undefined,
+      address: hasAddress ? addressParts : undefined,
+    };
+
+    const anyFilled = Boolean(
+      override.name || override.phone || override.email || override.address,
+    );
+
+    // Persist whatever the user filled in. Customer fields are part of the
+    // mutable patch, so this is a normal update — no impact on the locked
+    // geometry.
+    if (anyFilled && currentEntryId) {
+      try {
+        await updateEntry({
+          id: currentEntryId,
+          patch: {
+            customerName: override.name,
+            customerPhone: override.phone,
+            customerEmail: override.email,
+            customerAddress: override.address,
+          },
+        });
+      } catch (err) {
+        console.error("Failed to save customer info:", err);
+      }
+    }
+
+    // Always generate the PDF — even if the user clicked Skip — so the
+    // download still works. Passing an override object (even an empty one)
+    // is also how we tell onClickDownloadPdf "don't re-open the prompt".
+    await onClickDownloadPdf(override);
+  };
+
+  type PdfCustomerOverride = {
+    name?: string;
+    phone?: string;
+    email?: string;
+    address?: {
+      street?: string;
+      apartment?: string;
+      city?: string;
+      province?: string;
+      postalCode?: string;
+    };
+  };
+
+  // If the entry has no customer name yet, open the same dialog used on
+  // "New Quote" so the user can fill in the bill-to before the PDF is
+  // generated. The dialog handler will save the values to Convex and then
+  // call this again with the typed values as an override (so the PDF uses
+  // them without waiting for the reactive query to refresh).
+  const onClickDownloadPdf = async (
+    customerOverride?: PdfCustomerOverride,
+  ) => {
     if (!threeScene?.measure) return;
     const lengthOfSidesArray = threeScene.measure.sidesLengthforQuote ?? [];
     if (lengthOfSidesArray.length === 0) return;
+
+    if (!customerOverride && !entry?.customerName) {
+      setPdfCustomerPromptOpen(true);
+      return;
+    }
 
     setIsGeneratingPdf(true);
     try {
@@ -830,14 +907,24 @@ export default function CanvasConfigurator({
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
 
-      // Prefer the saved entry (after first save) but fall back to whatever
-      // came in via URL params so a PDF generated mid-session still has the
-      // bill-to info the user just typed in.
+      // Prefer the override (typed into the just-shown dialog) > the saved
+      // entry > URL params. Lets the PDF reflect the latest info without
+      // waiting for the Convex reactive query to refresh.
       const customer = {
-        name: entry?.customerName ?? pendingCustomer.name,
-        phone: entry?.customerPhone ?? pendingCustomer.phone,
-        email: entry?.customerEmail ?? pendingCustomer.email,
-        address: entry?.customerAddress ?? pendingCustomer.address,
+        name:
+          customerOverride?.name ?? entry?.customerName ?? pendingCustomer.name,
+        phone:
+          customerOverride?.phone ??
+          entry?.customerPhone ??
+          pendingCustomer.phone,
+        email:
+          customerOverride?.email ??
+          entry?.customerEmail ??
+          pendingCustomer.email,
+        address:
+          customerOverride?.address ??
+          entry?.customerAddress ??
+          pendingCustomer.address,
       };
       const data = {
         quoteNumber: `CR-${today.getFullYear()}-${mm}${dd}`,
@@ -938,6 +1025,11 @@ export default function CanvasConfigurator({
 
   return (
     <div className="flex flex-col h-screen">
+      <NewQuoteDialog
+        open={pdfCustomerPromptOpen}
+        onClose={() => setPdfCustomerPromptOpen(false)}
+        onProceed={handlePdfCustomerSubmit}
+      />
       <DashboardHeader />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <div
@@ -1121,7 +1213,7 @@ export default function CanvasConfigurator({
               </button>
             ) : (
               <button
-                onClick={onClickDownloadPdf}
+                onClick={() => onClickDownloadPdf()}
                 disabled={isGeneratingPdf}
                 className={`text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 ${
                   isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
