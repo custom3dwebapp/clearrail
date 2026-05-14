@@ -86,9 +86,9 @@ export default function EmployeeEntriesView() {
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-48">
                   Updated
                 </th>
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                {/* <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Created by
-                </th>
+                </th> */}
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Customer name
                 </th>
@@ -131,11 +131,11 @@ export default function EmployeeEntriesView() {
                     <td className="py-3 px-4 text-gray-500 text-xs">
                       {formatDate(entry.updatedAt)}
                     </td>
-                    <td className="py-3 px-4 text-gray-900 truncate">
+                    {/* <td className="py-3 px-4 text-gray-900 truncate">
                       {entry.createdByEmail || (
                         <span className="text-gray-400 italic">unknown</span>
                       )}
-                    </td>
+                    </td> */}
                     <td className="py-3 px-4 text-gray-900 truncate">
                       {entry.customerName || (
                         <span className="text-gray-400 italic">—</span>
