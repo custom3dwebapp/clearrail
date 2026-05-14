@@ -681,6 +681,29 @@ export default function CanvasConfigurator({
         sceneImage = cropToContent(canvas);
       }
 
+      // react-pdf only supports JPG/PNG, so convert the AVIF logo to a
+      // PNG data URL through an offscreen canvas.
+      let logoImage: string | undefined;
+      try {
+        logoImage = await new Promise<string>((resolve, reject) => {
+          const img = new window.Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const ctx = c.getContext("2d");
+            if (!ctx) return reject(new Error("no 2d context"));
+            ctx.drawImage(img, 0, 0);
+            resolve(c.toDataURL("image/png"));
+          };
+          img.onerror = () => reject(new Error("logo load failed"));
+          img.src = "/images/Clearrail logo 66ccfc (1).avif";
+        });
+      } catch (err) {
+        console.warn("[pdf] logo conversion failed, falling back to text", err);
+      }
+
       const isBlackMatt = blackMattOption;
       const isConcrete = screwType;
       const breakdown = computeQuoteBreakdown({
@@ -835,6 +858,7 @@ export default function CanvasConfigurator({
         grandTotal,
         sceneImage,
         customer,
+        logoImage,
       };
 
       const blob = await pdf(<QuotePdfDocument data={data} />).toBlob();

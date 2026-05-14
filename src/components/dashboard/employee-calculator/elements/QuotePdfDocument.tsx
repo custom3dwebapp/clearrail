@@ -62,6 +62,7 @@ export interface QuotePdfData {
   grandTotal: number;
   sceneImage?: string;
   customer?: QuoteCustomerInfo;
+  logoImage?: string;
 }
 
 const COLOR = {
@@ -483,9 +484,22 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <View style={styles.logo}>
-              <Text style={styles.logoText}>CR</Text>
-            </View>
+            {data.logoImage ? (
+              // eslint-disable-next-line jsx-a11y/alt-text
+              <Image
+                src={data.logoImage}
+                style={{
+                  width: 48,
+                  height: 48,
+                  marginRight: 12,
+                  objectFit: "contain",
+                }}
+              />
+            ) : (
+              <View style={styles.logo}>
+                <Text style={styles.logoText}>CR</Text>
+              </View>
+            )}
             <View>
               <Text style={styles.brandTitle}>CLEARRAIL</Text>
               <Text style={styles.brandTagline}>GLASS RAILING SYSTEMS</Text>
