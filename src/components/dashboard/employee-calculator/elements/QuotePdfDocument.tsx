@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: COLOR.text,
   },
-  // Header
+  // Header info
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
