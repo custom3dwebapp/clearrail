@@ -212,9 +212,29 @@ export default function CanvasConfigurator({
     if (lastAppliedSceneRef.current === threeScene) return;
     if (entry.drawingData) {
       try {
+        // Reset measure + drawing flag before loading. The scene is
+        // constructed with shouldDraw=true and measure=null, but the
+        // mouse-move handler will *also* lazily create measure with a
+        // stray cursor point if the user's pointer is over the canvas
+        // when the page loads. If that happens before this effect runs,
+        // generateDrawingWithJson sees measure!=null, skips its init,
+        // and appends the saved points on top of the cursor point —
+        // producing a phantom side on reload. Force a clean slate here.
+        threeScene.shouldDraw = false;
+        threeScene.measure = null;
+
         // skipTrim=true so the loader doesn't strip the last marker (our
         // saved data is the final state, not a mid-draw snapshot).
         threeScene.generateDrawingWithJson(entry.drawingData, true);
+        // Single source of truth for the unit: entry.isUnitFt (saved
+        // write-once at create time). generateDrawingWithJson initializes
+        // measure.unit from jsonData.unit and an onIsUnitFt closure that
+        // was captured at scene-construction time (before hydration), so
+        // it can land on the wrong unit even when entry.isUnitFt is right.
+        // Force the canonical unit here before final-drawing render.
+        if (threeScene.measure) {
+          threeScene.measure.unit = entry.isUnitFt ? "ft" : "in";
+        }
         // generateDrawingWithJson with skipTrim=true won't push form state
         // back; our hydration effect already set the form correctly.
         if (entry.drawingGenerated) {
