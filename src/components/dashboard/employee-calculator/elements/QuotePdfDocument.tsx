@@ -32,6 +32,19 @@ export interface QuoteTotalsRow {
   extraLines?: string[];
 }
 
+export interface QuoteCustomerInfo {
+  name?: string;
+  phone?: string;
+  email?: string;
+  address?: {
+    street?: string;
+    apartment?: string;
+    city?: string;
+    province?: string;
+    postalCode?: string;
+  };
+}
+
 export interface QuotePdfData {
   quoteNumber: string;
   date: string;
@@ -45,6 +58,7 @@ export interface QuotePdfData {
   tax: number;
   grandTotal: number;
   sceneImage?: string;
+  customer?: QuoteCustomerInfo;
 }
 
 const COLOR = {
@@ -141,6 +155,69 @@ const styles = StyleSheet.create({
   compactMeta: {
     fontSize: 9,
     color: COLOR.muted,
+  },
+
+  // Bill To / Amount Due block
+  billRow: { flexDirection: "row", gap: 8, marginBottom: 8 },
+  billBox: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLOR.border,
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: COLOR.softBg,
+  },
+  billLabel: {
+    fontSize: 8,
+    letterSpacing: 1,
+    color: COLOR.muted,
+    marginBottom: 4,
+  },
+  billName: {
+    fontSize: 12,
+    fontFamily: "Helvetica-Bold",
+    color: COLOR.navy,
+  },
+  billLine: { color: COLOR.text, marginTop: 2, fontSize: 10 },
+  quoteDetailsBox: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: COLOR.border,
+    borderRadius: 6,
+    padding: 10,
+    backgroundColor: COLOR.softBg,
+  },
+  quoteDetailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 3,
+  },
+  quoteDetailLabel: {
+    fontSize: 8,
+    letterSpacing: 1,
+    color: COLOR.muted,
+  },
+  quoteDetailValue: {
+    fontSize: 11,
+    fontFamily: "Helvetica-Bold",
+    color: COLOR.navy,
+  },
+  quoteDetailDivider: {
+    height: 1,
+    backgroundColor: COLOR.border,
+    marginVertical: 6,
+  },
+  amountDueLabel: {
+    fontSize: 9,
+    letterSpacing: 1,
+    fontFamily: "Helvetica-Bold",
+    color: COLOR.navy,
+  },
+  amountDueValue: {
+    fontSize: 14,
+    fontFamily: "Helvetica-Bold",
+    color: COLOR.blue,
   },
 
   // Meta boxes row
@@ -414,38 +491,77 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
           <View style={styles.companyInfo}>
             <Text style={styles.companyName}>Clearrail Inc.</Text>
             <Text style={styles.companyLine}>
-              123 Industrial Ave, Mississauga, ON
+              1050 Antonio Crt Unit 2/3
             </Text>
+            <Text style={styles.companyLine}>Severn, Ontario</Text>
             <Text style={styles.companyLine}>
-              (555) 123-4567 · info@clearrail.com
+              1-705-835-3450 · info@clearrail.ca
             </Text>
-            <Text style={styles.companyLine}>www.clearrail.com</Text>
           </View>
         </View>
         <View style={styles.headerRule} />
 
-        {/* Meta row */}
-        <View style={styles.metaRow}>
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>QUOTE #</Text>
-            <Text style={styles.metaValue}>{data.quoteNumber}</Text>
+        {/* Bill To + Quote details (incl. amount due) */}
+        <View style={styles.billRow}>
+          <View style={styles.billBox}>
+            <Text style={styles.billLabel}>BILL TO</Text>
+            {data.customer?.name ? (
+              <Text style={styles.billName}>{data.customer.name}</Text>
+            ) : (
+              <Text style={[styles.billName, { color: COLOR.muted }]}>
+                —
+              </Text>
+            )}
+            {data.customer?.phone ? (
+              <Text style={styles.billLine}>{data.customer.phone}</Text>
+            ) : null}
+            {data.customer?.email ? (
+              <Text style={styles.billLine}>{data.customer.email}</Text>
+            ) : null}
+            {(() => {
+              const addr = data.customer?.address;
+              if (!addr) return null;
+              const line1 = [addr.street, addr.apartment]
+                .filter(Boolean)
+                .join(", ");
+              const line2 = [
+                addr.city,
+                [addr.province, addr.postalCode].filter(Boolean).join(" "),
+              ]
+                .filter((s) => s && s.length > 0)
+                .join(", ");
+              return (
+                <>
+                  {line1 ? (
+                    <Text style={styles.billLine}>{line1}</Text>
+                  ) : null}
+                  {line2 ? (
+                    <Text style={styles.billLine}>{line2}</Text>
+                  ) : null}
+                </>
+              );
+            })()}
           </View>
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>DATE</Text>
-            <Text style={styles.metaValue}>{data.date}</Text>
-          </View>
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>VALID UNTIL</Text>
-            <Text style={styles.metaValue}>{data.validUntil}</Text>
-          </View>
-        </View>
-        <View style={styles.metaRow}>
-          <View style={styles.metaBox}>
-            <Text style={styles.metaLabel}>PROJECT</Text>
-            <Text style={styles.metaValue}>{data.projectTitle}</Text>
-            <Text style={[styles.companyLine, { marginTop: 4 }]}>
-              {data.projectDetail}
-            </Text>
+          <View style={styles.quoteDetailsBox}>
+            <View style={styles.quoteDetailRow}>
+              <Text style={styles.quoteDetailLabel}>QUOTE #</Text>
+              <Text style={styles.quoteDetailValue}>{data.quoteNumber}</Text>
+            </View>
+            <View style={styles.quoteDetailRow}>
+              <Text style={styles.quoteDetailLabel}>DATE</Text>
+              <Text style={styles.quoteDetailValue}>{data.date}</Text>
+            </View>
+            <View style={styles.quoteDetailRow}>
+              <Text style={styles.quoteDetailLabel}>VALID UNTIL</Text>
+              <Text style={styles.quoteDetailValue}>{data.validUntil}</Text>
+            </View>
+            <View style={styles.quoteDetailDivider} />
+            <View style={styles.quoteDetailRow}>
+              <Text style={styles.amountDueLabel}>AMOUNT DUE (CAD)</Text>
+              <Text style={styles.amountDueValue}>
+                {currency(data.grandTotal)}
+              </Text>
+            </View>
           </View>
         </View>
 

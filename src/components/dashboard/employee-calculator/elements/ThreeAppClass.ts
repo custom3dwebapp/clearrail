@@ -487,7 +487,9 @@ export class ThreeAppClass {
       this.measure.addMarker(mousePos);
       this.measure.setPosition(this.measure.points.length - 1, mousePos);
       if (this.measure.points.length > 2) {
-        this.onSetNumberOfSides(this.measure.points.length - 2);
+        // sidesLength already excludes shift-skipped edges; use its length so
+        // the form's side count matches what is actually billable.
+        this.onSetNumberOfSides(this.measure.sidesLength.length);
         this.onSetSidesLength(this.measure.sidesLength);
         this.onSetNorthAngles(this.measure.northAngles);
       }
@@ -596,7 +598,7 @@ export class ThreeAppClass {
       }
 
       if (!skipTrim) {
-        this.onSetNumberOfSides(this.measure.points.length - 2);
+        this.onSetNumberOfSides(this.measure.sidesLength.length);
         this.onSetSidesLength(this.measure.sidesLength);
         this.measure.removeMarker(this.measure.points.length - 1);
         this.onSetNorthAngles(this.measure.northAngles);

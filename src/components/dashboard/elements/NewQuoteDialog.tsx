@@ -21,6 +21,7 @@ const CANADIAN_PROVINCES = [
 
 export type CustomerDraft = {
   name: string;
+  phone: string;
   email: string;
   street: string;
   apartment: string;
@@ -31,6 +32,7 @@ export type CustomerDraft = {
 
 const EMPTY_DRAFT: CustomerDraft = {
   name: "",
+  phone: "",
   email: "",
   street: "",
   apartment: "",
@@ -109,6 +111,16 @@ export default function NewQuoteDialog({
               value={draft.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="Jane Doe"
+              className="input"
+            />
+          </Field>
+
+          <Field label="Phone">
+            <input
+              type="tel"
+              value={draft.phone}
+              onChange={(e) => update("phone", e.target.value)}
+              placeholder="(555) 123-4567"
               className="input"
             />
           </Field>

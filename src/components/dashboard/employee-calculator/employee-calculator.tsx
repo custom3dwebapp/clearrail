@@ -125,6 +125,7 @@ export default function CanvasConfigurator({
   // /{entryId} so this stays in sync.
   const [pendingCustomer] = useState<{
     name?: string;
+    phone?: string;
     email?: string;
     address?: {
       street?: string;
@@ -147,6 +148,7 @@ export default function CanvasConfigurator({
     const hasAddress = Object.values(address).some(Boolean);
     return {
       name: get("customerName"),
+      phone: get("customerPhone"),
       email: get("customerEmail"),
       address: hasAddress ? address : undefined,
     };
@@ -283,6 +285,7 @@ export default function CanvasConfigurator({
             drawingGenerated,
             quoteGenerated,
             customerName: pendingCustomer.name,
+            customerPhone: pendingCustomer.phone,
             customerEmail: pendingCustomer.email,
             customerAddress: pendingCustomer.address,
             ...drawingDataPatch,
@@ -489,6 +492,7 @@ export default function CanvasConfigurator({
           drawingData,
           quoteGenerated: !show,
           customerName: pendingCustomer.name,
+          customerPhone: pendingCustomer.phone,
           customerEmail: pendingCustomer.email,
           customerAddress: pendingCustomer.address,
         });
@@ -785,6 +789,15 @@ export default function CanvasConfigurator({
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
 
+      // Prefer the saved entry (after first save) but fall back to whatever
+      // came in via URL params so a PDF generated mid-session still has the
+      // bill-to info the user just typed in.
+      const customer = {
+        name: entry?.customerName ?? pendingCustomer.name,
+        phone: entry?.customerPhone ?? pendingCustomer.phone,
+        email: entry?.customerEmail ?? pendingCustomer.email,
+        address: entry?.customerAddress ?? pendingCustomer.address,
+      };
       const data = {
         quoteNumber: `CR-${today.getFullYear()}-${mm}${dd}`,
         date: formatDate(today),
@@ -803,6 +816,7 @@ export default function CanvasConfigurator({
         tax,
         grandTotal,
         sceneImage,
+        customer,
       };
 
       const blob = await pdf(<QuotePdfDocument data={data} />).toBlob();
@@ -1033,9 +1047,16 @@ export default function CanvasConfigurator({
             </button>
           )} */}
 
-          {isFormEnabled && (
+          {/* Bottom-right action cluster — context-aware:
+              • Create Drawing (before the drawing exists)
+              • Generate Quote  (drawing made, still in form view)
+              • Download PDF    (in the quote view) */}
+          <div
+            data-html2canvas-ignore="true"
+            className="absolute bottom-0 right-0 m-4 z-10 flex gap-2"
+          >
+            {isFormEnabled ? (
               <button
-                data-html2canvas-ignore="true"
                 onClick={onClickGenerateDrawing}
                 disabled={!canCreateDrawing}
                 title={
@@ -1043,13 +1064,31 @@ export default function CanvasConfigurator({
                     ? "Create drawing from entered sides"
                     : "Enter number of sides and a length for each side first"
                 }
-                className={`absolute bottom-0 right-0 m-4 z-10 text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700 ${
+                className={`text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700 ${
                   !canCreateDrawing ? "opacity-50 cursor-not-allowed" : ""
                 }`}
               >
                 Create Drawing
               </button>
+            ) : show ? (
+              <button
+                onClick={nextButton}
+                className="text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700"
+              >
+                Generate Quote
+              </button>
+            ) : (
+              <button
+                onClick={onClickDownloadPdf}
+                disabled={isGeneratingPdf}
+                className={`text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 ${
+                  isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
+                }`}
+              >
+                {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
+              </button>
             )}
+          </div>
         </div>
 
         {/* Configuration part */}
@@ -1109,14 +1148,6 @@ export default function CanvasConfigurator({
                       {incompleteSidesPrompt}
                     </div>
                   )}
-                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
-                    <button
-                      onClick={nextButton}
-                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2"
-                    >
-                      Generate Quote
-                    </button>
-                  </div>
                 </>
               ) : (
                 <div className="pt-2">
@@ -1157,15 +1188,6 @@ export default function CanvasConfigurator({
                     >
                       Submit
                     </button>
-                     <button
-                      onClick={onClickDownloadPdf}
-                      disabled={isGeneratingPdf}
-                      className={`bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded-xl my-1 ${
-                        isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
-                      }`}
-                    >
-                      {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
-                    </button> 
                   </div>
                 </div>
               )}

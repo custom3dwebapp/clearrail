@@ -83,6 +83,7 @@ export default defineSchema({
     quoteTotal: v.optional(v.number()),
 
     customerName: v.optional(v.string()),
+    customerPhone: v.optional(v.string()),
     customerEmail: v.optional(v.string()),
     customerAddress: v.optional(
       v.object({

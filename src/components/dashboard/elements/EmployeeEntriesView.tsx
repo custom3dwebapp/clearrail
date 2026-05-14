@@ -46,6 +46,7 @@ export default function EmployeeEntriesView() {
   function handleProceed(draft: CustomerDraft) {
     const params = new URLSearchParams();
     if (draft.name) params.set("customerName", draft.name);
+    if (draft.phone) params.set("customerPhone", draft.phone);
     if (draft.email) params.set("customerEmail", draft.email);
     if (draft.street) params.set("street", draft.street);
     if (draft.apartment) params.set("apartment", draft.apartment);
