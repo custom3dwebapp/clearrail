@@ -27,9 +27,11 @@ import {
   newId,
 } from "./elements/annotations";
 import type { Pricing } from "@/lib/pricing";
-import { pickPrices, GLASS_36_INCH_MULTIPLIER } from "@/lib/pricing";
-import { TAX_RATE } from "@/lib/constants";
-import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
+import {
+  computeQuoteBreakdown,
+  computeQuoteGrandTotal,
+} from "@/lib/quoteTotal";
+import { formatPanelSizes } from "@/utils/glassCalculator";
 import {
   type ConnectorData,
   type ConnectorSelection,
@@ -225,6 +227,25 @@ export default function CanvasConfigurator({
             drawingDataPatch = { drawingData: rawData };
           }
         }
+        // When the quote view is active and the scene has a real polygon,
+        // recompute the grand total so the list page can show it.
+        const quoteGenerated = !show;
+        let quoteTotalPatch: Record<string, number> = {};
+        if (quoteGenerated && threeScene?.measure) {
+          const lengths = threeScene.measure.sidesLengthforQuote ?? [];
+          if (lengths.length > 0) {
+            quoteTotalPatch = {
+              quoteTotal: computeQuoteGrandTotal({
+                pricing,
+                lengthOfSidesArray: lengths,
+                blackMatt: blackMattOption,
+                concreteScrew: screwType,
+                isglassHeight42,
+                connectorSelection,
+              }),
+            };
+          }
+        }
         if (currentEntryId) {
           await updateEntry({
             id: currentEntryId,
@@ -241,8 +262,9 @@ export default function CanvasConfigurator({
               connectorSelection,
               annotations,
               drawingGenerated,
-              quoteGenerated: !show,
+              quoteGenerated,
               ...drawingDataPatch,
+              ...quoteTotalPatch,
             },
           });
         } else {
@@ -259,11 +281,12 @@ export default function CanvasConfigurator({
             connectorSelection,
             annotations,
             drawingGenerated,
-            quoteGenerated: !show,
+            quoteGenerated,
             customerName: pendingCustomer.name,
             customerEmail: pendingCustomer.email,
             customerAddress: pendingCustomer.address,
             ...drawingDataPatch,
+            ...quoteTotalPatch,
           });
           setCurrentEntryId(newId);
           // Same guard as in onClickGenerateDrawing — prevent the apply
@@ -633,25 +656,32 @@ export default function CanvasConfigurator({
         sceneImage = cropToContent(canvas);
       }
 
-      // Mirror the pricing math from <Quote>.
       const isBlackMatt = blackMattOption;
       const isConcrete = screwType;
-      const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
+      const breakdown = computeQuoteBreakdown({
+        pricing,
+        lengthOfSidesArray,
         blackMatt: isBlackMatt,
         concreteScrew: isConcrete,
-        heightFactor: isglassHeight42 ? 1 : GLASS_36_INCH_MULTIPLIER,
+        isglassHeight42,
+        connectorSelection,
       });
       const {
-        totalCost: connectorCostTotal,
+        perSide,
+        totalPanelCost,
+        totalSpigotCost,
+        totalFastnerCost,
+        totalPanelNumbers,
+        connectorCostTotal,
+        subtotal,
+        tax,
+        grandTotal,
+      } = breakdown;
+      const {
         totalQuantity: connectorQuantityTotal,
         items: connectorItems,
         finishName: connectorFinishName,
       } = connectorSelection;
-
-      let totalPanelCost = 0;
-      let totalSpigotCost = 0;
-      let totalFastnerCost = 0;
-      let totalPanelNumbers = 0;
 
       type PdfSide = {
         label: string;
@@ -664,61 +694,39 @@ export default function CanvasConfigurator({
           total: number;
         }[];
       };
-      const sides: PdfSide[] = lengthOfSidesArray.map((length: number[], i: number) => {
-        const sideLen = length[0];
-        const adjusted = length[length.length - 1];
-        const [panelLength, smallerPanels, largerPanels, numberOfPanels] =
-          glassCalculator(adjusted);
-        const numberOfSpigots = numberOfPanels * 2;
-        const numberOfFasteners = numberOfSpigots * 4;
-        const panelCost = sideLen * glassPanelCost;
-        const spigotCost = numberOfSpigots * spigotsCost;
-        const fastenerCost = numberOfFasteners * fastnerCost;
-        const sideTotal = panelCost + spigotCost + fastenerCost;
-
-        totalPanelCost += panelCost;
-        totalSpigotCost += spigotCost;
-        totalFastnerCost += fastenerCost;
-        totalPanelNumbers += numberOfPanels;
-
-        return {
-          label: `Side ${i + 1} · ${formatInches(sideLen)}`,
-          total: sideTotal,
-          items: [
-            {
-              kind: "panels" as const,
-              name: "Glass Panels",
-              detail: formatPanelSizes(panelLength, smallerPanels, largerPanels),
-              quantity: numberOfPanels,
-              total: panelCost,
-            },
-            {
-              kind: "spigots" as const,
-              name: "Spigots",
-              detail: isBlackMatt ? "Black matt finish" : "Satin finish",
-              quantity: numberOfSpigots,
-              total: spigotCost,
-            },
-            {
-              kind: "fasteners" as const,
-              name: "Fasteners",
-              detail: isConcrete
-                ? "Caliburn concrete screws"
-                : "GRK wood structural",
-              quantity: numberOfFasteners,
-              total: fastenerCost,
-            },
-          ],
-        };
-      });
-
-      const subtotal =
-        totalPanelCost +
-        totalSpigotCost +
-        totalFastnerCost +
-        connectorCostTotal;
-      const tax = subtotal * TAX_RATE;
-      const grandTotal = subtotal + tax;
+      const sides: PdfSide[] = perSide.map((s, i) => ({
+        label: `Side ${i + 1} · ${formatInches(s.sideLen)}`,
+        total: s.sideTotal,
+        items: [
+          {
+            kind: "panels" as const,
+            name: "Glass Panels",
+            detail: formatPanelSizes(
+              s.panelLength,
+              s.smallerPanels,
+              s.largerPanels,
+            ),
+            quantity: s.numberOfPanels,
+            total: s.panelCost,
+          },
+          {
+            kind: "spigots" as const,
+            name: "Spigots",
+            detail: isBlackMatt ? "Black matt finish" : "Satin finish",
+            quantity: s.numberOfSpigots,
+            total: s.spigotCost,
+          },
+          {
+            kind: "fasteners" as const,
+            name: "Fasteners",
+            detail: isConcrete
+              ? "Caliburn concrete screws"
+              : "GRK wood structural",
+            quantity: s.numberOfFasteners,
+            total: s.fastenerCost,
+          },
+        ],
+      }));
 
       type TotalsRow = {
         kind: "panels" | "spigots" | "fasteners" | "connectors";
@@ -896,7 +904,7 @@ export default function CanvasConfigurator({
           >
             {isFormEnabled ? (
               <div className="bg-white rounded-md shadow-md">
-                <input
+                {/* <input
                   type="file"
                   id="settings-upload"
                   accept=".json"
@@ -909,7 +917,7 @@ export default function CanvasConfigurator({
                 >
                   <FileCheck className="w-4 h-4 text-neutral-500 mr-2" />
                   Open File
-                </label>
+                </label> */}
               </div>
             ) : (
               <>
@@ -945,7 +953,7 @@ export default function CanvasConfigurator({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="bg-white rounded-md shadow-md">
+                {/* <div className="bg-white rounded-md shadow-md">
                   <button
                     className="flex items-center text-sm px-3 py-2 hover:bg-gray-50 rounded-md w-full"
                     onClick={onClickDownloadDrawing}
@@ -953,7 +961,7 @@ export default function CanvasConfigurator({
                     <Save className="w-4 h-4 text-neutral-500 mr-2" />
                     Save File
                   </button>
-                </div>
+                </div> */}
               </>
             )}
           </div>
@@ -1011,7 +1019,7 @@ export default function CanvasConfigurator({
           </div>
 
           {/* Bottom-right — Reset (only after drawing is created) */}
-          {!isFormEnabled && (
+          {/* {!isFormEnabled && (
             <button
               data-html2canvas-ignore="true"
               onClick={onClickRestart}
@@ -1020,7 +1028,7 @@ export default function CanvasConfigurator({
             >
               Reset
             </button>
-          )}
+          )} */}
         </div>
 
         {/* Configuration part */}

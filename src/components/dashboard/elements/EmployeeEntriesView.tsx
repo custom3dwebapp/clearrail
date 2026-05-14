@@ -21,6 +21,12 @@ function formatDate(ms: number): string {
   });
 }
 
+const currencyFormatter = new Intl.NumberFormat("en-CA", {
+  style: "currency",
+  currency: "CAD",
+  maximumFractionDigits: 2,
+});
+
 export default function EmployeeEntriesView() {
   const entries = useEmployeeEntriesMine();
   const deleteEntry = useDeleteEmployeeEntry();
@@ -84,10 +90,16 @@ export default function EmployeeEntriesView() {
                   Created by
                 </th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                  Customer name
+                </th>
+                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider">
                   Customer email
                 </th>
-                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-32 text-center">
+                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-20 text-center">
                   Sides
+                </th>
+                <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-32 text-right">
+                  Total
                 </th>
                 <th className="py-3 px-4 text-xs font-semibold text-gray-600 uppercase tracking-wider w-32 text-center">
                   Status
@@ -100,13 +112,13 @@ export default function EmployeeEntriesView() {
             <tbody className="divide-y divide-gray-100">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-gray-400">
                     Loading...
                   </td>
                 </tr>
               ) : entries.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-gray-400">
+                  <td colSpan={8} className="py-12 text-center text-gray-400">
                     No entries yet. Click <strong>New Quote</strong> to start.
                   </td>
                 </tr>
@@ -125,12 +137,25 @@ export default function EmployeeEntriesView() {
                       )}
                     </td>
                     <td className="py-3 px-4 text-gray-900 truncate">
-                      {entry.email || (
-                        <span className="text-gray-400 italic">no email</span>
+                      {entry.customerName || (
+                        <span className="text-gray-400 italic">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-gray-900 truncate">
+                      {entry.customerEmail || entry.email || (
+                        <span className="text-gray-400 italic">—</span>
                       )}
                     </td>
                     <td className="py-3 px-4 text-gray-600 text-center">
                       {entry.numberOfSides || "—"}
+                    </td>
+                    <td className="py-3 px-4 text-gray-900 text-right font-medium">
+                      {typeof entry.quoteTotal === "number" &&
+                      entry.quoteTotal > 0 ? (
+                        currencyFormatter.format(entry.quoteTotal)
+                      ) : (
+                        <span className="text-gray-400 italic">—</span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-center">
                       <span

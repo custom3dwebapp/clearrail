@@ -80,6 +80,7 @@ export default defineSchema({
     drawingGenerated: v.boolean(),
     drawingData: v.optional(v.any()),
     quoteGenerated: v.optional(v.boolean()),
+    quoteTotal: v.optional(v.number()),
 
     customerName: v.optional(v.string()),
     customerEmail: v.optional(v.string()),
