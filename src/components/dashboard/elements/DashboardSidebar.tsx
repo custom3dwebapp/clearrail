@@ -11,7 +11,7 @@ interface DashboardSidebarProps {
 }
 
 const TABS: { id: DashboardTab; label: string; icon: typeof DollarSign }[] = [
-  { id: "employeeEntries", label: "Employee Quotes", icon: FileUser },
+  { id: "employeeEntries", label: "Office Quotes", icon: FileUser },
   { id: "quotes", label: "Customer Quotes", icon: File },
   { id: "pricing", label: "Pricing", icon: CircleDollarSign },
 ];

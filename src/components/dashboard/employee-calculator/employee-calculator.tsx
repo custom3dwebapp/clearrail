@@ -337,9 +337,12 @@ export default function CanvasConfigurator({
   const unitDisabled =
     !canChangeUnit || !threeScene?.measure || !isFormEnabled;
 
+  // Shift-skipped edges are excluded from sidesLength (see DrawTool.update),
+  // so sidesLength.length can be < numberOfSides legitimately. Only require
+  // that the user has filled in every visible side input.
   const canCreateDrawing =
     numberOfSides > 0 &&
-    sidesLength.length === numberOfSides &&
+    sidesLength.length > 0 &&
     !sidesLength.some(
       (l) => l === undefined || l === null || (l as unknown as string) === ""
     );
@@ -818,20 +821,20 @@ export default function CanvasConfigurator({
     }
   };
 
-  const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!threeScene?.shouldDraw) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const contents = e.target?.result as string;
-      const jsonData = JSON.parse(contents);
-      threeScene.generateDrawingWithJson(jsonData);
-      setIsFormEnabled(false);
-    };
-    reader.readAsText(file);
-    event.target.value = "";
-  };
+  // const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
+  //   if (!threeScene?.shouldDraw) return;
+  //   const file = event.target.files?.[0];
+  //   if (!file) return;
+  //   const reader = new FileReader();
+  //   reader.onload = function (e) {
+  //     const contents = e.target?.result as string;
+  //     const jsonData = JSON.parse(contents);
+  //     threeScene.generateDrawingWithJson(jsonData);
+  //     setIsFormEnabled(false);
+  //   };
+  //   reader.readAsText(file);
+  //   event.target.value = "";
+  // };
 
   const nextButton = () => {
     if (isFormEnabled) {
@@ -1000,7 +1003,7 @@ export default function CanvasConfigurator({
               </button>
             </div>
 
-            {isFormEnabled && (
+            {/* {isFormEnabled && (
               <button
                 onClick={onClickGenerateDrawing}
                 disabled={!canCreateDrawing}
@@ -1015,7 +1018,7 @@ export default function CanvasConfigurator({
               >
                 Create Drawing
               </button>
-            )}
+            )} */}
           </div>
 
           {/* Bottom-right — Reset (only after drawing is created) */}
@@ -1029,6 +1032,24 @@ export default function CanvasConfigurator({
               Reset
             </button>
           )} */}
+
+          {isFormEnabled && (
+              <button
+                data-html2canvas-ignore="true"
+                onClick={onClickGenerateDrawing}
+                disabled={!canCreateDrawing}
+                title={
+                  canCreateDrawing
+                    ? "Create drawing from entered sides"
+                    : "Enter number of sides and a length for each side first"
+                }
+                className={`absolute bottom-0 right-0 m-4 z-10 text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700 ${
+                  !canCreateDrawing ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                Create Drawing
+              </button>
+            )}
         </div>
 
         {/* Configuration part */}
