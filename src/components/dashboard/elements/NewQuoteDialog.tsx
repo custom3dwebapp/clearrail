@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { formatPhone, phoneDigits } from "@/lib/phone";
 
@@ -67,6 +68,7 @@ export default function NewQuoteDialog({
   }, [open, onClose]);
 
   if (!open) return null;
+  if (typeof document === "undefined") return null;
 
   const update = <K extends keyof CustomerDraft>(
     key: K,
@@ -76,7 +78,7 @@ export default function NewQuoteDialog({
   const handleContinue = () => onProceed(draft);
   const handleSkip = () => onProceed(EMPTY_DRAFT);
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center"
       aria-modal="true"
@@ -252,7 +254,8 @@ export default function NewQuoteDialog({
           appearance: none;
         }
       `}</style>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
