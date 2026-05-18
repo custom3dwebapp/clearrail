@@ -487,7 +487,9 @@ export class ThreeAppClass {
       this.measure.addMarker(mousePos);
       this.measure.setPosition(this.measure.points.length - 1, mousePos);
       if (this.measure.points.length > 2) {
-        this.onSetNumberOfSides(this.measure.points.length - 2);
+        // sidesLength already excludes shift-skipped edges; use its length so
+        // the form's side count matches what is actually billable.
+        this.onSetNumberOfSides(this.measure.sidesLength.length);
         this.onSetSidesLength(this.measure.sidesLength);
         this.onSetNorthAngles(this.measure.northAngles);
       }
@@ -567,7 +569,22 @@ export class ThreeAppClass {
     this.renderer.setPixelRatio(window.devicePixelRatio);
   };
 
-  generateDrawingWithJson = (jsonData: any) => {
+  // skipTrim=true is used by the DB-load path in employee-calculator. The
+  // file-load flow (downloadDrawing + Open File) saves with an extra
+  // "cursor-preview" marker, and the original code below removes one
+  // marker on load to compensate. Our DB save already captures the final
+  // state (no preview), so for that path we skip the trim — otherwise
+  // each reload would lose one real point/side.
+  generateDrawingWithJson = (jsonData: any, skipTrim: boolean = false) => {
+    // measure is lazily created on first canvas click — when restoring from
+    // saved data there's been no click, so initialize it here.
+    if (this.measure === null) {
+      this.measure = new Measure();
+      const unit =
+        jsonData.unit || (this.onIsUnitFt() ? "ft" : "in");
+      this.measure.init(this.scene, unit);
+    }
+
     if (jsonData.points) {
       for (let i = 0; i < jsonData.points.length; i++) {
         const jsonPoint = jsonData.points[i];
@@ -580,10 +597,12 @@ export class ThreeAppClass {
         this.measure.setPosition(i, point);
       }
 
-      this.onSetNumberOfSides(this.measure.points.length - 2);
-      this.onSetSidesLength(this.measure.sidesLength);
-      this.measure.removeMarker(this.measure.points.length - 1);
-      this.onSetNorthAngles(this.measure.northAngles);
+      if (!skipTrim) {
+        this.onSetNumberOfSides(this.measure.sidesLength.length);
+        this.onSetSidesLength(this.measure.sidesLength);
+        this.measure.removeMarker(this.measure.points.length - 1);
+        this.onSetNorthAngles(this.measure.northAngles);
+      }
     }
 
     //  this.measure.addMarker(mousePos);
@@ -598,22 +617,37 @@ export class ThreeAppClass {
     this.shouldDraw = false;
   };
 
-  downloadDrawing = (distanceFromGP: any) => {
+  // Returns the same shape that downloadDrawing serializes — used by the
+  // employee-calculator entry persistence so reloads can restore the canvas
+  // via generateDrawingWithJson. Explicitly converts THREE.Vector3 instances
+  // on point.position to plain {x,y,z} objects (Convex rejects class
+  // instances). Other fields are already plain JSON.
+  getDrawingData = (distanceFromGP: any) => {
     const objects = this.scene.children.filter(
       (obj: any) =>
         obj instanceof THREE.Group ||
         (obj instanceof THREE.Mesh &&
           obj.geometry instanceof THREE.PlaneGeometry)
     );
-
-    const data = {
-      points: this.measure.points,
-      skipEdges: this.measure.skipEdges,
+    return {
+      points: this.measure.points.map((p: any) => ({
+        position: {
+          x: p.position.x,
+          y: p.position.y,
+          z: p.position.z,
+        },
+      })),
+      skipEdges: [...this.measure.skipEdges],
       unit: this.measure.unit,
       distanceFromGP: distanceFromGP,
-      objects: objects.map((object: any) => object.toJSON()),
+      objects: objects.map((object: any) =>
+        JSON.parse(JSON.stringify(object.toJSON())),
+      ),
     };
+  };
 
+  downloadDrawing = (distanceFromGP: any) => {
+    const data = this.getDrawingData(distanceFromGP);
     const jsonData = JSON.stringify(data, null, 2);
     const blob = new Blob([jsonData], { type: "application/json" });
 

@@ -1,8 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSceneStore } from "./elements/SceneContext";
+import {
+  useEmployeeEntry,
+  useUpdateEmployeeEntry,
+  useCreateEmployeeEntry,
+} from "@/lib/convexUtil";
+import type { Id } from "../../../../convex/_generated/dataModel";
 import {
   SidesLength,
   Angles,
@@ -21,9 +27,11 @@ import {
   newId,
 } from "./elements/annotations";
 import type { Pricing } from "@/lib/pricing";
-import { pickPrices, GLASS_36_INCH_MULTIPLIER } from "@/lib/pricing";
-import { TAX_RATE } from "@/lib/constants";
-import glassCalculator, { formatPanelSizes } from "@/utils/glassCalculator";
+import {
+  computeQuoteBreakdown,
+  computeQuoteGrandTotal,
+} from "@/lib/quoteTotal";
+import { formatPanelSizes } from "@/utils/glassCalculator";
 import {
   type ConnectorData,
   type ConnectorSelection,
@@ -37,6 +45,50 @@ import {
   ArrowLeft,
   ArrowRight,
 } from "lucide-react";
+import NewQuoteDialog, {
+  type CustomerDraft,
+} from "../elements/NewQuoteDialog";
+
+function ReadOnlyGeometrySummary({
+  sidesCount,
+  angles,
+  distanceFromGP,
+  isglassHeight42,
+}: {
+  sidesCount: number;
+  angles: number[];
+  distanceFromGP: number;
+  isglassHeight42: boolean;
+}) {
+  const distanceLabel =
+    distanceFromGP === 0 ? "Center Line" : "Standard Wood Deck";
+  const heightLabel = isglassHeight42 ? '42"' : '36"';
+  const anglesLabel =
+    angles.length > 0
+      ? angles.map((a) => `${a}°`).join(", ")
+      : "—";
+
+  const rows: { label: string; value: string }[] = [
+    { label: "Sides", value: String(sidesCount || "—") },
+    { label: "Angles", value: anglesLabel },
+    { label: "Distance", value: distanceLabel },
+    { label: "Panel height", value: heightLabel },
+  ];
+
+  return (
+    <div className="py-5 flex flex-col gap-2 border-b border-[#DBDBDB]">
+      {rows.map((row) => (
+        <div
+          key={row.label}
+          className="flex items-baseline text-sm"
+        >
+          <span className="w-28 shrink-0 text-gray-500">{row.label}</span>
+          <span className="font-medium text-gray-900">{row.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
   ssr: false,
@@ -59,9 +111,11 @@ const ThreeScene = dynamic(() => import("./elements/ThreeScene"), {
 export default function CanvasConfigurator({
   pricing,
   connectors,
+  entryId,
 }: {
   pricing: Pricing;
   connectors: ConnectorData;
+  entryId?: Id<"employeeCalculatorEntries">;
 }) {
   const [show, setShow] = useState(true);
   const [email, setEmail] = useState("");
@@ -76,6 +130,7 @@ export default function CanvasConfigurator({
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfCustomerPromptOpen, setPdfCustomerPromptOpen] = useState(false);
 
   // Wraps the three.js canvas + annotation overlay so html2canvas can
   // snapshot both together (toolbars inside are marked with
@@ -87,6 +142,7 @@ export default function CanvasConfigurator({
     setNumberOfSides,
     sidesLength,
     setSidesLength,
+    northAngles,
     setNorthAngles,
     threeScene,
     isUnitFt,
@@ -101,6 +157,187 @@ export default function CanvasConfigurator({
     setIsGlassHeight42,
   } = useSceneStore();
 
+  // === Load/save persistence ===
+  // Lazy-create model: entry is only created in the database when the user
+  // clicks "Create Drawing". Until then, currentEntryId is undefined and no
+  // hydration or save happens. After creation we update the URL via
+  // history.replaceState so the page doesn't unmount.
+  const [currentEntryId, setCurrentEntryId] = useState(entryId);
+
+  // Read customer details from URL query params (passed in from the
+  // "New Quote" dialog). Captured once at mount; persisted only when we
+  // actually create the entry. Subsequent navigations rewrite the URL to
+  // /{entryId} so this stays in sync.
+  const [pendingCustomer] = useState<{
+    name?: string;
+    phone?: string;
+    email?: string;
+    address?: {
+      street?: string;
+      apartment?: string;
+      city?: string;
+      province?: string;
+      postalCode?: string;
+    };
+  }>(() => {
+    if (typeof window === "undefined") return {};
+    const p = new URLSearchParams(window.location.search);
+    const get = (k: string) => p.get(k) || undefined;
+    const address = {
+      street: get("street"),
+      apartment: get("apartment"),
+      city: get("city"),
+      province: get("province"),
+      postalCode: get("postalCode"),
+    };
+    const hasAddress = Object.values(address).some(Boolean);
+    return {
+      name: get("customerName"),
+      phone: get("customerPhone"),
+      email: get("customerEmail"),
+      address: hasAddress ? address : undefined,
+    };
+  });
+  const entry = useEmployeeEntry(currentEntryId);
+  const updateEntry = useUpdateEmployeeEntry();
+  const createEntry = useCreateEmployeeEntry();
+  const [hydrated, setHydrated] = useState(!entryId);
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Apply the saved drawingData to threeScene once both the entry and the
+  // 3D scene are ready. We track the threeScene instance so that when the
+  // scene is recreated (hot reload, remount) the restore re-runs against
+  // the new instance instead of leaving it blank.
+  // generateDrawingWithJson only restores the polygon outline; we then call
+  // generateFinalDrawing to re-render the glass panels / spigots / labels.
+  const lastAppliedSceneRef = useRef<unknown>(null);
+  useEffect(() => {
+    if (!entry || !threeScene) return;
+    if (lastAppliedSceneRef.current === threeScene) return;
+    if (entry.drawingData) {
+      try {
+        // Reset measure + drawing flag before loading. The scene is
+        // constructed with shouldDraw=true and measure=null, but the
+        // mouse-move handler will *also* lazily create measure with a
+        // stray cursor point if the user's pointer is over the canvas
+        // when the page loads. If that happens before this effect runs,
+        // generateDrawingWithJson sees measure!=null, skips its init,
+        // and appends the saved points on top of the cursor point —
+        // producing a phantom side on reload. Force a clean slate here.
+        threeScene.shouldDraw = false;
+        threeScene.measure = null;
+
+        // skipTrim=true so the loader doesn't strip the last marker (our
+        // saved data is the final state, not a mid-draw snapshot).
+        threeScene.generateDrawingWithJson(entry.drawingData, true);
+        // Single source of truth for the unit: entry.isUnitFt (saved
+        // write-once at create time). generateDrawingWithJson initializes
+        // measure.unit from jsonData.unit and an onIsUnitFt closure that
+        // was captured at scene-construction time (before hydration), so
+        // it can land on the wrong unit even when entry.isUnitFt is right.
+        // Force the canonical unit here before final-drawing render.
+        if (threeScene.measure) {
+          threeScene.measure.unit = entry.isUnitFt ? "ft" : "in";
+        }
+        // generateDrawingWithJson with skipTrim=true won't push form state
+        // back; our hydration effect already set the form correctly.
+        if (entry.drawingGenerated) {
+          threeScene.generateFinalDrawing(entry.distanceFromGP);
+        }
+      } catch (err) {
+        console.error("Failed to restore drawing:", err);
+      }
+    }
+    lastAppliedSceneRef.current = threeScene;
+  }, [entry, threeScene]);
+
+  // Hydrate state once when entry first loads
+  useEffect(() => {
+    if (!currentEntryId || hydrated) return;
+    if (!entry) return;
+    setNumberOfSides(entry.numberOfSides);
+    setSidesLength(entry.sidesLength);
+    setNorthAngles(entry.northAngles);
+    setIsUnitFt(entry.isUnitFt);
+    setIsGlassHeight42(entry.isglassHeight42);
+    setDistanceFromGP(entry.distanceFromGP);
+    setEmail(entry.email);
+    setBlackMattOption(entry.blackMattOption);
+    setScrewType(entry.screwType);
+    setConnectorSelection(entry.connectorSelection ?? EMPTY_CONNECTOR_SELECTION);
+    setAnnotations(Array.isArray(entry.annotations) ? entry.annotations : []);
+    setIsFormEnabled(!entry.drawingGenerated);
+    // show=true means form view, show=false means quote view
+    setShow(!entry.quoteGenerated);
+    setHydrated(true);
+  }, [entry, currentEntryId, hydrated, setNumberOfSides, setSidesLength, setNorthAngles, setIsUnitFt, setIsGlassHeight42, setDistanceFromGP, setIsFormEnabled]);
+
+  // Debounced save for *mutable* fields only.
+  //
+  // Geometry (numberOfSides, sidesLength, northAngles, isUnitFt,
+  // isglassHeight42, distanceFromGP, drawingData) is write-once — it is
+  // persisted when onClickGenerateDrawing creates the entry and never
+  // touched again. Re-sending it on every keystroke was overwriting the
+  // canonical snapshot and corrupting the rendered drawing on reload.
+  //
+  // Only runs once an entry exists. The previous "create on the fly"
+  // fallback was removed for the same reason: create happens exactly
+  // once, in the click handler.
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!currentEntryId) return;
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    saveTimeoutRef.current = setTimeout(async () => {
+      try {
+        const quoteGenerated = !show;
+        let quoteTotalPatch: Record<string, number> = {};
+        if (quoteGenerated && threeScene?.measure) {
+          const lengths = threeScene.measure.sidesLengthforQuote ?? [];
+          if (lengths.length > 0) {
+            quoteTotalPatch = {
+              quoteTotal: computeQuoteGrandTotal({
+                pricing,
+                lengthOfSidesArray: lengths,
+                blackMatt: blackMattOption,
+                concreteScrew: screwType,
+                isglassHeight42,
+                connectorSelection,
+              }),
+            };
+          }
+        }
+        await updateEntry({
+          id: currentEntryId,
+          patch: {
+            email,
+            blackMattOption,
+            screwType,
+            connectorSelection,
+            annotations,
+            quoteGenerated,
+            ...quoteTotalPatch,
+          },
+        });
+      } catch (err) {
+        console.error("Save failed:", err);
+      }
+    }, 600);
+    return () => {
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    hydrated,
+    currentEntryId,
+    show,
+    email,
+    blackMattOption,
+    screwType,
+    connectorSelection,
+    annotations,
+    isglassHeight42,
+  ]);
+
   const setUnit = (wantFt: boolean) => {
     if (isUnitFt === wantFt) return;
     if (!canChangeUnit) return;
@@ -113,9 +350,12 @@ export default function CanvasConfigurator({
   const unitDisabled =
     !canChangeUnit || !threeScene?.measure || !isFormEnabled;
 
+  // Shift-skipped edges are excluded from sidesLength (see DrawTool.update),
+  // so sidesLength.length can be < numberOfSides legitimately. Only require
+  // that the user has filled in every visible side input.
   const canCreateDrawing =
     numberOfSides > 0 &&
-    sidesLength.length === numberOfSides &&
+    sidesLength.length > 0 &&
     !sidesLength.some(
       (l) => l === undefined || l === null || (l as unknown as string) === ""
     );
@@ -162,36 +402,36 @@ export default function CanvasConfigurator({
     event.target.value = "";
   };
 
-  const onClickRestart = () => {
-    if (threeScene === null) return;
-    if (threeScene.measure === null) return;
-    setCanChangeUnit(false);
-    setIsUnitFt(true);
-    setIsFormEnabled(true);
-    setAnnotations([]);
-    setSelectedAnnotationId(null);
-    threeScene.restartCanvas(isUnitFt);
+  // const onClickRestart = () => {
+  //   if (threeScene === null) return;
+  //   if (threeScene.measure === null) return;
+  //   setCanChangeUnit(false);
+  //   setIsUnitFt(true);
+  //   setIsFormEnabled(true);
+  //   setAnnotations([]);
+  //   setSelectedAnnotationId(null);
+  //   threeScene.restartCanvas(isUnitFt);
 
-    // Return the sidebar to the form view (not the quote view) and clear
-    // the quote-related inputs and any validation prompts.
-    setShow(true);
-    setEmail("");
-    setEmailValidMessage("");
-    setIncompleteFormPrompt("");
-    setIncompleteSidesPrompt("");
+  //   // Return the sidebar to the form view (not the quote view) and clear
+  //   // the quote-related inputs and any validation prompts.
+  //   setShow(true);
+  //   setEmail("");
+  //   setEmailValidMessage("");
+  //   setIncompleteFormPrompt("");
+  //   setIncompleteSidesPrompt("");
 
-    // Reset the right-sidebar form's local state.
-    setBlackMattOption(false);
-    setScrewType(false);
-    setConnectorSelection(EMPTY_CONNECTOR_SELECTION);
+  //   // Reset the right-sidebar form's local state.
+  //   setBlackMattOption(false);
+  //   setScrewType(false);
+  //   setConnectorSelection(EMPTY_CONNECTOR_SELECTION);
 
-    // Reset the shared store fields driving the form + quote.
-    setNumberOfSides(0);
-    setSidesLength([]);
-    setNorthAngles([]);
-    setDistanceFromGP(-2.25);
-    setIsGlassHeight42(true);
-  };
+  //   // Reset the shared store fields driving the form + quote.
+  //   setNumberOfSides(0);
+  //   setSidesLength([]);
+  //   setNorthAngles([]);
+  //   setDistanceFromGP(-2.25);
+  //   setIsGlassHeight42(true);
+  // };
 
   const addTextAnnotation = () => {
     const id = newId();
@@ -231,11 +471,71 @@ export default function CanvasConfigurator({
     setSelectedAnnotationId(id);
   };
 
-  const onClickGenerateDrawing = () => {
+  const onClickGenerateDrawing = async () => {
     if (threeScene === null) return;
     if (threeScene.measure === null) return;
     setIsFormEnabled(false);
+
+    // Finalize the polygon before snapshotting. While shouldDraw is true the
+    // last entry in measure.points is a cursor-preview marker (the one that
+    // follows the mouse between clicks). Right-click would normally strip it,
+    // but if the user clicks "Create Drawing" without right-clicking first
+    // the preview gets baked into the saved drawingData and shows up on
+    // reload as a phantom side. Mirror the right-click finalize here.
+    if (threeScene.shouldDraw) {
+      threeScene.measure.removeMarker(threeScene.measure.points.length - 1);
+      threeScene.shouldDraw = false;
+    }
+
     threeScene.generateFinalDrawing(distanceFromGP);
+
+    // First-time generate creates the DB entry and starts the auto-save loop.
+    if (!currentEntryId) {
+      try {
+        // Only persist drawingData when measure actually has a polygon
+        // (>1 point); otherwise we'd save garbage and overwrite good data
+        // on subsequent saves.
+        const rawData = threeScene.getDrawingData(distanceFromGP);
+        const drawingData =
+          rawData?.points && rawData.points.length > 1 ? rawData : undefined;
+        const newId = await createEntry({
+          numberOfSides,
+          sidesLength,
+          northAngles,
+          isUnitFt,
+          isglassHeight42,
+          distanceFromGP,
+          email,
+          blackMattOption,
+          screwType,
+          connectorSelection,
+          annotations,
+          drawingGenerated: true,
+          drawingData,
+          quoteGenerated: !show,
+          customerName: pendingCustomer.name,
+          customerPhone: pendingCustomer.phone,
+          customerEmail: pendingCustomer.email,
+          customerAddress: pendingCustomer.address,
+        });
+        setCurrentEntryId(newId);
+        setHydrated(true);
+        // Mark this scene as already-applied so the apply effect (which will
+        // run when the new entry loads from Convex) doesn't try to re-add
+        // markers on top of the ones the user already drew.
+        lastAppliedSceneRef.current = threeScene;
+        window.history.replaceState(
+          null,
+          "",
+          `/dashboard/employee-calculator/${newId}`,
+        );
+      } catch (err) {
+        console.error("Failed to create entry:", err);
+        alert(
+          `Failed to save drawing:\n${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
   };
 
   const onClickDownloadDrawing = () => {
@@ -349,10 +649,83 @@ export default function CanvasConfigurator({
       year: "numeric",
     });
 
-  const onClickDownloadPdf = async () => {
+  const handlePdfCustomerSubmit = async (draft: CustomerDraft) => {
+    setPdfCustomerPromptOpen(false);
+
+    const addressParts: PdfCustomerOverride["address"] = {
+      street: draft.street || undefined,
+      apartment: draft.apartment || undefined,
+      city: draft.city || undefined,
+      province: draft.province || undefined,
+      postalCode: draft.postalCode || undefined,
+    };
+    const hasAddress = Object.values(addressParts).some(Boolean);
+
+    const override: PdfCustomerOverride = {
+      name: draft.name || undefined,
+      phone: draft.phone || undefined,
+      email: draft.email || undefined,
+      address: hasAddress ? addressParts : undefined,
+    };
+
+    const anyFilled = Boolean(
+      override.name || override.phone || override.email || override.address,
+    );
+
+    // Persist whatever the user filled in. Customer fields are part of the
+    // mutable patch, so this is a normal update — no impact on the locked
+    // geometry.
+    if (anyFilled && currentEntryId) {
+      try {
+        await updateEntry({
+          id: currentEntryId,
+          patch: {
+            customerName: override.name,
+            customerPhone: override.phone,
+            customerEmail: override.email,
+            customerAddress: override.address,
+          },
+        });
+      } catch (err) {
+        console.error("Failed to save customer info:", err);
+      }
+    }
+
+    // Always generate the PDF — even if the user clicked Skip — so the
+    // download still works. Passing an override object (even an empty one)
+    // is also how we tell onClickDownloadPdf "don't re-open the prompt".
+    await onClickDownloadPdf(override);
+  };
+
+  type PdfCustomerOverride = {
+    name?: string;
+    phone?: string;
+    email?: string;
+    address?: {
+      street?: string;
+      apartment?: string;
+      city?: string;
+      province?: string;
+      postalCode?: string;
+    };
+  };
+
+  // If the entry has no customer name yet, open the same dialog used on
+  // "New Quote" so the user can fill in the bill-to before the PDF is
+  // generated. The dialog handler will save the values to Convex and then
+  // call this again with the typed values as an override (so the PDF uses
+  // them without waiting for the reactive query to refresh).
+  const onClickDownloadPdf = async (
+    customerOverride?: PdfCustomerOverride,
+  ) => {
     if (!threeScene?.measure) return;
     const lengthOfSidesArray = threeScene.measure.sidesLengthforQuote ?? [];
     if (lengthOfSidesArray.length === 0) return;
+
+    if (!customerOverride && !entry?.customerName) {
+      setPdfCustomerPromptOpen(true);
+      return;
+    }
 
     setIsGeneratingPdf(true);
     try {
@@ -385,25 +758,55 @@ export default function CanvasConfigurator({
         sceneImage = cropToContent(canvas);
       }
 
-      // Mirror the pricing math from <Quote>.
+      // react-pdf only supports JPG/PNG, so convert the AVIF logo to a
+      // PNG data URL through an offscreen canvas.
+      let logoImage: string | undefined;
+      try {
+        logoImage = await new Promise<string>((resolve, reject) => {
+          const img = new window.Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const ctx = c.getContext("2d");
+            if (!ctx) return reject(new Error("no 2d context"));
+            ctx.drawImage(img, 0, 0);
+            resolve(c.toDataURL("image/png"));
+          };
+          img.onerror = () => reject(new Error("logo load failed"));
+          img.src = "/images/Clearrail logo 66ccfc (1).avif";
+        });
+      } catch (err) {
+        console.warn("[pdf] logo conversion failed, falling back to text", err);
+      }
+
       const isBlackMatt = blackMattOption;
       const isConcrete = screwType;
-      const { glassPanelCost, spigotsCost, fastnerCost } = pickPrices(pricing, {
+      const breakdown = computeQuoteBreakdown({
+        pricing,
+        lengthOfSidesArray,
         blackMatt: isBlackMatt,
         concreteScrew: isConcrete,
-        heightFactor: isglassHeight42 ? 1 : GLASS_36_INCH_MULTIPLIER,
+        isglassHeight42,
+        connectorSelection,
       });
       const {
-        totalCost: connectorCostTotal,
+        perSide,
+        totalPanelCost,
+        totalSpigotCost,
+        totalFastnerCost,
+        totalPanelNumbers,
+        connectorCostTotal,
+        subtotal,
+        tax,
+        grandTotal,
+      } = breakdown;
+      const {
         totalQuantity: connectorQuantityTotal,
         items: connectorItems,
         finishName: connectorFinishName,
       } = connectorSelection;
-
-      let totalPanelCost = 0;
-      let totalSpigotCost = 0;
-      let totalFastnerCost = 0;
-      let totalPanelNumbers = 0;
 
       type PdfSide = {
         label: string;
@@ -416,61 +819,39 @@ export default function CanvasConfigurator({
           total: number;
         }[];
       };
-      const sides: PdfSide[] = lengthOfSidesArray.map((length: number[], i: number) => {
-        const sideLen = length[0];
-        const adjusted = length[length.length - 1];
-        const [panelLength, smallerPanels, largerPanels, numberOfPanels] =
-          glassCalculator(adjusted);
-        const numberOfSpigots = numberOfPanels * 2;
-        const numberOfFasteners = numberOfSpigots * 4;
-        const panelCost = sideLen * glassPanelCost;
-        const spigotCost = numberOfSpigots * spigotsCost;
-        const fastenerCost = numberOfFasteners * fastnerCost;
-        const sideTotal = panelCost + spigotCost + fastenerCost;
-
-        totalPanelCost += panelCost;
-        totalSpigotCost += spigotCost;
-        totalFastnerCost += fastenerCost;
-        totalPanelNumbers += numberOfPanels;
-
-        return {
-          label: `Side ${i + 1} · ${formatInches(sideLen)}`,
-          total: sideTotal,
-          items: [
-            {
-              kind: "panels" as const,
-              name: "Glass Panels",
-              detail: formatPanelSizes(panelLength, smallerPanels, largerPanels),
-              quantity: numberOfPanels,
-              total: panelCost,
-            },
-            {
-              kind: "spigots" as const,
-              name: "Spigots",
-              detail: isBlackMatt ? "Black matt finish" : "Satin finish",
-              quantity: numberOfSpigots,
-              total: spigotCost,
-            },
-            {
-              kind: "fasteners" as const,
-              name: "Fasteners",
-              detail: isConcrete
-                ? "Caliburn concrete screws"
-                : "GRK wood structural",
-              quantity: numberOfFasteners,
-              total: fastenerCost,
-            },
-          ],
-        };
-      });
-
-      const subtotal =
-        totalPanelCost +
-        totalSpigotCost +
-        totalFastnerCost +
-        connectorCostTotal;
-      const tax = subtotal * TAX_RATE;
-      const grandTotal = subtotal + tax;
+      const sides: PdfSide[] = perSide.map((s, i) => ({
+        label: `Side ${i + 1} · ${formatInches(s.sideLen)}`,
+        total: s.sideTotal,
+        items: [
+          {
+            kind: "panels" as const,
+            name: "Glass Panels",
+            detail: formatPanelSizes(
+              s.panelLength,
+              s.smallerPanels,
+              s.largerPanels,
+            ),
+            quantity: s.numberOfPanels,
+            total: s.panelCost,
+          },
+          {
+            kind: "spigots" as const,
+            name: "Spigots",
+            detail: isBlackMatt ? "Black matt finish" : "Satin finish",
+            quantity: s.numberOfSpigots,
+            total: s.spigotCost,
+          },
+          {
+            kind: "fasteners" as const,
+            name: "Fasteners",
+            detail: isConcrete
+              ? "Caliburn concrete screws"
+              : "GRK wood structural",
+            quantity: s.numberOfFasteners,
+            total: s.fastenerCost,
+          },
+        ],
+      }));
 
       type TotalsRow = {
         kind: "panels" | "spigots" | "fasteners" | "connectors";
@@ -526,6 +907,25 @@ export default function CanvasConfigurator({
       const mm = String(today.getMonth() + 1).padStart(2, "0");
       const dd = String(today.getDate()).padStart(2, "0");
 
+      // Prefer the override (typed into the just-shown dialog) > the saved
+      // entry > URL params. Lets the PDF reflect the latest info without
+      // waiting for the Convex reactive query to refresh.
+      const customer = {
+        name:
+          customerOverride?.name ?? entry?.customerName ?? pendingCustomer.name,
+        phone:
+          customerOverride?.phone ??
+          entry?.customerPhone ??
+          pendingCustomer.phone,
+        email:
+          customerOverride?.email ??
+          entry?.customerEmail ??
+          pendingCustomer.email,
+        address:
+          customerOverride?.address ??
+          entry?.customerAddress ??
+          pendingCustomer.address,
+      };
       const data = {
         quoteNumber: `CR-${today.getFullYear()}-${mm}${dd}`,
         date: formatDate(today),
@@ -544,6 +944,8 @@ export default function CanvasConfigurator({
         tax,
         grandTotal,
         sceneImage,
+        customer,
+        logoImage,
       };
 
       const blob = await pdf(<QuotePdfDocument data={data} />).toBlob();
@@ -562,20 +964,20 @@ export default function CanvasConfigurator({
     }
   };
 
-  const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!threeScene?.shouldDraw) return;
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      const contents = e.target?.result as string;
-      const jsonData = JSON.parse(contents);
-      threeScene.generateDrawingWithJson(jsonData);
-      setIsFormEnabled(false);
-    };
-    reader.readAsText(file);
-    event.target.value = "";
-  };
+  // const onClickUploadDrawing = (event: React.ChangeEvent<HTMLInputElement>) => {
+  //   if (!threeScene?.shouldDraw) return;
+  //   const file = event.target.files?.[0];
+  //   if (!file) return;
+  //   const reader = new FileReader();
+  //   reader.onload = function (e) {
+  //     const contents = e.target?.result as string;
+  //     const jsonData = JSON.parse(contents);
+  //     threeScene.generateDrawingWithJson(jsonData);
+  //     setIsFormEnabled(false);
+  //   };
+  //   reader.readAsText(file);
+  //   event.target.value = "";
+  // };
 
   const nextButton = () => {
     if (isFormEnabled) {
@@ -623,6 +1025,11 @@ export default function CanvasConfigurator({
 
   return (
     <div className="flex flex-col h-screen">
+      <NewQuoteDialog
+        open={pdfCustomerPromptOpen}
+        onClose={() => setPdfCustomerPromptOpen(false)}
+        onProceed={handlePdfCustomerSubmit}
+      />
       <DashboardHeader />
       <div className="flex flex-1 min-h-0 overflow-hidden">
         <div
@@ -648,7 +1055,7 @@ export default function CanvasConfigurator({
           >
             {isFormEnabled ? (
               <div className="bg-white rounded-md shadow-md">
-                <input
+                {/* <input
                   type="file"
                   id="settings-upload"
                   accept=".json"
@@ -661,7 +1068,7 @@ export default function CanvasConfigurator({
                 >
                   <FileCheck className="w-4 h-4 text-neutral-500 mr-2" />
                   Open File
-                </label>
+                </label> */}
               </div>
             ) : (
               <>
@@ -697,7 +1104,7 @@ export default function CanvasConfigurator({
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="bg-white rounded-md shadow-md">
+                {/* <div className="bg-white rounded-md shadow-md">
                   <button
                     className="flex items-center text-sm px-3 py-2 hover:bg-gray-50 rounded-md w-full"
                     onClick={onClickDownloadDrawing}
@@ -705,7 +1112,7 @@ export default function CanvasConfigurator({
                     <Save className="w-4 h-4 text-neutral-500 mr-2" />
                     Save File
                   </button>
-                </div>
+                </div> */}
               </>
             )}
           </div>
@@ -744,7 +1151,7 @@ export default function CanvasConfigurator({
               </button>
             </div>
 
-            {isFormEnabled && (
+            {/* {isFormEnabled && (
               <button
                 onClick={onClickGenerateDrawing}
                 disabled={!canCreateDrawing}
@@ -759,11 +1166,11 @@ export default function CanvasConfigurator({
               >
                 Create Drawing
               </button>
-            )}
+            )} */}
           </div>
 
           {/* Bottom-right — Reset (only after drawing is created) */}
-          {!isFormEnabled && (
+          {/* {!isFormEnabled && (
             <button
               data-html2canvas-ignore="true"
               onClick={onClickRestart}
@@ -772,7 +1179,50 @@ export default function CanvasConfigurator({
             >
               Reset
             </button>
-          )}
+          )} */}
+
+          {/* Bottom-right action cluster — context-aware:
+              • Create Drawing (before the drawing exists)
+              • Generate Quote  (drawing made, still in form view)
+              • Download PDF    (in the quote view) */}
+          <div
+            data-html2canvas-ignore="true"
+            className="absolute bottom-0 right-0 m-4 z-10 flex gap-2"
+          >
+            {isFormEnabled ? (
+              <button
+                onClick={onClickGenerateDrawing}
+                disabled={!canCreateDrawing}
+                title={
+                  canCreateDrawing
+                    ? "Create drawing from entered sides"
+                    : "Enter number of sides and a length for each side first"
+                }
+                className={`text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700 ${
+                  !canCreateDrawing ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
+                Create Drawing
+              </button>
+            ) : show ? (
+              <button
+                onClick={nextButton}
+                className="text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-blue-600 text-white hover:bg-blue-700"
+              >
+                Generate Quote
+              </button>
+            ) : (
+              <button
+                onClick={() => onClickDownloadPdf()}
+                disabled={isGeneratingPdf}
+                className={`text-sm font-medium px-4 py-2 rounded-md shadow-md transition-colors bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 ${
+                  isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
+                }`}
+              >
+                {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Configuration part */}
@@ -797,49 +1247,59 @@ export default function CanvasConfigurator({
               )}
               {show ? (
                 <>
-                  <div>
-                    <SidesLength
-                      incompleteSidesPrompt={incompleteSidesPrompt}
-                    />
-                  </div>
-                  <div>
-                    <Angles />
-                  </div>
-                  <div>
-                    <DistanceOfGlass />
-                  </div>
-                  <div>
-                    <GlassPanelHeight />
-                  </div>
-                  <div>
-                    <SpigotsAndScrew
-                      blackMattOption={String(blackMattOption)}
-                      setBlackMattOption={(v: string) =>
-                        setBlackMattOption(v === "true")
-                      }
-                      screwType={String(screwType)}
-                      setScrewType={(v: string) => setScrewType(v === "true")}
-                    />
-                  </div>
-                  <div>
-                    <ConnectorPicker
-                      data={connectors}
-                      onChange={setConnectorSelection}
-                    />
-                  </div>
-                  {incompleteSidesPrompt && (
-                    <div className="text-red-500 text-sm italic px-2">
-                      {incompleteSidesPrompt}
-                    </div>
+                  {isFormEnabled ? (
+                    // State 1: drawing not yet created — geometry is editable,
+                    // quote-only controls (spigots/screws/connectors) hidden.
+                    <>
+                      <div>
+                        <SidesLength
+                          incompleteSidesPrompt={incompleteSidesPrompt}
+                        />
+                      </div>
+                      <div>
+                        <Angles />
+                      </div>
+                      <div>
+                        <DistanceOfGlass />
+                      </div>
+                      <div>
+                        <GlassPanelHeight />
+                      </div>
+                      {incompleteSidesPrompt && (
+                        <div className="text-red-500 text-sm italic px-2">
+                          {incompleteSidesPrompt}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    // State 2: drawing created — geometry is locked, shown as
+                    // a compact summary; only spigots/screws/connectors are
+                    // editable so the user can iterate on the quote.
+                    <>
+                      <ReadOnlyGeometrySummary
+                        sidesCount={numberOfSides}
+                        angles={northAngles}
+                        distanceFromGP={distanceFromGP}
+                        isglassHeight42={isglassHeight42}
+                      />
+                      <div>
+                        <SpigotsAndScrew
+                          blackMattOption={String(blackMattOption)}
+                          setBlackMattOption={(v: string) =>
+                            setBlackMattOption(v === "true")
+                          }
+                          screwType={String(screwType)}
+                          setScrewType={(v: string) => setScrewType(v === "true")}
+                        />
+                      </div>
+                      <div>
+                        <ConnectorPicker
+                          data={connectors}
+                          onChange={setConnectorSelection}
+                        />
+                      </div>
+                    </>
                   )}
-                  <div className="flex flex-col bottom-0 py-1 px-2 border-t border-[#DBDBDB] mt-4">
-                    <button
-                      onClick={nextButton}
-                      className="bg-blue-600 text-white hover:bg-blue-800 font-bold py-2 px-4 rounded-xl my-2"
-                    >
-                      Generate Quote
-                    </button>
-                  </div>
                 </>
               ) : (
                 <div className="pt-2">
@@ -854,7 +1314,7 @@ export default function CanvasConfigurator({
                     email=""
                     connectorSelection={connectorSelection}
                   />
-                  <div className="pt-4">
+                  {/* <div className="pt-4">
                     <label className="text-xl font-bold">
                       Type your email
                     </label>
@@ -880,16 +1340,7 @@ export default function CanvasConfigurator({
                     >
                       Submit
                     </button>
-                    {/* <button
-                      onClick={onClickDownloadPdf}
-                      disabled={isGeneratingPdf}
-                      className={`bg-white border border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-2 px-4 rounded-xl my-1 ${
-                        isGeneratingPdf ? "opacity-60 cursor-not-allowed" : ""
-                      }`}
-                    >
-                      {isGeneratingPdf ? "Generating PDF..." : "Download PDF"}
-                    </button> */}
-                  </div>
+                  </div> */}
                 </div>
               )}
             </div>

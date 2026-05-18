@@ -41,7 +41,7 @@ export default function PricingSetup() {
 
   return (
     <div className="p-6 max-w-[1400px] mx-auto">
-      <div className="flex justify-end mb-6">
+      {/* <div className="flex justify-end mb-6">
         <Link
           href="/dashboard/employee-calculator"
           target="_blank"
@@ -51,7 +51,7 @@ export default function PricingSetup() {
           <Calculator className="w-4 h-4" />
           Employee Calculator
         </Link>
-      </div>
+      </div> */}
 
       <PricingTable
         title="Clearrail Calculator Setup"

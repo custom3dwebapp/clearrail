@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import "./globals.css";
@@ -18,6 +19,11 @@ export default function RootLayout({
       <html lang="en">
         <body>
           <ConvexClientProvider>{children}</ConvexClientProvider>
+          <Script
+            id="lucky-orange"
+            src="https://tools.luckyorange.com/core/lo.js?site-id=985e7680"
+            strategy="afterInteractive"
+          />
         </body>
       </html>
     </ConvexAuthNextjsServerProvider>
