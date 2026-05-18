@@ -4,7 +4,7 @@ import { useState } from "react";
 import { DollarSign, FileUser, File, Plus, CircleDollarSign } from "lucide-react";
 import NewQuoteDialog, { type CustomerDraft } from "./NewQuoteDialog";
 
-export type DashboardTab = "pricing" | "quotes" | "employeeEntries";
+export type DashboardTab = "pricing" | "customerQuotes" | "officeQuotes";
 
 interface DashboardSidebarProps {
   activeTab: DashboardTab;
@@ -12,8 +12,8 @@ interface DashboardSidebarProps {
 }
 
 const TABS: { id: DashboardTab; label: string; icon: typeof DollarSign }[] = [
-  { id: "employeeEntries", label: "Office Quotes", icon: FileUser },
-  { id: "quotes", label: "Customer Quotes", icon: File },
+  // { id: "officeQuotes", label: "Office Quotes", icon: FileUser },
+  { id: "customerQuotes", label: "Customer Quotes", icon: File },
   { id: "pricing", label: "Pricing", icon: CircleDollarSign },
 ];
 
