@@ -12,7 +12,7 @@ interface DashboardSidebarProps {
 }
 
 const TABS: { id: DashboardTab; label: string; icon: typeof DollarSign }[] = [
-  // { id: "officeQuotes", label: "Office Quotes", icon: FileUser },
+  { id: "officeQuotes", label: "Office Quotes", icon: FileUser },
   { id: "customerQuotes", label: "Customer Quotes", icon: File },
   { id: "pricing", label: "Pricing", icon: CircleDollarSign },
 ];
