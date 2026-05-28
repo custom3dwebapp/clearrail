@@ -600,7 +600,9 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
         )}
       </Page>
 
-      {/* Page 2 — Breakdown by side */}
+      {/* Page 2 — Breakdown by side (commented out: skipped so the grand
+          total summary becomes the second page) */}
+      {/*
       <Page size="LETTER" style={styles.page}>
         <PageHeaderCompact quoteNumber={data.quoteNumber} />
         <View style={styles.sectionHeadRow}>
@@ -645,8 +647,9 @@ export function QuotePdfDocument({ data }: { data: QuotePdfData }) {
           ))}
         </View>
       </Page>
+      */}
 
-      {/* Page 3 — Grand total summary */}
+      {/* Page 2 — Grand total summary */}
       <Page size="LETTER" style={styles.page}>
         <PageHeaderCompact quoteNumber={data.quoteNumber} />
         <View style={styles.totalsCard}>
