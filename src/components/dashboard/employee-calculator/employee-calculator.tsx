@@ -743,19 +743,30 @@ export default function CanvasConfigurator({
       // data-html2canvas-ignore.
       let sceneImage: string | undefined;
       if (sceneContainerRef.current) {
-        const canvas = await html2canvas(sceneContainerRef.current, {
-          backgroundColor: "#ffffff",
-          scale: 2,
-          useCORS: true,
-          logging: false,
-          // Force the container's slate tint to white in the cloned DOM so
-          // the crop trims to a seamlessly-white backdrop that blends with
-          // the PDF page.
-          onclone: (_doc, element) => {
-            (element as HTMLElement).style.background = "#ffffff";
-          },
-        });
-        sceneImage = cropToContent(canvas);
+        // The drawing is a live WebGL canvas; html2canvas only copies its
+        // existing bitmap, so we first re-render the scene at a high pixel
+        // ratio to give the geometry and dimension text real extra detail
+        // (crisp/vector-like), then capture at a matching scale. The on-page
+        // size is unchanged — only the source resolution increases.
+        const EXPORT_PIXEL_RATIO = 4;
+        threeScene.setExportPixelRatio(EXPORT_PIXEL_RATIO);
+        try {
+          const canvas = await html2canvas(sceneContainerRef.current, {
+            backgroundColor: "#ffffff",
+            scale: EXPORT_PIXEL_RATIO,
+            useCORS: true,
+            logging: false,
+            // Force the container's slate tint to white in the cloned DOM so
+            // the crop trims to a seamlessly-white backdrop that blends with
+            // the PDF page.
+            onclone: (_doc, element) => {
+              (element as HTMLElement).style.background = "#ffffff";
+            },
+          });
+          sceneImage = cropToContent(canvas);
+        } finally {
+          threeScene.restorePixelRatio();
+        }
       }
 
       // react-pdf only supports JPG/PNG, so convert the AVIF logo to a

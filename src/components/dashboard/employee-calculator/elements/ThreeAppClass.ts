@@ -555,6 +555,23 @@ export class ThreeAppClass {
     this.renderer.setPixelRatio(window.devicePixelRatio);
   }
 
+  // Temporarily render the WebGL canvas at a higher pixel ratio so a PDF/PNG
+  // export captures the geometry and dimension text crisply. The CSS size is
+  // unchanged (setPixelRatio keeps updateStyle off), so on-screen layout and
+  // the captured image's dimensions stay the same — only the backing-store
+  // resolution grows. Pair with restorePixelRatio() once the capture is done.
+  setExportPixelRatio = (ratio: number) => {
+    if (!this.renderer) return;
+    this.renderer.setPixelRatio(ratio);
+    this.renderScene();
+  };
+
+  restorePixelRatio = () => {
+    if (!this.renderer) return;
+    this.renderer.setPixelRatio(window.devicePixelRatio);
+    this.renderScene();
+  };
+
   renderViewport = (mount: { current: HTMLDivElement | null }) => {
     if (mount.current && !this.mount) {
       this.mount = mount.current;
