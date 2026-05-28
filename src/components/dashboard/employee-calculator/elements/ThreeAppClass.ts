@@ -610,9 +610,22 @@ export class ThreeAppClass {
           jsonPoint.position.y,
           jsonPoint.position.z
         );
-        this.measure.addMarker(point, jsonData.skipEdges.includes(i - 1));
+        this.measure.addMarker(point);
         this.measure.setPosition(i, point);
       }
+
+      // Restore the skipped (gap) edges from the saved indices verbatim, where
+      // edge k is the segment points[k] -> points[k+1]. The live-draw path
+      // encodes these via addMarker's "points.length - 2" offset, which only
+      // lines up while a cursor-preview marker trails the array. On reload
+      // there is no preview, so replaying that offset shifted every gap down
+      // by one and compounded with multiple gaps. Assigning the saved indices
+      // directly is exact for any number of gaps.
+      this.measure.skipEdges = Array.isArray(jsonData.skipEdges)
+        ? [...jsonData.skipEdges]
+        : [];
+      this.measure.update();
+      this.measure.updateNorthAngles();
 
       if (!skipTrim) {
         this.onSetNumberOfSides(this.measure.sidesLength.length);
