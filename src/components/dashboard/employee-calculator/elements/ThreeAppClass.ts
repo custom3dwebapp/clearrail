@@ -610,8 +610,15 @@ export class ThreeAppClass {
           jsonPoint.position.y,
           jsonPoint.position.z
         );
+        // Restore the point at its EXACT saved coordinates. addMarker already
+        // places it there; we must NOT call setPosition here, because that runs
+        // the live-drawing snapping logic (snap-to-angle + snap-to-1/8" +
+        // recompute position from the previous point). On reload that re-snap
+        // shifts every point off its saved spot and cascades down the chain,
+        // changing segment lengths (e.g. 179" -> 193") while angles still look
+        // right. The update()/updateNorthAngles() calls below rebuild edges,
+        // labels and lengths from these exact positions.
         this.measure.addMarker(point);
-        this.measure.setPosition(i, point);
       }
 
       // Restore the skipped (gap) edges from the saved indices verbatim, where
